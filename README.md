@@ -8,27 +8,19 @@
 - **Dynamic Island:** six native styles, fluid edge-aware motion, live activity controls and replay status.
 - **Built-in tools:** replay capture/export, audio controls, game discovery and performance diagnostics.
 
-## How it compares
+## Why BestClient?
 
-| Workflow | BestClient | Baseline |
-|---|---|---|
-| Manual public server switch | 1 action with a selected game | 3 actions in an illustrative app-switch → Servers → Join workflow (**67% fewer actions**) |
-| Timed hopping | 0 manual actions per hop after setup | Manual navigation each time |
-| Capacity checks | Fresh listing, up to 300 results, extra open seat when feasible | Previous BestClient timed cache could be 60s old; current local observation limit is 5s (**92% lower age cap**) |
+| Illustrative session | Manual Roblox | BestClient |
+|---|---:|---:|
+| Ordinary cold hop | 47s | ~32s |
+| Searching for a good server | 75s | ~34s |
+| High-friction search + 3 failed joins | 4m 33s | ~33s |
 
-**End-to-end hop estimates (illustrative, not measured):**
+The difficult case models **up to 88% less elapsed time**, not a measured average. All cases include the same assumed 30s Roblox connection/loading time. BestClient checks fresh public capacity, applies player-count and reported-ping filters, avoids recorded servers, and aims to leave spare seats. It cannot guarantee admission or server uptime.
 
-| Scenario | Manual Roblox | BestClient | Time saved |
-|---|---:|---:|---:|
-| Fast | 23s | ~16s | ~7s (32%) |
-| Mid-range | 47s | ~32s | ~15s (32%) |
-| Slow | 82s | ~54s | ~29s (35%) |
+Compare **Axorin, Visor, RoPro, RoValra, RoGold, Hop Hub, RoSuite, server-hop-rs, Bloxstrap and Fishstrap** in the [detailed server-hop comparison and methodology](docs/COMPARISON.md).
 
-The model includes switching to Roblox, loading the experience page and server list, selecting a server, and launching/connecting/loading the game. Assumed manual preparation: 8/17/32s (mid-range example: 5s switch, 4s experience page, 6s server list, 2s select/Join); one-click Hop and fresh query: 0.75/1.8/3.5s; shared game load: 15/30/50s. At 30 mid-range hops, that is about **7.6 minutes saved**. A failed full-server attempt can add another retry cycle; fresh capacity checks reduce stale-list exposure, but cannot eliminate failures. If the stock Join button is already visible, savings may be smaller or negative. No live join-speed claim.
-
-[Roblox](https://en.help.roblox.com/hc/en-us/articles/21416941036564-Recommendations-Search-and-Ranking-on-Roblox) already ranks public servers by factors including connection and fullness. [RoPro](https://ropro.io/) and [RoValra](https://www.rovalra.com/features/) offer server filters and quick joining; [Bloxstrap](https://github.com/BloxstrapLabs/Bloxstrap) and [Fishstrap](https://github.com/fishstrap/fishstrap) focus on launching and client enhancements. BestClient's focus is repeat hopping with live desktop controls and integrated capture. No verified head-to-head speed, ping or FPS benchmark is available.
-
-**Verified:** 1,040 native/offline app checks, 10,042 deterministic capacity assertions and 52 installer checks passed. Fresh checks use at most 3 pages and an 8s budget. Roblox cannot reserve seats through these listings, so a server can still fill after checking.
+**Verified:** 1,040 native/offline app checks, 10,042 deterministic capacity assertions and 52 installer checks passed. No live head-to-head speed, ping or FPS benchmark has been performed.
 
 ## Install
 
