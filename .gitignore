@@ -1,0 +1,35 @@
+# Personal application state (never commit)
+Data/
+Profile/
+RobloxWeb/
+portable.flag
+settings.txt
+settings.txt.*
+island-style.txt
+*.log
+*.part
+*.tmp
+*.bak
+*.mp4
+*.mkv
+*.wav
+*.webm
+*.lnk
+# Generated output
+dist/
+BestClient-Setup.exe
+installer/bin/
+installer/obj/
+installer/.build/
+*.pdb
+*.user
+*.suo
+# Editor/build cache
+.vs/
+.vscode/
+bin/
+obj/
+TestResults/
+Thumbs.db
+Desktop.ini
+.DS_Store
