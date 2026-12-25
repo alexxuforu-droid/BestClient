@@ -16,7 +16,15 @@
 | Timed hopping | 0 manual actions per hop after setup | Manual navigation each time |
 | Capacity checks | Fresh listing, up to 300 results, extra open seat when feasible | Previous BestClient timed cache could be 60s old; current local observation limit is 5s (**92% lower age cap**) |
 
-**Estimated hop time:** in an illustrative scenario with identical 10s Roblox loading, 4s manual navigation versus 0.4s to press Hop plus 0.35s for one fresh API page gives **14s vs 10.75s (~23% less total time)**. These are explicitly modeled assumptions, not measured live join times; network conditions, server availability and retries can change the outcome.
+**End-to-end hop estimates (illustrative, not measured):**
+
+| Scenario | Manual Roblox | BestClient | Time saved |
+|---|---:|---:|---:|
+| Fast | 23s | ~16s | ~7s (32%) |
+| Mid-range | 47s | ~32s | ~15s (32%) |
+| Slow | 82s | ~54s | ~29s (35%) |
+
+The model includes switching to Roblox, loading the experience page and server list, selecting a server, and launching/connecting/loading the game. Assumed manual preparation: 8/17/32s (mid-range example: 5s switch, 4s experience page, 6s server list, 2s select/Join); one-click Hop and fresh query: 0.75/1.8/3.5s; shared game load: 15/30/50s. At 30 mid-range hops, that is about **7.6 minutes saved**. A failed full-server attempt can add another retry cycle; fresh capacity checks reduce stale-list exposure, but cannot eliminate failures. If the stock Join button is already visible, savings may be smaller or negative. No live join-speed claim.
 
 [Roblox](https://en.help.roblox.com/hc/en-us/articles/21416941036564-Recommendations-Search-and-Ranking-on-Roblox) already ranks public servers by factors including connection and fullness. [RoPro](https://ropro.io/) and [RoValra](https://www.rovalra.com/features/) offer server filters and quick joining; [Bloxstrap](https://github.com/BloxstrapLabs/Bloxstrap) and [Fishstrap](https://github.com/fishstrap/fishstrap) focus on launching and client enhancements. BestClient's focus is repeat hopping with live desktop controls and integrated capture. No verified head-to-head speed, ping or FPS benchmark is available.
 
