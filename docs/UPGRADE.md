@@ -1,6 +1,6 @@
 # Profile recovery and upgrades
 
-BestClient 8.6.0 reads %LOCALAPPDATA%\Hopline once on standard startup. The destination is %LOCALAPPDATA%\BestClient\Profile. Close earlier copies first. The importer runs before player detection and the usual automatic history cleanup.
+BestClient 8.7.0 reads %LOCALAPPDATA%\Hopline once on standard startup. The destination is %LOCALAPPDATA%\BestClient\Profile. Close earlier copies first. The importer runs before player detection and the usual automatic history cleanup.
 
 - A new profile is staged beside the destination, verified with the application's history reader and renamed into place. Originals remain in Hopline.
 - If a destination already exists, current settings and visit states win conflicts. Missing preferences and maps are filled from the older profile. Lists such as favorites and session results are combined. Duplicate server IDs remain excluded. IDs cleared in the destination stay hidden.

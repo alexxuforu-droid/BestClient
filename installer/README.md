@@ -1,12 +1,12 @@
 # Windows installer
 
-Version 8.6.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
+Version 8.7.1 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
 
 ## Verify the published MSI
 
 In PowerShell, from the download directory, run the following command and compare against [SHA256SUMS.txt](../SHA256SUMS.txt).
 
-    Get-FileHash .\BestClient-8.6.0-x64.msi -Algorithm SHA256
+    Get-FileHash .\BestClient-8.7.1-x64.msi -Algorithm SHA256
 
 The other hashes describe the installed application files. A matching hash checks file integrity. The package is unsigned.
 
@@ -14,7 +14,7 @@ Microsoft Defender quarantined the earlier EXE setup as Trojan:Win32/Bearfoos.B!
 
 ## Guided upgrade
 
-Close BestClient 8.5.2. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v8.6.0/Update-Safely.ps1) is for the original installed 8.5.2 build only. Review it before running. Its SHA-256 is 85C79BE6AC690D8B525CCBBC4C3BAABC294E2E35E8B3F26EC4D88E4F641FD6BA. If your PowerShell policy permits, run it from its folder with the following command.
+Close BestClient 8.6.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v8.7.1/Update-Safely.ps1) is for the original installed 8.6.0 build only. Review it before running. Its SHA-256 is A21D05E2236F9F9CD91C23918321C6CDA3BB5F79EF3D37F3F384744A8016DCD7. If your PowerShell policy permits, run it from its folder with the following command.
 
     .\Update-Safely.ps1
 
@@ -33,15 +33,57 @@ Use Windows x64, Windows SDK 10 or 11, .NET Framework 4.8 and PowerShell. The pa
 
 The last step inspects MSI tables and performs administrative extraction in a fresh temporary directory. It compares all eight payloads with the app output. It does not install the application. WiX may report ICE91 for the intentionally per-user files. The locally built MSI and EXE have new build identifiers, so their hashes can differ from release artifacts.
 
-For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 8.6.0 build is unsigned. The verification step rejected the unsigned executable during negative testing.
+For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 8.7.1 build is unsigned.
 
-## Installed application tests
+## Release checks for 8.7
+
+The public MSI was compared against the repository hash. Its eight extracted files matched the build. Microsoft Defender reported no threats in this MSI or the app directory at scan time. The installer remains unsigned.
+
+The lifecycle jobs exercised installation, upgrade from 8.6.0, rollback after an injected startup failure, missing DLL repair, uninstall and reinstall. History and settings were checked with synthetic data. Windows Server policy 1625 blocked installation by the two non-admin test users. Profile migration and Windows account protection were checked separately.
+
+### Idle measurements
+
+Each VM ran the previous release and 8.7.1 with the island enabled. These are averages from 30 seconds after warmup. RAM is the main process working set sampled once a second. CPU is expressed as a percentage of one core.
+
+| Upgrade job | 8.6.0 RAM | 8.7.1 RAM | 8.6.0 CPU | 8.7.1 CPU |
+|---|---:|---:|---:|---:|
+| [1](https://github.com/alexxuforu-droid/BestClient/actions/runs/51967776562/job/160675446448) | 112.4 MiB | 111.3 MiB | 0.052% | 0.312% |
+| [2](https://github.com/alexxuforu-droid/BestClient/actions/runs/51967827915/job/160675611913) | 112.3 MiB | 112.2 MiB | 0.415% | 0.208% |
+
+Across both samples, 8.7.1 averaged 111.75 MiB and 0.260% of one core. Memory stayed close to 8.6.0 and CPU varied between runs. This excludes live gameplay, WebView2 child processes and recording.
+
+#### 8.7.0 prerelease baseline
+
+Each row compares both versions on one Windows Server 2025 runner, with the island enabled. After an eight-second warmup, the test measured CPU time for 30 seconds and sampled the main process working set once per second. Values exclude browser child processes, gameplay and encoding.
+
+| Upgrade job | 8.6 mean RAM | 8.7 mean RAM | 8.6 CPU, one core | 8.7 CPU, one core |
+|---|---:|---:|---:|---:|
+| [1](https://github.com/alexxuforu-droid/BestClient/actions/runs/51966978011/job/160672902326) | 112.3 MiB | 111.6 MiB | 0.311% | 0.104% |
+| [2](https://github.com/alexxuforu-droid/BestClient/actions/runs/51967099200/job/160673285331) | 112.4 MiB | 111.5 MiB | 0.156% | 0.156% |
+| [3](https://github.com/alexxuforu-droid/BestClient/actions/runs/51967194957/job/160673586156) | 112.3 MiB | 111.2 MiB | 0.208% | 0.259% |
+
+### Focus checks
+
+The [initial focus test](https://github.com/alexxuforu-droid/BestClient/actions/runs/51967194957/job/160673585758) registered a disposable test player on a clean VM, then exercised the installed WPF code in a test process. Three manual and three timed launch calls sent the expected IDs. Windows added a trailing slash to the protocol argument, which the fixture permits. The app stayed minimized through simulated confirmations. Two observers detected a deliberate foreground change after 688 checks without an unexpected activation.
+
+The [stronger 8.7.0 test](https://github.com/alexxuforu-droid/BestClient/actions/runs/51967402791/job/160674237553) clicked the island with native mouse input while another process owned the foreground. That test reproduced the focus loss. Version 8.7.1 sets WS_EX_NOACTIVATE for normal island use and reserves keyboard focus for explicit Ctrl+Alt+I navigation.
+
+The packaged fix passed two independent Windows Server 2025 runs. In each, a separate process owned the foreground. An actual mouse click on the visible Hop button used a synthetic listing. The WPF harness then called the installed launch method six times with three manual and three timed parameters. A disposable URI handler received each expected place and server ID. Confirmation was simulated. Both the Windows event hook and WPF activation listeners detected the intentional control activation afterward.
+
+| Installer test | Foreground samples | Unexpected changes | Six handoffs | CPU, one core | Peak sampled RAM |
+|---|---:|---:|---:|---:|---:|
+| [1](https://github.com/alexxuforu-droid/BestClient/actions/runs/51967776562/job/160675446640) | 728 | 0 | 10.4 s | 3.748% | 121.3 MiB |
+| [2](https://github.com/alexxuforu-droid/BestClient/actions/runs/51967827915/job/160675611571) | 753 | 0 | 10.4 s | 3.142% | 121.7 MiB |
+
+Burst measurements include the test harness and its foreground checks. These are deliberately compressed requests without the normal scheduler or live player loading time. They cannot establish how the actual Roblox process manages focus on a gaming PC.
+
+## Earlier installed application tests
 
 The [8.6.0 lifecycle run](https://github.com/alexxuforu-droid/BestClient/actions/runs/51894018265) repeated the checks below on fresh Windows Server 2025 machines. It added missing WebView2Loader.dll repair with a hash comparison, an 8.5.2 upgrade, a simulated failed check after a real WPF render, automatic rollback and a successful retry. The tests use synthetic profiles.
 
 The [two-account test](https://github.com/alexxuforu-droid/BestClient/actions/runs/51894763205/job/160444235093) used two non-admin Windows accounts. Windows Server blocked MSI installation for both with error 1625. The test recorded warnings and separately ran the published application's migration code on distinct sample profiles. Both retained their own data. A Windows CurrentUser DPAPI sample was readable by the owner and rejected for the other account. This leaves non-admin install, removal, shortcut visibility and actual Roblox sign-in unverified.
 
-### Idle measurements
+### Earlier 8.6 measurements
 
 Each pair ran on the same VM with a synthetic profile. Measurement started eight seconds after detecting the WPF window and lasted 20 seconds. CPU is process time divided by wall time, expressed as a percentage of one core. Memory values are end-of-sample snapshots of BestClient alone.
 
