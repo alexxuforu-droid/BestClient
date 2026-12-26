@@ -20,13 +20,15 @@ The difficult case models **up to 88% less elapsed time**, not a measured averag
 
 Compare **Axorin, Visor, RoPro, RoValra, RoGold, Hop Hub, RoSuite, server-hop-rs, Bloxstrap and Fishstrap** in the [detailed server-hop comparison and methodology](docs/COMPARISON.md).
 
-## Install 8.5.1
+## Install 8.5.2
 
-Close earlier copies. Download [BestClient-8.5.1-x64.msi](https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.1/BestClient-8.5.1-x64.msi), open it and start BestClient from the Start menu. This unsigned per-user package installs in %LOCALAPPDATA%\BestClient Desktop. Windows may show an unknown publisher warning. See the [package and verification notes](installer/README.md) and [release hashes](SHA256SUMS.txt).
+Close earlier copies. Download [BestClient-8.5.2-x64.msi](https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.2/BestClient-8.5.2-x64.msi), open it and start BestClient from the Start menu. This unsigned per-user package installs in %LOCALAPPDATA%\BestClient Desktop. Windows may show an unknown publisher warning. See the [package and verification notes](installer/README.md) and [release hashes](SHA256SUMS.txt).
 
 **Do not run the old BestClient-Setup.exe.** Microsoft Defender quarantined a copy from the old distribution. Its cause is unresolved. The new installer uses Windows Installer with no custom setup executable. Keep antivirus protection enabled.
 
 Requires x64 Windows 10/11, .NET Framework 4.8, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) for Friends and Roblox Player. FFmpeg and FFprobe are optional for media. The MSI does not install these prerequisites or run the player.
+
+[Clean installation and upgrade results](https://github.com/alexxuforu-droid/BestClient/actions/runs/51892870647) · [Proposed follow-ups](docs/NEXT.md)
 
 ## Upgrading from Hopline
 
