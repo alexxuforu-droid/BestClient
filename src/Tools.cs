@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -31,10 +31,11 @@ public class Options {
  public bool Motion=true;
  public bool Sequence,HotTools=true,GameAudio=true;
  public int Seconds=60,MaxHops=0,JoinTimeout=15;
- public int[] Defaults={0,0,0,0,0};
+ // Missing in legacy JSON. Preserve a deliberate all-zero filter when explicitly saved.
+ public int[] Defaults;
 }
 public sealed partial class Shell {
- Options opt=new Options();
+ Options opt=new Options{Defaults=new int[5]};
  int ping,cap,fps;
  readonly int[] maxPing={0,50,80,120,180,250};
  readonly int[] maxPlayers={0,2,5,10,20,50};
@@ -71,7 +72,8 @@ public sealed partial class Shell {
    opt.Events.Clear();
    foreach(var pair in opt.Names)names[pair.Key]=pair.Value;
    Apply(opt.Defaults);
-  }catch{opt=new Options();}
+   opt.Defaults=Filters(); // fall back to validated settings.txt values if absent or invalid
+  }catch{opt=new Options{Defaults=Filters()};}
   if(preferred!=null&&!opt.Recent.Contains(preferred))opt.Recent.Add(preferred);
  }
  void Persist(){

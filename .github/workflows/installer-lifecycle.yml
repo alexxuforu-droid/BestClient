@@ -4,6 +4,10 @@ permissions:
   contents: read
 jobs:
   lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [clean, upgrade]
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
@@ -12,4 +16,4 @@ jobs:
           persist-credentials: false
       - name: Install, open, uninstall, reinstall and reopen the released application
         shell: pwsh
-        run: ./tests/InstallerLifecycle.ps1
+        run: ./tests/InstallerLifecycle.ps1 -Scenario ${{ matrix.scenario }}

@@ -1,3 +1,4 @@
+param([ValidateSet('clean','upgrade')][string]$Scenario='clean')
 $ErrorActionPreference='Stop'
 if(!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted'){throw 'Only for fresh GitHub-hosted Windows VMs'}
 Write-Host "System account $([Security.Principal.WindowsIdentity]::GetCurrent().IsSystem)"
@@ -13,8 +14,8 @@ function Assert-Test($ok,$why){
  Write-Host "PASS $why"
 }
 $manifest=Get-Content "$PSScriptRoot\..\SHA256SUMS.txt"
-$msi="$env:RUNNER_TEMP\BestClient-8.5.1-x64.msi"
-Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.1/BestClient-8.5.1-x64.msi' -OutFile $msi
+$msi="$env:RUNNER_TEMP\BestClient-8.5.2-x64.msi"
+Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.2/BestClient-8.5.2-x64.msi' -OutFile $msi
 Assert-Test ((Get-FileHash $msi).Hash -eq ($manifest[0] -split '  ')[0]) 'Public MSI SHA-256'
 $wi=New-Object -ComObject WindowsInstaller.Installer
 $db=$wi.OpenDatabase($msi,0)
@@ -34,7 +35,6 @@ function Invoke-Package($stage,$action){
  $install=$action -eq '/i'
  foreach($path in $link,$reg,$exe){Assert-Test ((Test-Path $path) -eq $install) "$stage $(Split-Path $path -Leaf)"}
  $state=$wi.ProductState($product)
- if($install){foreach($item in $wi.ProductsEx($product,"",7)){Write-Host "MSI context $($item.Context)"}}
  $paths=@('HKCU:\Software','HKLM:\Software','HKCU:\Software\WOW6432Node','HKLM:\Software\WOW6432Node')
  $entries=@(foreach($root in $paths){
   $key="$root\Microsoft\Windows\CurrentVersion\Uninstall\$product"
@@ -125,9 +125,25 @@ New-Item $old -ItemType Directory|Out-Null
 '{"Theme":2,"Island":false,"Seconds":43,"Fav":["123"],"GameGain":76,"ClipLength":22,"ClearIndex":0,"desk":{"muted":"sample","sleep":true}}'|Set-Content "$old\hopline2.json"
 '{"hunts":[{"goal":"Sample","attempts":4,"place":"123","seconds":44}],"elapsed":0,"running":false}'|Set-Content "$old\sessions8.json"
 '{"aliases":{"12":"Scout"}}'|Set-Content "$old\field85.json"
+if($Scenario -eq 'upgrade'){
+ $before=Get-Content "$old\hopline2.json" -Raw|ConvertFrom-Json
+ $before|Add-Member -NotePropertyName Defaults -NotePropertyValue @(1,2,0,0,0)
+ $before|ConvertTo-Json -Depth 20|Set-Content "$old\hopline2.json"
+ $previous="$env:RUNNER_TEMP\BestClient-8.5.1-x64.msi"
+ Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.1/BestClient-8.5.1-x64.msi' -OutFile $previous
+ Assert-Test ((Get-FileHash $previous).Hash -eq '5F624C1C8096005461CE9AC60A66CCB6EAB45BA484850F51D864635DFC1A857D') 'Previous release SHA-256'
+ $proc=Start-Process msiexec.exe -ArgumentList "/i ""$previous"" /qn /norestart" -PassThru -Wait -WindowStyle Hidden
+ Assert-Test ($proc.ExitCode -eq 0 -and (Get-Item $exe).VersionInfo.FileVersion -eq '8.5.1.0') 'Previous version installed'
+ Invoke-Desktop Previous
+ $prior=Get-Snapshot $data
+}
 $original=Get-Snapshot $old
 Invoke-Package Install /i
-Assert-Test (!(Test-Path $data)) 'Migration deferred until first launch'
+Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '8.5.2.0') 'Patched version installed'
+if($Scenario -eq 'upgrade'){
+ Assert-Test ($wi.ProductState('{C76708B8-0598-4B97-97BC-68C6E02866E5}') -eq -1) 'Old product unregistered'
+ Assert-Test ((Get-Snapshot $data) -ceq $prior) 'Upgrade retained every profile file'
+}else{Assert-Test (!(Test-Path $data)) 'Migration deferred until first launch'}
 Invoke-Desktop First
 foreach($name in 'excluded.tsv','blocked.bin','outcomes.txt','settings.txt','island-style.txt','field85.json'){
  if((Get-FileHash "$data\$name").Hash -ne (Get-FileHash "$old\$name").Hash){
@@ -141,6 +157,7 @@ foreach($name in 'excluded.tsv','blocked.bin','outcomes.txt','settings.txt','isl
 $options=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
 Assert-Test ($options.Theme -eq 2 -and $options.Seconds -eq 43 -and $options.Fav -contains '123' -and $options.desk.muted -eq 'sample' -and $options.GameGain -eq 76 -and $options.ClipLength -eq 22) 'Imported preferences'
 New-Visit $data 32
+Assert-Test (($options.Defaults -join ',') -eq '1,2,0,0,0') 'Legacy sort and seat requirement persisted'
 $options.Seconds=87
 $options.Fav+=@('456')
 $options.desk.muted='after migration'
@@ -149,7 +166,7 @@ $options | ConvertTo-Json -Depth 50 -Compress |Set-Content "$data\hopline2.json"
 Invoke-Desktop Changed
 $after=Get-Snapshot $data
 $history=@{}
-foreach($n in 'excluded.tsv','blocked.bin','outcomes.txt','settings.txt','island-style.txt','field85.json','imported-hopline-v1.txt'){$history[$n]=(Get-FileHash "$data\$n").Hash}
+foreach($n in 'excluded.tsv','blocked.bin','outcomes.txt','settings.txt','island-style.txt','field85.json','imported-hopline-v1.txt','hopline2.json','sessions8.json'){$history[$n]=(Get-FileHash "$data\$n").Hash}
 Invoke-Package Uninstall /x
 Assert-Test ((Get-Snapshot $data) -ceq $after) 'Every profile file identical after removal'
 Invoke-Package Reinstall /i
