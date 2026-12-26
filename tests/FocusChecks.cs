@@ -42,7 +42,7 @@ class FocusChecks {
  static async Task Observe(int ms){
   var sw=Stopwatch.StartNew();
   do{
-   if(GetForegroundWindow()!=otherHandle)throw new Exception("Foreground lost at "+sw.ElapsedMilliseconds+" ms");
+   if(GetForegroundWindow()!=otherHandle)throw new Exception("Foreground lost at "+sw.ElapsedMilliseconds+" ms to "+GetForegroundWindow()+" island "+new WindowInteropHelper(island).Handle+" main "+new WindowInteropHelper(w).Handle);
    observations++;
    await Task.Delay(12);
   }while(sw.ElapsedMilliseconds<ms);
@@ -85,8 +85,8 @@ class FocusChecks {
     mouse_event(2,0,0,0,UIntPtr.Zero);mouse_event(4,0,0,0,UIntPtr.Zero);
     Log("Native pointer input");
    }else{
-    Log("Desktop pointer unavailable. Exercising routed WPF button input.");
-    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    throw new Exception("Desktop pointer unavailable");
+
    }
    await Observe(600);
    Check((string)Get("pending")==testRoom.id,"island click selected the fixture server without activation");

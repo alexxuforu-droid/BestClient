@@ -61,7 +61,7 @@ namespace Hopline {
    var downFace=KeycapBrush(fill==Tone?"#5BC3B4":fill=="#FFAD36"?"#E59B32":fill,false);
    var rim=B(primary?"#637B7D":"#283741");
    var b=new Button{Width=width,Height=42,Content=content,Template=CurrentIslandTemplate(),Background=normal,
-    BorderThickness=new Thickness(1),BorderBrush=rim,Cursor=Cursors.Hand,ToolTip=label,Focusable=true};
+    BorderThickness=new Thickness(1),BorderBrush=rim,Cursor=Cursors.Hand,ToolTip=label,Focusable=keyboardIsland};
    System.Windows.Automation.AutomationProperties.SetName(b,label);
    ToolTipService.SetInitialShowDelay(b,420);
    var symbol=content as FrameworkElement;var press=new ScaleTransform(1,1);
@@ -478,12 +478,24 @@ namespace Hopline {
    ApplyIslandFrame();
    if(!springWidth.Rest||!springHeight.Rest||!springFace.Rest||!springDrawer.Rest||!springSatellite.Rest||signalImpulse>0)StartIslandClock();
   }
+  void SetIslandKeyboard(bool enable){
+   keyboardIsland=enable;
+   const int NoActivate=0x08000000;
+   var hwnd=new WindowInteropHelper(island).Handle;
+   if(hwnd!=IntPtr.Zero){
+    int style=ExStyle(hwnd,-20);
+    SetStyleBits(hwnd,-20,enable?style&~NoActivate:style|NoActivate);
+   }
+   foreach(var btn in islandKeys.Values)btn.Focusable=enable;
+   foreach(var btn in new[]{quickButton,contextButton,moreButton,islandPin,trayBack,snooze,stayButton})
+    if(btn!=null)btn.Focusable=enable;
+  }
   void ManageIslandKeys(object sender,KeyEventArgs e){
    if(island==null||through)return;
    if(e.Key==Key.I&&Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)&&island.IsVisible){
-    keyboardIsland=true;focusOnReveal=true;island.Activate();Morph(true,true);e.Handled=true;
+    SetIslandKeyboard(true);focusOnReveal=true;if(!island.Activate()){SetIslandKeyboard(false);focusOnReveal=false;return;}Morph(true,true);e.Handled=true;
    }else if(sender==island&&e.Key==Key.Escape&&warning==null){
-    keyboardIsland=false;focusOnReveal=false;LockBar(false);if(IsVisible)Activate();e.Handled=true;
+    SetIslandKeyboard(false);focusOnReveal=false;LockBar(false);if(IsVisible)Activate();e.Handled=true;
    }
   }
   void Island(bool temporary=false){
@@ -508,6 +520,7 @@ namespace Hopline {
     w.Top=Math.Max(bounds.Top,Math.Min(w.Top,bounds.Bottom-w.Height));
    };
    w.SourceInitialized+=delegate{
+    SetIslandKeyboard(false);
     if(Fluid){StartFluidBounds(scale);if(FluidBounded)UpdateIslandState(true);else clamp();}else clamp();ApplyThrough();
     var source=(HwndSource)PresentationSource.FromVisual(w);
     if(source!=null)source.AddHook(delegate(IntPtr h,int msg,IntPtr wp,IntPtr lp,ref bool handled){
@@ -566,7 +579,7 @@ namespace Hopline {
    w.PreviewGotKeyboardFocus+=delegate(object sender,KeyboardFocusChangedEventArgs e){if(!keyboardIsland)e.Handled=true;};
    KeyboardNavigation.SetTabNavigation(host,KeyboardNavigationMode.Cycle);
    PreviewKeyDown-=ManageIslandKeys;PreviewKeyDown+=ManageIslandKeys;w.PreviewKeyDown+=ManageIslandKeys;
-   w.Deactivated+=delegate{if(keyboardIsland){keyboardIsland=false;if(!lockedOpen&&!pressed&&pill!=null&&!pill.IsMouseOver)Morph(false);}};
+   w.Deactivated+=delegate{if(keyboardIsland&&island==w){SetIslandKeyboard(false);if(!lockedOpen&&!pressed&&pill!=null&&!pill.IsMouseOver)Morph(false);}};
    ReadIsland();if(keepPinned)LockBar(true);if(!preview)w.Show();if(restore)Warn();
   }
   bool temporaryHop;
