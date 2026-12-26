@@ -12,8 +12,9 @@ param($step,$name,$hash)
 $ErrorActionPreference='Stop'
 try{
  $id=[Security.Principal.WindowsIdentity]::GetCurrent()
- if(([Security.Principal.WindowsPrincipal]$id).IsInRole('Administrators') -or $env:USERNAME -ne $name){throw 'Wrong user'}
+ if(([Security.Principal.WindowsPrincipal]$id).IsInRole('Administrators') -or $id.Name -ne "$env:COMPUTERNAME\$name"){throw 'Wrong user'}
  $homeDir=[Environment]::GetFolderPath('LocalApplicationData')
+ if($homeDir -notlike "*\$name\AppData\Local"){throw "Unexpected profile root $homeDir"}
  $app=Join-Path $homeDir 'BestClient Desktop\BestClient.exe'
  $link=Join-Path ([Environment]::GetFolderPath('Programs')) 'BestClient.lnk'
  $marker=Join-Path $homeDir 'BestClient\Profile\marker.txt'
