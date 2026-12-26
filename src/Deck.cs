@@ -31,7 +31,7 @@ public sealed partial class Shell {
   RefreshPrimaryHop();
   return GridOf(false,new double[]{1,-1},Box(Line,0,null),link);
  }
- void ReleaseDeck(){foreach(var host in surfaces)host.Dispose();surfaces.Clear();}
+ void ReleaseDeck(){rejoin9=null;foreach(var host in surfaces)host.Dispose();surfaces.Clear();}
  FrameworkElement Native(Room[] rows=null){
   var deck=new Deck(this,rows);
   if(!drawer&&!autoDialog&&(!preview||Environment.GetEnvironmentVariable("DECK_HOST")=="1")){
@@ -188,6 +188,8 @@ public sealed partial class Shell {
   var body=Col(run.On?GridOf(true,new double[]{-1,64},head,countdown):(FrameworkElement)head,Gap(Rule(),0,17,0,16));
   if(run.On)body.Children.Add(QueuePanel());
   else{
+   rejoin9=Gap(Act("Reconnect",ReconnectClick9,156),0,0,0,12);
+   body.Children.Add(rejoin9);UpdateReconnect9();
    body.Children.Add(Gap(Act("Plan next hop",()=>Open9(0),156),0,0,0,12));
    body.Children.Add(T("Quick access",16,Ink,true));
    foreach(string item in opt.Fav.Concat(opt.Recent).Distinct().Take(5)){

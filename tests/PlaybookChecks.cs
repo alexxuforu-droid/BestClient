@@ -43,6 +43,11 @@ partial class PlayChecks {
   Require(repair.Children.Count==1,"one-step search repair offered");
   Set("ping",0);
   var item=new Item{rootPlaceId=31,name="Some Game 2",genreL1="Action"};
+  item.creatorName="Studio";nine.hiddenCreators.Add("Group:7");nine.aliases["Studio"]="Group:7";
+  Require((bool)Call("Hidden9",item),"creator hidden on name-only discovery card");nine.hiddenCreators.Clear();
+  Set("dropGame9","123");Set("lost9",-1000000L);
+  var reconnect=new Border();Set("rejoin9",reconnect);Call("UpdateReconnect9");
+  Require(reconnect.Visibility==Visibility.Collapsed,"expired reconnect hidden");Set("dropGame9",null);Set("rejoin9",null);
   nine.series.Add("some game");Require((bool)Call("Hidden9",item),"series hidden");nine.series.Clear();
   nine.snooze["31"]=DateTime.UtcNow.AddDays(1).Ticks;Require((bool)Call("Hidden9",item),"snooze active");
   nine.snooze["31"]=-1;nine.changed["31"]="old";item.updated="new";Require(!(bool)Call("Hidden9",item),"wake on new update");

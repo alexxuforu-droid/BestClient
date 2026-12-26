@@ -110,10 +110,20 @@ namespace Hopline {
    int[] f;Apply((place??preferred)!=null&&opt.Profiles.TryGetValue(place??preferred,out f)?f:opt.Defaults);
    effects=opt.Motion;
   }
+  FrameworkElement rejoin9;
+  void UpdateReconnect9(){
+   if(rejoin9!=null)rejoin9.Visibility=dropGame9!=null&&dropGame9==place&&Now-lost9<=120000&&!InGame&&!Locked&&!run.On?Visibility.Visible:Visibility.Collapsed;
+  }
+  void ReconnectClick9(){
+   if(dropGame9!=null&&dropGame9==place&&Now-lost9<=120000&&!run.On&&Scan()&&!InGame&&live.active&&CanDirectManualHop()){
+    dropGame9=null;DirectManualHop();
+   }else Note("Reconnect expired or the player is already connected.");
+   UpdateReconnect9();
+  }
   void Offer9(string game){
    if(game==null||game!=place||Locked||closing||Now<panicUntil||InGame||Now-lastLaunch<6000)return;
    if(run.On)StopAuto("Disconnected. Auto hop stopped.");
-   dropGame9=game;lost9=Now;Notify8("Disconnected   ·   Hop to a fresh server");
+   dropGame9=game;lost9=Now;UpdateReconnect9();Notify8("Disconnected   ·   Hop to a fresh server");
   }
   void Drop9(){
    if(InGame){activeGame9=live.place;dropGame9=null;return;}

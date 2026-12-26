@@ -20,9 +20,9 @@ using Path=System.IO.Path;
 [assembly:AssemblyTitle("BestClient")]
 [assembly:AssemblyProduct("BestClient")]
 [assembly:AssemblyDescription("Windows companion for Roblox")]
-[assembly:AssemblyInformationalVersion("8.7.1")]
-[assembly:AssemblyVersion("8.7.1.0")]
-[assembly:AssemblyFileVersion("8.7.1.0")]
+[assembly:AssemblyInformationalVersion("9.0.0")]
+[assembly:AssemblyVersion("9.0.0.0")]
+[assembly:AssemblyFileVersion("9.0.0.0")]
 namespace Hopline {
 public sealed partial class Shell : Window {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint key);
@@ -361,7 +361,7 @@ public sealed partial class Shell : Window {
             if(pending!=null)history.Mark(pending,"Unconfirmed");
             pending=null;if(run.On)StopAuto("Auto hop stopped. Unable to read player logs.",true);else Paint();return;
         }
-        Drop9();
+        Drop9();UpdateReconnect9();
         bool changed=lastSession!=live.job||wasActive!=live.active;wasActive=live.active;
         lastSession=live.job;
         if(changed&&!RememberLive())return;if(changed)SyncHome();

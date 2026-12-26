@@ -1,4 +1,4 @@
-# Guided 8.6.0 -> 8.7.1 update. Both original MSI packages are checked before changing the installation.
+# Guided 8.7.1 -> 9.0.0 update. Both original MSI packages are checked before changing the installation.
 [CmdletBinding()]
 param()
 function Get-BestPackage([string]$Version,[string]$Expected){
@@ -34,25 +34,25 @@ function Test-BestDesktop([string]$Path){
 function Update-BestClient {
  $ErrorActionPreference='Stop'
  $exe=Join-Path $env:LOCALAPPDATA 'BestClient Desktop\BestClient.exe'
- $prior='9F726DD5381EC230F12C4D75A1D96D16991C9733093F0CBB7F674AADB4A51883'
- $next='4EF8801755EB6EAB5FC7057177C882C4A095F962A616C2904C697CE21B54F9A0'
- if((Get-FileHash $exe).Hash -ne '80AFF5EA19225285BF6244E88BE64E6F23D0A1F506C513C2441890BCFF48474E'){throw 'This upgrade requires the original 8.6.0 installation.'}
- $previous=Get-BestPackage '8.6.0' $prior
- $current=Get-BestPackage '8.7.1' $next
+ $prior='4EF8801755EB6EAB5FC7057177C882C4A095F962A616C2904C697CE21B54F9A0'
+ $next='92F133764BDD339E5F6E104BBB30E3BDA6A8678A88AFB2A0B6592B06DF95935A'
+ if((Get-FileHash $exe).Hash -ne '4C006C90B6B402CAC155E2E998C3EB21CDBB59FFEF33633989D075F06E96CCD1'){throw 'This upgrade requires the original 8.7.1 installation.'}
+ $previous=Get-BestPackage '8.7.1' $prior
+ $current=Get-BestPackage '9.0.0' $next
  if(Get-Process BestClient -ErrorAction SilentlyContinue){throw 'Close BestClient first'}
  Write-Host 'Both installers verified. Updating BestClient...'
  Invoke-BestMsi '/i' $current $next
  try{
-  if((Get-Item $exe).VersionInfo.FileVersion -ne '8.7.1.0'){throw 'Unexpected installed version'}
+  if((Get-Item $exe).VersionInfo.FileVersion -ne '9.0.0.0'){throw 'Unexpected installed version'}
   Test-BestDesktop $exe
  }catch{
   $problem=$_.Exception.Message
-  Write-Warning "Health check failed. Restoring 8.6.0. $problem"
+  Write-Warning "Health check failed. Restoring 8.7.1. $problem"
   Invoke-BestMsi '/x' $current $next
   Invoke-BestMsi '/i' $previous $prior
-  if((Get-FileHash $exe).Hash -ne '80AFF5EA19225285BF6244E88BE64E6F23D0A1F506C513C2441890BCFF48474E'){throw 'Rollback verification failed'}
-  throw 'Upgrade stopped. Version 8.6.0 restored.'
+  if((Get-FileHash $exe).Hash -ne '4C006C90B6B402CAC155E2E998C3EB21CDBB59FFEF33633989D075F06E96CCD1'){throw 'Rollback verification failed'}
+  throw 'Upgrade stopped. Version 8.7.1 restored.'
  }
- Write-Host 'BestClient 8.7.1 installed. Desktop check passed.'
+ Write-Host 'BestClient 9.0.0 installed. Desktop check passed.'
 }
 if($MyInvocation.InvocationName -ne '.'){Update-BestClient}

@@ -28,8 +28,10 @@ namespace Hopline {
   public List<Visit9> log=new List<Visit9>();
   public Dictionary<string,List<int>> loads=new Dictionary<string,List<int>>();
   public Dictionary<string,int> misses=new Dictionary<string,int>();
+  public Dictionary<string,string> aliases=new Dictionary<string,string>();
   public Dictionary<string,string> creators=new Dictionary<string,string>();
   public Dictionary<string,string> changed=new Dictionary<string,string>();
+  public Dictionary<string,long> trendTime=new Dictionary<string,long>();
   public Dictionary<string,long> snooze=new Dictionary<string,long>();
   public List<string> hiddenCreators=new List<string>(),series=new List<string>(),protectedClips=new List<string>();
   public Dictionary<string,int[]> avoid=new Dictionary<string,int[]>();

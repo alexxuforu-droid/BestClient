@@ -92,7 +92,7 @@ namespace Hopline {
    if(round9==null||DateTime.UtcNow.Ticks-roundStart9>TimeSpan.TicksPerMinute*10){Report9("Start a new round.");return;}
    Peer9 p;if(!peer9.TryGetValue(room.Self,out p))p=new Peer9();
    string pick=action=="pick"?value:p.pick;string ready=action=="ready"?value:p.answer;
-   string payload=String.Join("|","p9",round9,ready??"",pick??"",action=="rate"?value:p.rating.ToString(),action=="skip"?!p.skip?"1":"0":p.skip?"1":"0",action=="start"?"start":"update");
+   string payload=String.Join("|","p9",round9,ready??"",pick??"",action=="rate"?value:p.rating.ToString(),action=="pick"?"0":action=="skip"?!p.skip?"1":"0":p.skip?"1":"0",action=="start"?"start":"update");
    Publish(new Signal8{type="kit",payload=payload});
   }
   void Squad9(StackPanel b,CancellationToken ct){
@@ -100,7 +100,7 @@ namespace Hopline {
    if(r==null){Section85(b,"Shared rounds",Wrap("Open a squad to run a ready check, rate the connection and rotate game picks."),Go("Open squad",()=>Desk(1)));return;}
    var roster=r.votes.Keys.OrderBy(x=>x,StringComparer.Ordinal).ToList();
    var members=roster.Where(peer9.ContainsKey).Select(id=>peer9[id]).ToList();
-   int skips=members.Count(p=>p.skip);var picks=members.Where(p=>!string.IsNullOrEmpty(p.pick)).ToList();
+   var picks=members.Where(p=>!string.IsNullOrEmpty(p.pick)).ToList();int skips=members.Count(p=>p.skip&&picks.Count>0&&p.time>=picks[0].time);
    var lineup=new StackPanel();
    foreach(string id in roster){
     Peer9 p;if(!peer9.TryGetValue(id,out p))p=new Peer9();
@@ -110,7 +110,7 @@ namespace Hopline {
    int worst=GroupPlan9.Worst(members.Select(x=>x.rating));
    Section85(b,"Rate this connection",Wrap(worst==0?"Rate 1 for poor, 5 for excellent.":worst<=2?"Lowest rating "+worst+"/5. Look for another lobby before moving the group.":"Lowest rating "+worst+"/5. Stay if everyone is ready."),Row(Enumerable.Range(1,5).Select(x=>Do9(x.ToString(),()=>Post9("rate",x.ToString()),60)).ToArray()));
    var pick=Entry85(place,null,154);var next=picks.Skip(skips*2>roster.Count?1:0).FirstOrDefault();
-   Section85(b,"Shared rotation",Wrap("One pick per member in roster order. A majority skips the first choice. "+skips+" skip votes."),Row(pick,Gap(Do9("Submit pick",()=>{var id=History.Place(pick.Text);if(id!=null)Post9("pick",id);}),8),Do9("Toggle skip",()=>Post9("skip",""))),
+   Section85(b,"Shared rotation",Wrap("One pick per member in roster order. A majority skips the first choice. Clear your pick after playing to pass the turn. "+skips+" skip votes."),Row(pick,Gap(Do9("Submit pick",()=>{var id=History.Place(pick.Text);if(id!=null)Post9("pick",id);}),8),Do9("Toggle skip",()=>Post9("skip","")),Do9("Clear my pick",()=>Post9("pick",""))),
     next==null?Wrap("Waiting for picks."):(FrameworkElement)GroupLine(T(NameOf(next.pick),15,Accent,true),Act("Open",()=>OpenGame(next.pick))));
    var info=Wrap("Latest host destinations expire after 45 seconds.");var job=r.latest;long sent=r.latestAt;
    Section85(b,"Catch up",info,Do9("Check seats",async ()=>{

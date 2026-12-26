@@ -14,7 +14,7 @@ using System.Web.Script.Serialization;
 namespace Hopline {
  public sealed partial class Shell{
   Border homeHeader;
-  void ResetDesk(){info85=detail85=board85=null;deskScroll=null;anchor85=null;roomBoard=null;roomLine=null;sessionClock=huntReadout=null;readouts.Clear();ReleaseEditor();}
+  void ResetDesk(){banner9=null;info85=detail85=board85=null;deskScroll=null;anchor85=null;roomBoard=null;roomLine=null;sessionClock=huntReadout=null;readouts.Clear();ReleaseEditor();}
   void SyncHome(){if(view==7&&homeHeader!=null&&stage!=null)homeHeader.Child=HomeScene();}
   FrameworkElement HomeScene(){
    string id=place??opt.Recent.FirstOrDefault();

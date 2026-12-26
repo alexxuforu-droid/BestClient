@@ -43,7 +43,8 @@ namespace Hopline {
    ct.ThrowIfCancellationRequested();
    Detail9(body,i,j);
    List<int> values;if(!db.trend.TryGetValue(key,out values))db.trend[key]=values=new List<int>();
-   if(values.Count==0||values.Last()!=j.playing){values.Add(j.playing);if(values.Count>24)values.RemoveAt(0);}
+   long last;long now9=DateTime.UtcNow.Ticks;
+   if(values.Count==0||!nine.trendTime.TryGetValue(key,out last)||last>now9||now9-last>=TimeSpan.TicksPerMinute*10){nine.trendTime[key]=now9;values.Add(j.playing);if(values.Count>24)values.RemoveAt(0);}
    if(String.IsNullOrEmpty(i.genreL1))i.genreL1=j.genre_l1;if(!String.IsNullOrEmpty(i.genreL1))db.genres[key]=i.genreL1;names[key]=j.name;Save();
    body.Children.Add(Gap(T((j.creator==null?"":j.creator.name)+"    ·    "+j.visits.ToString("N0")+" visits    ·    "+j.maxPlayers+" per server    ·    Updated "+(j.updated??"").Split('T')[0]+"    ·    "+Hours(key),14,Ink,true),0,9,0,10));
    var description=Wrap(j.description,95);body.Children.Add(description);

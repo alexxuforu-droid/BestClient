@@ -35,7 +35,7 @@ namespace Hopline {
   bool Hidden9(Item x){
    if(x==null||x.rootPlaceId<=0||db.hidden.Contains(x.Key))return true;
    string maker;if(!nine.creators.TryGetValue(x.Key,out maker))maker=Maker9(x);
-   if(maker!=null&&nine.hiddenCreators.Contains(maker)||nine.series.Contains(Family9(x.name)))return true;
+   string alias;if(maker!=null&&(nine.hiddenCreators.Contains(maker)||nine.aliases.TryGetValue(maker,out alias)&&nine.hiddenCreators.Contains(alias))||nine.series.Contains(Family9(x.name)))return true;
    long until;if(!nine.snooze.TryGetValue(x.Key,out until))return false;
    if(until>0)return until>DateTime.UtcNow.Ticks;
    string was;
@@ -58,7 +58,7 @@ namespace Hopline {
    if(!String.IsNullOrEmpty(detail.updated))nine.changed[id]=detail.updated;
    var actions=Row();
    Action<string,Action> option=(title,run)=>actions.Children.Add(Do9(title,()=>{run();Save();selected=null;RefreshHub();},136));
-   if(!string.IsNullOrEmpty(maker))option("Hide creator",()=>{if(!nine.hiddenCreators.Contains(maker))nine.hiddenCreators.Add(maker);});
+   if(!string.IsNullOrEmpty(maker))option("Hide creator",()=>{if(!nine.hiddenCreators.Contains(maker))nine.hiddenCreators.Add(maker);if(detail.creator!=null&&!String.IsNullOrWhiteSpace(detail.creator.name))nine.aliases[detail.creator.name]=maker;});
    if(family.Length>=4)option("Hide series",()=>{if(!nine.series.Contains(family))nine.series.Add(family);});
    option("Hide for a week",()=>nine.snooze[id]=DateTime.UtcNow.AddDays(7).Ticks);
    if(!string.IsNullOrEmpty(detail.updated))option("Until update",()=>nine.snooze[id]=-1);
@@ -99,7 +99,7 @@ namespace Hopline {
    }
    Section85(b,"Play diary",Row(Label85("Game, date, friend or note",query),Gap(Do9("Search",()=>{find9=query.Text.Trim();Refresh9();}),10)),Wrap("Record who you played with in the note field. Showing the ten newest matches."),matchList);
    var rules=new StackPanel();
-   foreach(var rule in nine.series.Concat(nine.hiddenCreators).ToList())rules.Children.Add(GroupLine(T(rule,14,Ink),Act("Unhide",()=>{nine.series.Remove(rule);nine.hiddenCreators.Remove(rule);Save();Refresh9();})));
+   foreach(var rule in nine.series.Concat(nine.hiddenCreators).ToList())rules.Children.Add(GroupLine(T(rule,14,Ink),Act("Unhide",()=>{nine.series.Remove(rule);nine.hiddenCreators.Remove(rule);foreach(var key in nine.aliases.Where(x=>x.Value==rule).Select(x=>x.Key).ToList())nine.aliases.Remove(key);Save();Refresh9();})));
    foreach(string id in nine.snooze.Keys.ToList())rules.Children.Add(GroupLine(T(NameOf(id)+(nine.snooze[id]<0?"    ·   until update":"    ·   snoozed"),14,Ink),Act("Wake",()=>{nine.snooze.Remove(id);Save();Refresh9();})));
    Section85(b,"Hidden creators, series and games",Wrap("Series use the first three normalized title words. You can reverse a rule here."),rules);
   }
