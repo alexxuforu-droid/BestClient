@@ -1,31 +1,26 @@
-# BestClient Setup
+# Windows installer
 
-`BestClient-Setup.exe` is the native Windows x64, per-user installer. It includes the application, WebView2 SDK libraries, applicable license notices and a small native uninstaller. Installation works offline, requires no administrator privileges, and does not launch BestClient automatically.
+Version 8.5.1 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
 
-## Build
+## Verify the published MSI
 
-From the repository root, build the application first, then the installer:
+In PowerShell, from the download directory, run the following command and compare against [SHA256SUMS.txt](../SHA256SUMS.txt).
 
-```powershell
-.\build.ps1
-.\installer\build-setup.ps1
-```
+    Get-FileHash .\BestClient-8.5.1-x64.msi -Algorithm SHA256
 
-The installer build uses the Windows .NET Framework x64 compiler and the exact eight-file `dist\app` payload. It writes `BestClient-Setup.exe` at the repository root and prints its SHA-256 hash. Browser-backed app features require the Microsoft Edge WebView2 Runtime on the target Windows installation; setup does not download prerequisites.
+The other hashes describe the installed application files. A matching hash checks file integrity. The package is unsigned.
 
-## Install and remove
+Microsoft Defender quarantined the earlier EXE setup as Trojan:Win32/Bearfoos.B!ml. The earlier detection remains unresolved. Do not restore or run that file. Defender with intelligence 1.467.168.0 reported no threats in the 8.5.1 MSI and application folder during the release check. Scans are point-in-time observations.
 
-Double-click the setup executable and choose **Install**. BestClient is installed in `%LOCALAPPDATA%\Programs\BestClient`. Start menu shortcuts are created automatically; the desktop shortcut and startup launch are optional and off by default. Updates preserve the previous choices unless changed. If the installed app is running, close it before retrying setup.
+## Build from source
 
-Remove BestClient from **Settings > Apps > Installed apps**, or choose **Uninstall BestClient** in the Start menu. This removes the managed program files and owned shortcuts, not personal data. The profile at `%LOCALAPPDATA%\BestClient\Profile`, older installations, and unrelated files are preserved.
+Use Windows x64, Windows SDK 10 or 11, .NET Framework 4.8 and PowerShell. The packaging script obtains the official WiX 3.14.1 binaries on the build machine and verifies the archive SHA-256 before extraction. To use a local toolset, supply an absolute directory with -WixPath.
 
-This build is unsigned. Verify the setup hash from its trusted distribution source before running it.
+    .\build.ps1
+    .\tests\verify.ps1
+    .\installer\Build-Msi.ps1
+    .\installer\Verify-Msi.ps1
 
-## Unattended use
+The last step inspects MSI tables and performs administrative extraction in a fresh temporary directory. It compares all eight payloads with the app output. It does not install the application. WiX may report ICE91 for the intentionally per-user files. The locally built MSI and EXE have new build identifiers, so their hashes can differ from release artifacts.
 
-- `BestClient-Setup.exe /quiet` installs without an interactive window.
-- Add `/desktop`, `/no-desktop`, `/startup` or `/no-startup` to explicitly choose optional shortcuts.
-- `Uninstall.exe /quiet` removes the installed program via its temporary uninstall helper; personal data is preserved.
-- `BestClient-Setup.exe /extract "C:\path\to\empty-folder"` only extracts the verified embedded files. Its parent folder must exist. It creates no shortcuts or uninstall registration and does not launch the app.
-
-All installs validate the embedded package file sizes and SHA-256 hashes before replacing program files.
+Application regression tests run against temporary synthetic profiles. The package checks do not exercise an interactive install, upgrade from an installed legacy product, or uninstall. No live performance comparisons were run for 8.5.1.

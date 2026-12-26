@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -95,6 +95,24 @@ namespace Hopline {
     TrimCache();Save();Island();Render();Redraw(5);Note("Profile imported. Verify custom shortcuts on this PC.");
    }catch{Note("Could not transfer the profile. Check the file format, size and folder permissions.",true);}
   }
+  bool backingUp;
+  async void ExportLocal(bool csv){
+   if(preview||backingUp)return;
+   var d=new Microsoft.Win32.SaveFileDialog{FileName="BestClient "+(csv?"history ":"backup ")+DateTime.Now.ToString("yyyyMMdd-HHmmss"),Filter=csv?"CSV|*.csv":"ZIP|*.zip"};
+   if(d.ShowDialog(this)!=true)return;
+   if(File.Exists(d.FileName)){Note("Choose a new file name to keep the previous export.",true);return;}
+   backingUp=true;
+   try{
+    if(csv)history.ExportCsv(d.FileName);
+    else{
+     Save();Checkpoint();
+     string folder=history.folder,path=d.FileName;
+     await Task.Run(()=>ProfileUpgrade.Backup(folder,path));
+    }
+    Note(csv?"History exported.":"Backup saved. Keep it private.");
+   }catch{Note("Export incomplete. Choose a new name and check free space.",true);}
+   finally{backingUp=false;}
+  }
   void BudgetView(StackPanel body){
    var sleep=Toggle(db.sleep,x=>{db.sleep=x;Redraw(5);});
    body.Children.Add(Setting("Sleep during play","Pause idle lists, artwork, counters and radar while Roblox is focused or BestClient is minimized.",sleep));
@@ -106,6 +124,8 @@ namespace Hopline {
    var ram=Choices(new[]{"32 MiB","64 MiB","96 MiB"},db.ram,i=>{db.ram=i;Save();Redraw(5);});ram.Width=265;ram.IsEnabled=recorder==null;
    body.Children.Add(Setting("Replay memory","Compressed ring buffer. A smaller cap may shorten clips. Stop recording before changing.",ram));
    body.Children.Add(Setting("Clear cached artwork",covers.Count+" images    ·    "+(CachedBytes/1048576d).ToString("F1")+" MiB    ·    "+answers.Count+" cached responses",Act("Clear",()=>{covers.Clear();answers.Clear();Redraw(5);})));
+   body.Children.Add(Setting("History and backups",history.Total+" visible visits   /   "+history.ExcludedCount+" excluded IDs   /   "+(File.Exists(Path.Combine(history.folder,"imported-hopline-v1.txt"))?"Legacy profile imported":"Current profile"),Row(Act("CSV",()=>ExportLocal(true)),Gap(Act("Backup ZIP",()=>ExportLocal(false),126),7))));
+   body.Children.Add(Wrap("ZIP includes settings, server history, private notes and bookmarks. Keep it private. Login sessions and replay video are excluded."));
    body.Children.Add(Setting("Portable profile","Transfer themes, filters, shortcuts, favorites and exclusions without login data.",Row(Act("Import",()=>Transfer(true)),Gap(Act("Export",()=>Transfer(false)),7))));
    body.Children.Add(Gap(T("Recovery",19,Ink,true),0,11,0,6));
    body.Children.Add(Wrap("Progress is saved on server changes, timer and hunt actions, and every 45 seconds during play. After an interruption hunts stay paused until you resume. Replay footage stays in memory until saved."));

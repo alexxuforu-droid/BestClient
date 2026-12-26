@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="BestClient" Language="1033" Version="8.5.1" Manufacturer="BestClient" UpgradeCode="28C911EC-B309-478E-89F8-51A4CF373342">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64"/>
+    <MajorUpgrade DowngradeErrorMessage="A newer BestClient is installed." Schedule="afterInstallInitialize"/>
+    <Condition Message="Requires 64-bit Windows 10 or later.">Installed OR (VersionNT64 AND WindowsBuild &gt;= 9200)</Condition>
+    <MediaTemplate EmbedCab="yes"/>
+    <Icon Id="BestIcon" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="BestIcon"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramMenuFolder"/>
+      <Directory Id="LocalAppDataFolder">
+          <Directory Id="INSTALLDIR" Name="BestClient Desktop"/>
+      </Directory>
+    </Directory>
+    <Feature Id="Desktop" Title="BestClient" Level="1">
+      <ComponentGroupRef Id="Files"/>
+    </Feature>
+    <DirectoryRef Id="INSTALLDIR">
+        <Component Id="Part0" Guid="A49011F4-0996-45A5-853A-FE5EF882BD50" Win64="yes">
+          <File Id="File0" Source="$(var.App)\BestClient.exe" Checksum="yes" />
+          <RegistryValue Root="HKCU" Key="Software\BestClient\Desktop" Name="Part0" Value="[ProductVersion]" Type="string" KeyPath="yes" />
+          <RemoveFolder Id="RemoveApp" On="uninstall" />
+          <Shortcut Id="LaunchApp" Directory="ProgramMenuFolder" Name="BestClient" Target="[#File0]" WorkingDirectory="INSTALLDIR" Icon="BestIcon" />
+        </Component>
+        <Component Id="Part1" Guid="A49011F4-0996-45A5-853A-FE5EF882BD51" Win64="yes">
+          <File Id="File1" Source="$(var.App)\Microsoft.Web.WebView2.Core.dll" Checksum="yes" />
+          <RegistryValue Root="HKCU" Key="Software\BestClient\Desktop" Name="Part1" Value="[ProductVersion]" Type="string" KeyPath="yes" />
+
+        </Component>
+        <Component Id="Part2" Guid="A49011F4-0996-45A5-853A-FE5EF882BD52" Win64="yes">
+          <File Id="File2" Source="$(var.App)\Microsoft.Web.WebView2.Wpf.dll" Checksum="yes" />
+          <RegistryValue Root="HKCU" Key="Software\BestClient\Desktop" Name="Part2" Value="[ProductVersion]" Type="string" KeyPath="yes" />
+
+        </Component>
+        <Component Id="Part3" Guid="A49011F4-0996-45A5-853A-FE5EF882BD53" Win64="yes">
+          <File Id="File3" Source="$(var.App)\WebView2Loader.dll" Checksum="yes" />
+          <RegistryValue Root="HKCU" Key="Software\BestClient\Desktop" Name="Part3" Value="[ProductVersion]" Type="string" KeyPath="yes" />
+
+        </Component>
+        <Component Id="Part4" Guid="A49011F4-0996-45A5-853A-FE5EF882BD54" Win64="yes">
+          <File Id="File4" Source="$(var.App)\OFL.txt" Checksum="yes" />
+          <RegistryValue Root="HKCU" Key="Software\BestClient\Desktop" Name="Part4" Value="[ProductVersion]" Type="string" KeyPath="yes" />
+
+        </Component>
+        <Component Id="Part5" Guid="A49011F4-0996-45A5-853A-FE5EF882BD55" Win64="yes">
+          <File Id="File5" Source="$(var.App)\Sora-license.txt" Checksum="yes" />
+          <RegistryValue Root="HKCU" Key="Software\BestClient\Desktop" Name="Part5" Value="[ProductVersion]" Type="string" KeyPath="yes" />
+
+        </Component>
+        <Component Id="Part6" Guid="A49011F4-0996-45A5-853A-FE5EF882BD56" Win64="yes">
+          <File Id="File6" Source="$(var.App)\WebView2-license.txt" Checksum="yes" />
+          <RegistryValue Root="HKCU" Key="Software\BestClient\Desktop" Name="Part6" Value="[ProductVersion]" Type="string" KeyPath="yes" />
+
+        </Component>
+        <Component Id="Part7" Guid="A49011F4-0996-45A5-853A-FE5EF882BD57" Win64="yes">
+          <File Id="File7" Source="$(var.App)\WebView2-NOTICE.txt" Checksum="yes" />
+          <RegistryValue Root="HKCU" Key="Software\BestClient\Desktop" Name="Part7" Value="[ProductVersion]" Type="string" KeyPath="yes" />
+
+        </Component>
+    </DirectoryRef>
+    <ComponentGroup Id="Files">
+      <ComponentRef Id="Part0"/>
+      <ComponentRef Id="Part1"/>
+      <ComponentRef Id="Part2"/>
+      <ComponentRef Id="Part3"/>
+      <ComponentRef Id="Part4"/>
+      <ComponentRef Id="Part5"/>
+      <ComponentRef Id="Part6"/>
+      <ComponentRef Id="Part7"/>
+    </ComponentGroup>
+  </Product>
+</Wix>

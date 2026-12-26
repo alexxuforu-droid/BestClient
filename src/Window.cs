@@ -20,8 +20,8 @@ using Path=System.IO.Path;
 [assembly:AssemblyTitle("BestClient")]
 [assembly:AssemblyProduct("BestClient")]
 [assembly:AssemblyDescription("Windows companion for Roblox")]
-[assembly:AssemblyVersion("8.5.0.0")]
-[assembly:AssemblyFileVersion("8.5.0.0")]
+[assembly:AssemblyVersion("8.5.1.0")]
+[assembly:AssemblyFileVersion("8.5.1.0")]
 namespace Hopline {
 public sealed partial class Shell : Window {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint key);
@@ -403,7 +403,10 @@ public sealed partial class Shell : Window {
                 Topmost=keep.IsChecked==true;
             }
         }catch{}
-        Restore();StartBook();effects=opt.Motion;competitive=cutMotion=db.competitive85;
+        Restore();
+        var stamp=Path.Combine(dir,"imported-hopline-v1.txt");
+        if(opt.ClearIndex>0&&File.Exists(stamp))opt.LastClear=Math.Max(opt.LastClear,File.GetLastWriteTimeUtc(stamp).Ticks);
+        StartBook();effects=opt.Motion;competitive=cutMotion=db.competitive85;
         Activated+=delegate{if(sleeping)SleepTick();};
         Paint();
         SourceInitialized+=delegate{
@@ -448,7 +451,8 @@ public sealed partial class Shell : Window {
             if(!first){MessageBox.Show("BestClient is already running. Close it before opening another instance.","BestClient");return;}
             try{
                 var app=new Application();
-                app.Run(new Shell((File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"portable.flag"))?Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BestClient","Profile")),false));
+                var profile=ProfileUpgrade.Prepare(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),AppDomain.CurrentDomain.BaseDirectory);
+                app.Run(new Shell(profile,false));
             }catch(Exception ex){MessageBox.Show("BestClient could not continue. "+ex.Message,"BestClient");}
         }
     }

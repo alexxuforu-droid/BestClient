@@ -63,6 +63,17 @@ public class History {
     }
     readonly List<Entry> records=new List<Entry>();
     public int Total {get{return records.Count;}}
+    public int ExcludedCount {get{return ids.Count;}}
+    public void ExportCsv(string path){
+        using(var stream=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+        using(var writer=new StreamWriter(stream,Encoding.UTF8)){
+            writer.WriteLine("Place ID,Server ID,UTC,Status");
+            foreach(var r in records){
+                var stamp=r.When>0&&r.When<=DateTime.MaxValue.Ticks?new DateTime(r.When,DateTimeKind.Utc).ToString("o"):"";
+                writer.WriteLine(r.Place+","+r.Id.ToString("D")+","+stamp+","+states[r.Status]);
+            }
+        }
+    }
     public IEnumerable<string[]> Slice(string filter,int skip,int take){
         long placeFilter=filter==null?0:Int64.Parse(filter);
         for(int i=records.Count-1;i>=0 && take>0;i--){

@@ -30,6 +30,7 @@ $sourceNames = @(
     'Mixer.cs',
     'WindowsAudio.cs',
     'Core.cs',
+    'ProfileUpgrade.cs',
     'Window.cs',
     'Hub.cs',
     'Discovery.cs',
@@ -119,7 +120,7 @@ try {
         "/resource:$(Join-Path $root 'assets\fonts\Sora700.ttf'),Sora700.ttf",
         "/resource:$(Join-Path $root 'assets\Echo.png'),Echo.png",
         "/resource:$(Join-Path $root 'assets\Orbit.png'),Orbit.png",
-        '/r:System.Windows.Forms.dll','/r:System.Drawing.dll'
+        '/r:System.IO.Compression.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll'
     )
     foreach($reference in $refs) {
         if (!(Test-Path -LiteralPath $reference -PathType Leaf)) { throw "Required Windows build reference not found: $([IO.Path]::GetFileName($reference))" }

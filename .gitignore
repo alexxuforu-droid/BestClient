@@ -33,3 +33,17 @@ TestResults/
 Thumbs.db
 Desktop.ini
 .DS_Store
+# Local BestClient history, recovery and private exports
+excluded.tsv
+blocked.bin
+outcomes.txt
+sessions8.json*
+hopline2.json*
+field85.json*
+imported-hopline-v1.txt
+snap-*.jpg
+BestClient backup *.zip
+BestClient history *.csv
+*.msi
+*.wixobj
+*.wixpdb

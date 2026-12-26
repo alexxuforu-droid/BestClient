@@ -20,14 +20,22 @@ The difficult case models **up to 88% less elapsed time**, not a measured averag
 
 Compare **Axorin, Visor, RoPro, RoValra, RoGold, Hop Hub, RoSuite, server-hop-rs, Bloxstrap and Fishstrap** in the [detailed server-hop comparison and methodology](docs/COMPARISON.md).
 
-**Verified:** 1,040 native/offline app checks, 10,042 deterministic capacity assertions and 52 installer checks passed. No live head-to-head speed, ping or FPS benchmark has been performed.
+## Install 8.5.1
 
-## Install
+Close earlier copies. Download [BestClient-8.5.1-x64.msi](https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.1/BestClient-8.5.1-x64.msi), open it and start BestClient from the Start menu. This unsigned per-user package installs in %LOCALAPPDATA%\BestClient Desktop. Windows may show an unknown publisher warning. See the [package and verification notes](installer/README.md) and [release hashes](SHA256SUMS.txt).
 
-Download `BestClient-Setup.exe` from Releases. Requires x64 Windows 10/11, .NET Framework 4.8, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) and Roblox Player. FFmpeg/FFprobe are optional for media. Setup is per-user and unsigned; verify [SHA256SUMS.txt](SHA256SUMS.txt). No administrator access normally required.
+**Do not run the old BestClient-Setup.exe.** Microsoft Defender quarantined a copy from the old distribution. Its cause is unresolved. The new installer uses Windows Installer with no custom setup executable. Keep antivirus protection enabled.
 
-Account sign-in uses Roblox's own web page. Local settings and recordings stay on your machine; optional Squads use an encrypted ntfy.sh relay that receives connection metadata. Follow platform/game rules.
+Requires x64 Windows 10/11, .NET Framework 4.8, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) for Friends and Roblox Player. FFmpeg and FFprobe are optional for media. The MSI does not install these prerequisites or run the player.
 
-Build on Windows with `./build.ps1`, then `./installer/build-setup.ps1` (see [installer](installer/README.md)). [Third-party notices](THIRD-PARTY-NOTICES.md).
+## Upgrading from Hopline
+
+On first standard launch, BestClient imports local history, exclusions, preferences, sessions, the island style and toolkit files. Your original folder stays intact. Existing destination preferences take priority. Cleared IDs stay excluded. Portable installations keep their separate Data folder. See [migration details](docs/UPGRADE.md).
+
+**Sessions → Performance → History and backups** displays visible visits, total exclusions and migration status. Save a CSV for a readable activity report or a private ZIP for recovery. Never upload personal backups to a public issue.
+
+Account sign-in uses Roblox's own web page. Local settings and recordings stay on your machine. Optional Squads use an encrypted ntfy.sh relay that receives connection metadata. Follow platform and game rules.
+
+[Build and verify](installer/README.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)
 
 Independent project, not affiliated with Roblox.
