@@ -14,8 +14,8 @@ function Assert-Test($ok,$why){
  Write-Host "PASS $why"
 }
 $manifest=Get-Content "$PSScriptRoot\..\SHA256SUMS.txt"
-$msi="$env:RUNNER_TEMP\BestClient-9.0.0-x64.msi"
-Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v9.0.0/BestClient-9.0.0-x64.msi' -OutFile $msi
+$msi="$env:RUNNER_TEMP\BestClient-9.5.0-x64.msi"
+Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v9.5.0/BestClient-9.5.0-x64.msi' -OutFile $msi
 Assert-Test ((Get-FileHash $msi).Hash -eq ($manifest[0] -split '  ')[0]) 'Public MSI SHA-256'
 $wi=New-Object -ComObject WindowsInstaller.Installer
 $db=$wi.OpenDatabase($msi,0)
@@ -156,11 +156,11 @@ if($Scenario -ne 'clean'){
  $before=Get-Content "$old\hopline2.json" -Raw|ConvertFrom-Json
  $before|Add-Member -NotePropertyName Defaults -NotePropertyValue @(1,2,0,0,0)
  $before|ConvertTo-Json -Depth 20|Set-Content "$old\hopline2.json"
- $previous="$env:RUNNER_TEMP\BestClient-8.7.1-x64.msi"
- Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.7.1/BestClient-8.7.1-x64.msi' -OutFile $previous
- Assert-Test ((Get-FileHash $previous).Hash -eq '4EF8801755EB6EAB5FC7057177C882C4A095F962A616C2904C697CE21B54F9A0') 'Previous release SHA-256'
+ $previous="$env:RUNNER_TEMP\BestClient-9.0.0-x64.msi"
+ Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v9.0.0/BestClient-9.0.0-x64.msi' -OutFile $previous
+ Assert-Test ((Get-FileHash $previous).Hash -eq '92F133764BDD339E5F6E104BBB30E3BDA6A8678A88AFB2A0B6592B06DF95935A') 'Previous release SHA-256'
  $proc=Start-Process msiexec.exe -ArgumentList "/i ""$previous"" /qn /norestart" -PassThru -Wait -WindowStyle Hidden
- Assert-Test ($proc.ExitCode -eq 0 -and (Get-Item $exe).VersionInfo.FileVersion -eq '8.7.1.0') 'Previous version installed'
+ Assert-Test ($proc.ExitCode -eq 0 -and (Get-Item $exe).VersionInfo.FileVersion -eq '9.0.0.0') 'Previous version installed'
  Invoke-Desktop Previous
  $prior=Get-Snapshot $data
 }
@@ -179,18 +179,18 @@ if($Scenario -eq 'rollback'){
    Update-BestClient
   }
  }catch{
-  if($_.Exception.Message -ne 'Upgrade stopped. Version 8.7.1 restored.'){throw}
+  if($_.Exception.Message -ne 'Upgrade stopped. Version 9.0.0 restored.'){throw}
   $failed=$true
  }
- Assert-Test ($failed -and (Get-Item $exe).VersionInfo.FileVersion -eq '8.7.1.0') 'Health failure restored previous build'
+ Assert-Test ($failed -and (Get-Item $exe).VersionInfo.FileVersion -eq '9.0.0.0') 'Health failure restored previous build'
  Assert-Test ((Get-Snapshot $data) -ceq $prior) 'Rollback preserved every profile file'
  Invoke-Desktop RolledBack
  $prior=Get-Snapshot $data
  Update-BestClient
 }else{Invoke-Package Install /i}
-Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '9.0.0.0') 'Patched version installed'
+Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '9.5.0.0') 'Patched version installed'
 if($Scenario -ne 'clean'){
- Assert-Test ($wi.ProductState('{8E0175EF-A86B-4799-934E-E8C827F5CBED}') -eq -1) 'Old product unregistered'
+ Assert-Test ($wi.ProductState('{1B01D164-262E-425A-A81F-32530A51D075}') -eq -1) 'Old product unregistered'
  Assert-Test ((Get-Snapshot $data) -ceq $prior) 'Upgrade retained every profile file'
 }else{Assert-Test (!(Test-Path $data)) 'Migration deferred until first launch'}
 if($Scenario -eq 'clean'){

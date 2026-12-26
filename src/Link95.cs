@@ -111,10 +111,10 @@ namespace Hopline {
     }state.Text=read?"Merged.":"Encrypted copy saved.";
    }catch{state.Text="Check the passphrase, package, shortcuts and destination.";}finally{passportBusy95=false;}
   }
-  TcpListener link95;long linkEnd95;string url95;
-  void EndLink95(){if(link95!=null){link95.Stop();link95=null;url95=null;UnregisterStop();}}
+  TcpListener link95;long linkEnd95;string url95;IPAddress paired95;
+  void EndLink95(){if(link95!=null){link95.Stop();link95=null;url95=null;paired95=null;UnregisterStop();}}
   void LinkPanel95(StackPanel b){
-   if(link95!=null){Section85(b,"BestClient Link   /   private",Wrap("Scan with your phone. Anyone with this code can control this session. Expires after 30 minutes."),Pair95.QR(url95),Do9("Disconnect",()=>{EndLink95();Again95();}));return;}
+   if(link95!=null){Section85(b,"BestClient Link   /   private",Wrap("Scan with your phone. The first paired IP gets control for 30 minutes. Disconnect to revoke access."),Pair95.QR(url95),Do9("Disconnect",()=>{EndLink95();Again95();}));return;}
    var list=new ComboBox{Width=185};
    try{foreach(var ip in Dns.GetHostAddresses(Dns.GetHostName()).Where(ip=>ip.AddressFamily==AddressFamily.InterNetwork)){var a=ip.GetAddressBytes();if(a[0]==10||a[0]==192&&a[1]==168||a[0]==172&&a[1]>=16&&a[1]<=31)list.Items.Add(ip);}}catch{}
    list.SelectedIndex=list.Items.Count>0?0:-1;
@@ -139,9 +139,12 @@ namespace Hopline {
        var stream=client.GetStream();byte[] raw=new byte[4096];int n=0;string header="";
        while(n<raw.Length&&!header.Contains("\r\n\r\n")){int r=await stream.ReadAsync(raw,n,raw.Length-n);if(r==0)break;n+=r;header=Encoding.ASCII.GetString(raw,0,n);}
        var lines=header.Split(new[]{"\r\n"},StringSplitOptions.None);if(!lines.Contains("Host: "+host,StringComparer.OrdinalIgnoreCase)||server!=link95||Now>=linkEnd95)continue;
+       var remote=((IPEndPoint)client.Client.RemoteEndPoint).Address;
+       if(paired95!=null&&!paired95.Equals(remote))continue;
        string content=Remote95,type="html";
        if(lines[0]!="GET / HTTP/1.1"){
         if(!lines.Contains("X-Link: "+token,StringComparer.OrdinalIgnoreCase)||!lines.Contains("Origin: http://"+host,StringComparer.OrdinalIgnoreCase))continue;
+        if(paired95==null){if(lines[0]!="POST /Status HTTP/1.1")continue;paired95=remote;}
         switch(lines[0]){
          case "POST /Hop HTTP/1.1":DirectManualHop();break;
          case "POST /Stop HTTP/1.1":Emergency();break;
@@ -149,7 +152,7 @@ namespace Hopline {
          case "POST /Snooze HTTP/1.1":if(RouteWarning95)ExtendRoute95();else if(ScheduledHop&&Now<run.Due){run.Due+=30000;DismissWarning();UpdateRun();SetCadence();}break;
          case "POST /Status HTTP/1.1":break;default:continue;
         }
-        type="plain";content=(run.On?RunStatus():pending!=null?"Joining":"Manual")+"\n"+(info==null?"":info.Text)+"\n\nQueue\n"+String.Join("\n",queue.Take(5).Select(RoomLine9))+"\n\nSaved friends\n"+String.Join("\n",db.friends.Values.Take(30));
+        type="plain";content=(run.On?RunStatus():pending!=null?"Joining":routeOn95?"Route "+(orbit.leg+1)+"   "+Duration(orbit.remaining):"Manual")+"\n"+(info==null?"":info.Text)+"\n\nQueue\n"+String.Join("\n",queue.Take(5).Select(RoomLine9))+"\n\nSaved friends\n"+String.Join("\n",db.friends.Values.Take(30));
        }
        byte[] output=Encoding.UTF8.GetBytes("HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Type: text/"+type+"; charset=utf-8\r\nConnection: close\r\n\r\n"+content);
        await stream.WriteAsync(output,0,output.Length);

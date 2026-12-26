@@ -54,19 +54,19 @@ namespace Hopline {
    catch(Exception e){Report9(e.Message);return;}
    ArmStop();if(!stopKey){Report9("Free the emergency shortcut first.");return;}
    if(!resume||orbit.route!=text||orbit.leg<0||orbit.leg>=legs95.Count){orbit.leg=0;orbit.remaining=0;}
-   orbit.route=text;routeOn95=true;waiting95=false;NextLeg95();Again95();
+   orbit.route=text;routeJob95=null;routeOn95=true;waiting95=false;NextLeg95();Again95();
   }
   async void NextLeg95(){
    if(orbit.leg>=legs95.Count){orbit.leg=orbit.remaining=0;PauseRoute95();Notify8("Route complete");return;}
    var leg=legs95[orbit.leg];waiting95=true;
    if(orbit.remaining<1||orbit.remaining>86400)orbit.remaining=leg.seconds;
    Save();routeTime95=Now;
-   if(InGame&&live.place==leg.game){routeJob95=live.job;waiting95=false;return;}
+   if(InGame&&live.place==leg.game&&live.job!=routeJob95){routeJob95=live.job;waiting95=false;return;}
    if(OfflineNow()||Browser.Wait>0||Cool95>0||Now-lastLaunch<3000){PauseRoute95();Notify8("Route paused. Resume when connected and ready.");return;}
    try{
     routeSend95=true;follow=false;SetPlace(leg.game,true);
     await TryJoin(null);
-    if(routeOn95&&pending==null&&!InGame||routeOn95&&pending==null&&live.place!=leg.game){PauseRoute95();Notify8("Route paused. Check server filters.");}
+    if(routeOn95&&pending==null&&(!InGame||live.place!=leg.game)){PauseRoute95();Notify8("Route paused. Check server filters.");}
    }catch{PauseRoute95();}finally{routeSend95=false;}
   }
   void RouteTick95(){

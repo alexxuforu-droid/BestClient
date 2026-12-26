@@ -137,17 +137,17 @@ namespace Hopline {
   bool Active95{get{return routeOn95||link95!=null||duck95!=""||film95!=null;}}
   void Pulse95(){
    if(preview||closing)return;
-   if(orbit.restore!=null||orbit.presets.Count!=0)Profile95();
+   if(orbit.restore!=null||orbit.presets.Count!=0||profile95!=null)Profile95();
    Remind95();if(guestUntil95!=0&&Now>=guestUntil95)LeaveRoom();
    if(routeOn95)RouteTick95();
    if(dashText95!=null)UpdateDash95();
-   if(link95!=null&&Now>linkEnd95)EndLink95();
+   if(link95!=null&&Now>linkEnd95){EndLink95();if(page95==0)Again95();}
    if(duck95!="")DuckTick95();
    Govern95();
   }
   void Stop95(bool exit){
    timers95.Clear();EndLink95();PauseRoute95();StopDuck95();if(film95!=null)film95.Cancel();UndoProfile95();
-   if(!exit)profile95=InGame?live.place:null;
+   if(!exit){profile95=InGame?live.place:null;if(page95==0||page95==1)Again95();}
    if(exit)foreach(var w in floats95.Values.ToArray())w.Close();
   }
  }
