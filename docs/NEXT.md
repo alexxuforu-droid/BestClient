@@ -1,67 +1,65 @@
-# 40 ideas for BestClient after 8.7.1
+# BestClient 9.0 feature guide
 
-These are proposals. I ranked the first five by how often a player would use them, how much frustration they remove, and how little background work they need. The rest are grouped by use.
+Open **Sessions → Playbook**. The six pages reuse the native Windows controls, theme and artwork. Some actions also live on the page where you need them. New estimates improve as you collect visits in 9.0.
 
-## My first five
+## Five everyday shortcuts
 
-| Rank | Feature | What it would do | First acceptance check |
-|---|---|---|---|
-| 1 | Fix my server search | Show why no servers match and offer the smallest useful change, such as raising the ping cap by 8 ms to unlock six lobbies. | Reuse the current scan. Never relax exclusions or required party seats. |
-| 2 | Play together | Pick friends, select a game and find a public lobby with room for everyone. Offer a second choice if a seat disappears. | Recheck capacity before launch. Show invitations for review and never send automatically. |
-| 3 | One-key instant mute | Silence just Roblox during a call and restore its previous volume, including after a hop. | Test changing audio devices. Leave system volume and chat apps alone. |
-| 4 | Reconnect after a drop | After an unexpected disconnect, offer a fresh server for the same game with the same filters. | No automatic jump after intentional exit, a manual hop or emergency stop. |
-| 5 | Play for 15 minutes | Enter a time budget and see games your own history suggests fit the time, including estimated loading time. | Show sample counts and label sparse data. Calculate only when opened. |
+1. **Fix my search** on Servers suggests the fewest filter steps needed to find a match in the current scan. History exclusions and group seats remain in force.
+2. **Play together** on Friends uses + Group in Playing now or saved friends. Choose a place and Find seats. Hop can fall back to another fresh match. Review invitations before copying. Nothing sends automatically.
+3. **Instant mute** on Desktop uses Ctrl+Alt+U when available. It targets Roblox audio sessions and leaves system volume alone. F7 restores sessions muted by BestClient.
+4. **Reconnect** appears on the server dashboard for up to two minutes after a detected drop with the player still running. It checks again before requesting a fresh server. An exit, crash or log gap can leave insufficient evidence to offer it.
+5. **What fits today?** on Discover starts at 15 minutes. It adds typical load time when known to median visit duration, shows sample counts and labels sparse results.
 
-## Get into a good game faster
+## Servers
 
-6. **Server preview before leaving.** See the next candidate’s player count, ping and age beside the current server. Stay if the improvement looks marginal.
-7. **Wait for a better lobby.** Pick the improvement worth leaving for. Get one alert if it appears during an existing refresh.
-8. **Choose your tradeoff.** Preview the top three results as a slider moves between quieter and faster. Keep the existing safety filters.
-9. **Ping confidence.** Flag stale, missing or highly variable server reports. A single suspiciously low number should carry less weight.
-10. **Arrival-time seat check.** Combine the existing population forecast with your typical load time. Flag a lobby if the party could run out of seats before everyone arrives.
-11. **Travel time estimate.** Predict join time from recent successful launches for that game. Keep failures visible separately.
-12. **No-repeat runway.** Estimate how many minutes of unseen servers remain at the current hop interval. Mark it as a lower bound for partially scanned games.
-13. **Connection recovery.** Pause retries through a Wi-Fi interruption. Once connected, confirm the player is still disconnected before offering a fresh search.
-14. **Pinned searches.** Save multiple named searches for one game, such as solo, duo and full group. Preview the differences before applying.
+6. Compare the current public listing and up to three candidates before leaving. Unlisted data stays unknown.
+7. Set one target ping alert for this session. It uses existing refreshes.
+8. Move the balance slider to preview quieter or faster lobbies. Select Use balance to apply.
+9. Check missing, stale and unstable reports. Large ping swings between recent observations incur a ranking penalty.
+10. Estimate free seats at arrival from population growth and your typical travel time. Seats are never reserved.
+11. See median travel time from up to 15 confirmed joins per game, with unsuccessful attempts counted separately.
+12. See the time represented by eligible unseen servers at your interval. A partial scan gives a lower bound if seats hold.
+13. Network interruption pauses attempts. After recovery the client checks player state before offering another search.
+14. Save named searches by game. Compare saved filters with current values before applying.
 
-## Find games worth playing
+## Discover
 
-15. **Hide the whole series.** Hide a specific creator or a set of near-identical listings with a reversible rule.
-16. **Played and liked.** Recommend games based on sessions you explicitly marked enjoyable. Exclude long idle farming sessions from that signal.
-17. **Small games with staying power.** Surface games with consistent activity across your recent visits instead of a short-lived spike.
-18. **Catch up since last play.** Show games updated since you last played, with a link to developer notes when available.
-19. **Pick for us.** Combine a few shared shortlists locally and suggest three games everyone can join. Explain the overlap.
-20. **Try three.** Make a short queue of unfamiliar games. After each one, keep it, skip it or hide similar results.
-21. **What did I play?** Find a game by a rough date, a friend you recorded playing with, or a remembered word in a note.
-22. **Return later.** Snooze an experience for a week or until its next update without losing its place in your collection.
+15. Hide a creator or title family in game details. Matching depends on available creator metadata or the first three normalized title words. Undo rules in Playbook.
+16. Explicit likes boost related genres in curated results. Hours played alone earn no boost.
+17. Small and steady uses at least three activity samples from details visits, spaced at least ten minutes apart.
+18. Check updates for up to 12 recently played or snoozed games. Open the experience page for developer notes where provided.
+19. **Pick for us** on Friends intersects comma-separated place IDs from lists separated by semicolons. Select a match and check seats separately.
+20. Try three draws from recent discovery results. Play, keep, skip or hide similar games.
+21. Search the last 300 diary visits by date, game or note. Add names to notes to find past teammates.
+22. Snooze for a week or until a new update is detected. Wake a game manually from the rules list.
 
-## Friends and groups
+## Friends and Squad
 
-23. **Friends by game.** Group visible activity by experience and count how many people are playing together when server IDs are shared.
-24. **Ready check.** Start a short group vote before changing games. Keep players who have not answered distinct from players who declined.
-25. **Meet halfway.** Let each participant rate connection quality after a join. Use the worst reported experience when recommending a group pick.
-26. **One alert per meetup.** Opt into a single notification when enough selected friends become available. Stop checking when the planned time ends.
-27. **Plan across time zones.** Pick a meetup time and show it in the local time of each participant, including daylight saving changes.
-28. **Group catch-up.** For a late arrival, show the current shared destination and whether a seat was recently available. Expire stale invitations.
-29. **Shared rotation.** Give each group member one pick per round, with a quick skip vote and no permanent chat history.
+23. Playing now groups visible activity by game and counts shared servers where IDs are available.
+24. Start a ten-minute squad ready check. Waiting and declined are separate states.
+25. Rate connection quality from one to five. The lowest submitted score drives the stay or switch suggestion.
+26. Set one meetup alert. Keep Playing now open for minute checks until the threshold or deadline.
+27. Choose participant time zones and convert a local meetup time. Ambiguous or skipped daylight-saving times are flagged.
+28. Check a host destination within 45 seconds. Missing public listings leave seat status unknown.
+29. Submit one pick per member. A majority can skip the first choice. Clear your pick to pass the turn. Round data clears when leaving.
 
-## Capture and audio
+## Studio and clip editor
 
-30. **Clip before leaving.** Offer to save the previous 15 seconds before switching games. Reuse an existing replay buffer.
-31. **Find the moment by sound.** Show waveform peaks and silence so trimming a clip takes fewer scrubs. Analyze saved files on demand.
-32. **Mic check before saving.** Show a short local playback test, input device and clipping indicator before enabling microphone capture.
-33. **Export to a size limit.** Enter a file size and preview the resolution and bitrate needed to fit it. Keep the original.
-34. **Private sharing copy.** Apply user-drawn masks to chat or names during export. Preview the result before saving a separate file.
-35. **Recover storage.** Group near-duplicate clips, show exact reclaimable space and let the user keep favorites. Require review before removal.
+30. With replay running, save up to the last 15 seconds manually or opt into saving before a BestClient game switch.
+31. Analyze clip audio on demand for a waveform in the editor.
+32. Test the default microphone for three seconds with local playback and clipping feedback. The sample stays in memory.
+33. Set an export limit in MiB. Check the estimated bitrate and resolution. A failed size check leaves the original intact.
+34. In Original framing, drag one rectangle over private content for the full export. Check the resulting copy before sharing. A fixed mask cannot track moving text.
+35. Review possible duplicates among the newest 24 MP4s using up to 90 seconds of sampled frames. Check bytes, protect favorites or confirm individual moves to the Recycle Bin. Similar frames alone cannot establish identical content.
 
-## Make the app easier to live with
+## Desktop
 
-36. **Avoid the scoreboard.** Save a no-cover region per game so an expanded island stays out of the way of important controls.
-37. **Hold to pause.** Hold one key to temporarily suspend automatic hopping and clicking while chatting. Never resume after an emergency stop.
-38. **Quiet hours for the island.** Hide routine notices during streams or calls while keeping emergency stop and hop warnings reachable.
-39. **What is using resources?** Break down BestClient, browser helpers and recording processes in one on-demand snapshot. Offer direct controls for each.
-40. **One-session overrides.** Change audio, alerts, hop filters or display preferences for tonight and restore the previous settings when you finish.
+36. Draw a per-game keep-clear zone. Leave room above or below for the expanded island.
+37. Enable and hold Pause to suspend timed hops and clicking. F7 stops the tools independently.
+38. Schedule quiet hours in local time for routine notices. Hop warnings and emergency controls remain available.
+39. Measure CPU and working set on demand. Browser and replay processes appear only when attached. Account views normally close on navigation.
+40. Start temporary overrides before changing supported filters, replay audio, quiet hours or appearance. Restore manually, on close or at next startup after an interruption.
 
-## What I would defer
+## Verification limits
 
-A permanent live server map, animated wallpaper and continuous desktop analysis would all add background work. I would ship the first five and measure how often they help before investing in heavier visuals.
+The [installer notes](../installer/README.md) describe VM measurements. The checks use synthetic profiles, a stand-in player, simulated squad messages and generated media. They do not establish live Roblox availability, account permissions, physical device compatibility, multi-user network delivery or performance under game load.

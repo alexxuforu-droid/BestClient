@@ -1,12 +1,12 @@
 # Windows installer
 
-Version 8.7.1 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
+Version 9.0.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
 
 ## Verify the published MSI
 
 In PowerShell, from the download directory, run the following command and compare against [SHA256SUMS.txt](../SHA256SUMS.txt).
 
-    Get-FileHash .\BestClient-8.7.1-x64.msi -Algorithm SHA256
+    Get-FileHash .\BestClient-9.0.0-x64.msi -Algorithm SHA256
 
 The other hashes describe the installed application files. A matching hash checks file integrity. The package is unsigned.
 
@@ -14,7 +14,7 @@ Microsoft Defender quarantined the earlier EXE setup as Trojan:Win32/Bearfoos.B!
 
 ## Guided upgrade
 
-Close BestClient 8.6.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v8.7.1/Update-Safely.ps1) is for the original installed 8.6.0 build only. Review it before running. Its SHA-256 is A21D05E2236F9F9CD91C23918321C6CDA3BB5F79EF3D37F3F384744A8016DCD7. If your PowerShell policy permits, run it from its folder with the following command.
+Close BestClient 8.7.1. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v9.0.0/Update-Safely.ps1) is for the original installed 8.7.1 build only. Review it before running. Its SHA-256 is 30C8A062C06AADAB0B516099DFEFA8749B01289AA0DCA347D72FD3AE58AC8C9B. If your PowerShell policy permits, run it from its folder with the following command.
 
     .\Update-Safely.ps1
 
@@ -33,7 +33,24 @@ Use Windows x64, Windows SDK 10 or 11, .NET Framework 4.8 and PowerShell. The pa
 
 The last step inspects MSI tables and performs administrative extraction in a fresh temporary directory. It compares all eight payloads with the app output. It does not install the application. WiX may report ICE91 for the intentionally per-user files. The locally built MSI and EXE have new build identifiers, so their hashes can differ from release artifacts.
 
-For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 8.7.1 build is unsigned.
+For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 9.0.0 build is unsigned.
+
+## Release checks for 9.0
+
+[Run 1](https://github.com/alexxuforu-droid/BestClient/actions/runs/51971148868) and [run 2](https://github.com/alexxuforu-droid/BestClient/actions/runs/51971184876) used fresh GitHub-hosted Windows VMs and the published MSI. Each run checked clean setup, upgrade from 8.7.1, startup failure rollback and retry, missing DLL repair, removal and reinstall. Synthetic profile files matched byte for byte across reinstall. Standard-user MSI coverage remains unavailable under Windows Server policy 1625. The separate account isolation checks passed.
+
+| Run | Version | Idle CPU, one core | Mean working set | Highest sample | Final private memory |
+|---|---|---:|---:|---:|---:|
+| 1 | 8.7.1 | 0.104% | 113.0 MiB | 113.3 MiB | 102.4 MiB |
+| 1 | 9.0.0 | 0.104% | 113.0 MiB | 113.6 MiB | 101.9 MiB |
+| 2 | 8.7.1 | 0.208% | 112.5 MiB | 112.6 MiB | 100.5 MiB |
+| 2 | 9.0.0 | 0.260% | 111.7 MiB | 112.1 MiB | 100.1 MiB |
+
+Each measurement uses a six-second warmup and 30 one-second working-set samples. The small differences do not establish a performance improvement. Active gameplay, replay encoding and signed-in browsing have different costs.
+
+Each focus test exercised the island and three manual and three timed launches with a stand-in protocol handler. Across 1,482 foreground observations, BestClient never took focus. Both tests caught a deliberate activation. Additional checks rendered all six Playbook pages, exercised synthetic votes and used generated media to verify waveform extraction, a masked export, source preservation and an output size limit. See [feature guide and limits](../docs/NEXT.md).
+
+The eight MSI payloads matched the build. Defender reported no threats in the 9.0.0 installer or app folder at scan time. The release is unsigned.
 
 ## Release checks for 8.7
 
