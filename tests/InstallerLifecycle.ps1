@@ -15,6 +15,13 @@ $manifest=Get-Content "$PSScriptRoot\..\SHA256SUMS.txt"
 $msi="$env:RUNNER_TEMP\BestClient-8.5.1-x64.msi"
 Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.1/BestClient-8.5.1-x64.msi' -OutFile $msi
 Assert-Test ((Get-FileHash $msi).Hash -eq ($manifest[0] -split '  ')[0]) 'Public MSI SHA-256'
+$wi=New-Object -ComObject WindowsInstaller.Installer
+$db=$wi.OpenDatabase($msi,0)
+$query=$db.OpenView("SELECT Value FROM Property WHERE Property='ProductCode'")
+[void]$query.Execute()
+$product=$query.Fetch().StringData(1)
+[void]$query.Close()
+$issues=[Collections.Generic.List[string]]::new()
 function Invoke-Package($stage,$action){
  $log="$env:RUNNER_TEMP\$stage.log"
  $process=Start-Process msiexec.exe -ArgumentList "$action ""$msi"" /qn /norestart /l*v ""$log""" -WindowStyle Hidden -PassThru -Wait
@@ -24,8 +31,17 @@ function Invoke-Package($stage,$action){
  }
  $install=$action -eq '/i'
  foreach($path in $link,$reg,$exe){Assert-Test ((Test-Path $path) -eq $install) "$stage $(Split-Path $path -Leaf)"}
- $entry=Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue|Where-Object DisplayName -eq BestClient
- Assert-Test ([bool]$entry -eq $install) "$stage uninstall registration"
+ $state=$wi.ProductState($product)
+ $paths=@('HKCU:\Software','HKLM:\Software','HKCU:\Software\WOW6432Node','HKLM:\Software\WOW6432Node')
+ $entries=@(foreach($root in $paths){
+  $key="$root\Microsoft\Windows\CurrentVersion\Uninstall\$product"
+  if(Test-Path -LiteralPath $key){Write-Host "Registration $root";Get-ItemProperty -LiteralPath $key}
+ })
+ Write-Host "Windows Installer product state $state, registrations $($entries.Count)"
+ if($install -and ($entries.Count -ne 1 -or $entries[0].DisplayName -ne 'BestClient' -or $state -ne 5) -or !$install -and ($entries.Count -gt 0 -or $state -ne -1)){
+  Select-String -Path $log -Pattern 'PROPERTY CHANGE:.*ALLUSERS|RegisterProduct|ARPSYSTEMCOMPONENT|Property\(S\): ALLUSERS|Product is managed'|Select-Object -First 7|ForEach-Object {Write-Host $_.Line}
+  $issues.Add("$stage product registration")
+ }else{Write-Host "PASS $stage product registration"}
  foreach($line in $manifest[1..8]){
   $hash,$name=$line -split '  '
   $path=Join-Path $app (Split-Path $name -Leaf)
@@ -122,3 +138,4 @@ Assert-Test ((Get-Content "$data\sessions8.json" -Raw|ConvertFrom-Json).hunts[0]
 Assert-Test ((Get-Content "$data\excluded.tsv").Count -eq 32 -and (Get-Item "$data\blocked.bin").Length -eq 2656) '32 visible records and 166 hidden IDs'
 Invoke-Package Cleanup /x
 Assert-Test ((Get-Snapshot $old) -ceq $original) 'Original profile untouched throughout'
+if($issues.Count){throw ($issues -join ', ')}
