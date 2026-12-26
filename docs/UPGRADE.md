@@ -1,6 +1,6 @@
 # Profile recovery and upgrades
 
-BestClient 8.5.2 reads %LOCALAPPDATA%\Hopline once on standard startup. The destination is %LOCALAPPDATA%\BestClient\Profile. Close earlier copies first. The importer runs before player detection and the usual automatic history cleanup.
+BestClient 8.6.0 reads %LOCALAPPDATA%\Hopline once on standard startup. The destination is %LOCALAPPDATA%\BestClient\Profile. Close earlier copies first. The importer runs before player detection and the usual automatic history cleanup.
 
 - A new profile is staged beside the destination, verified with the application's history reader and renamed into place. Originals remain in Hopline.
 - If a destination already exists, current settings and visit states win conflicts. Missing preferences and maps are filled from the older profile. Lists such as favorites and session results are combined. Duplicate server IDs remain excluded. IDs cleared in the destination stay hidden.
@@ -16,4 +16,10 @@ BestClient 8.5.2 reads %LOCALAPPDATA%\Hopline once on standard startup. The dest
 
 Open Sessions → Performance → History and backups. CSV includes visible visits for all places with UTC timestamps and outcomes. ZIP contains profile settings, visible and hidden history, session data, toolkit records and saved bookmark images when present. It can contain private notes and encrypted links. Store it privately. Use a new filename and pause activity for a consistent snapshot.
 
-To restore your own ZIP, close all instances, keep a separate copy of the current Profile directory, then extract the backup into a clean Profile folder. Keep the existing imported-hopline-v1.txt marker if the import had already finished. Secure links remain bound to the original Windows account. Avoid untrusted profile files.
+Choose **Preview ZIP** and select your own backup. The preview shows additional visits and exclusions, the saved hop interval and favorite count when preferences are included. Cancel leaves the active profile in place. Confirming restarts the app. Included preferences, sessions, notes and bookmarks replace their counterparts. Server exclusions are merged. Secure links remain bound to the original Windows account.
+
+A Before-restore ZIP in your profile holds the previous state. Preview that ZIP to recover previous settings. Restore preserves exclusions even when rolling back preferences. Keep adequate free space for extraction and this copy. Safety copies remain until you remove them.
+
+New ZIPs include checksums. Legacy archives without checksums receive format and size checks only. Neither format proves who made a backup. BestClient rechecks the selected file against its preview, stages the restore and resumes interrupted file replacements at startup. It checks settings, session and toolkit checkpoints for interrupted writes. Keep independent backups for disk failure.
+
+History → Details shows cleanup timing and the last recorded clear. Older releases did not record reasons, so past clears may have no explanation.

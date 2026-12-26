@@ -8,6 +8,13 @@
 - **Dynamic Island:** six native styles, fluid edge-aware motion, live activity controls and replay status.
 - **Built-in tools:** replay capture/export, audio controls, game discovery and performance diagnostics.
 
+## New in 8.6
+
+- Set a minimum lobby size for each game. Choose Any, 2+, 5+, 10+ or 20+ players. Changing a conflicting minimum or maximum resets the opposite limit.
+- Open History → Details to check the oldest dated visit, next scheduled clear, last recorded clear and exclusion count.
+- Use Sessions → Performance → Preview ZIP to inspect a backup before restoring. BestClient saves a safety copy first.
+- Upgrading from 8.5.2? The optional [guided updater](installer/README.md#guided-upgrade) can roll back a failed startup check.
+
 ## Why BestClient?
 
 | Illustrative session | Manual Roblox | BestClient |
@@ -20,15 +27,15 @@ The difficult case models **up to 88% less elapsed time**, not a measured averag
 
 Compare **Axorin, Visor, RoPro, RoValra, RoGold, Hop Hub, RoSuite, server-hop-rs, Bloxstrap and Fishstrap** in the [detailed server-hop comparison and methodology](docs/COMPARISON.md).
 
-## Install 8.5.2
+## Install 8.6.0
 
-Close earlier copies. Download [BestClient-8.5.2-x64.msi](https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.2/BestClient-8.5.2-x64.msi), open it and start BestClient from the Start menu. This unsigned per-user package installs in %LOCALAPPDATA%\BestClient Desktop. Windows may show an unknown publisher warning. See the [package and verification notes](installer/README.md) and [release hashes](SHA256SUMS.txt).
+Close earlier copies. Download [BestClient-8.6.0-x64.msi](https://github.com/alexxuforu-droid/BestClient/releases/download/v8.6.0/BestClient-8.6.0-x64.msi), open it and start BestClient from the Start menu. This unsigned per-user package installs in %LOCALAPPDATA%\BestClient Desktop. Windows may show an unknown publisher warning. See the [package and verification notes](installer/README.md) and [release hashes](SHA256SUMS.txt).
 
 **Do not run the old BestClient-Setup.exe.** Microsoft Defender quarantined a copy from the old distribution. Its cause is unresolved. The new installer uses Windows Installer with no custom setup executable. Keep antivirus protection enabled.
 
 Requires x64 Windows 10/11, .NET Framework 4.8, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) for Friends and Roblox Player. FFmpeg and FFprobe are optional for media. The MSI does not install these prerequisites or run the player.
 
-[Clean installation and upgrade results](https://github.com/alexxuforu-droid/BestClient/actions/runs/51892870647) · [Proposed follow-ups](docs/NEXT.md)
+[Clean installation and upgrade results](https://github.com/alexxuforu-droid/BestClient/actions/runs/51894763205) · [Proposed follow-ups](docs/NEXT.md)
 
 ## Upgrading from Hopline
 
