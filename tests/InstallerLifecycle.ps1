@@ -30,10 +30,11 @@ function Invoke-Package($stage,$action){
   Select-String -Path $log -Pattern 'Return value 3|Error [0-9]{4}' -Context 4,1|Select-Object -First 4
   throw "$stage failed $($process.ExitCode)"
  }
- Select-String -Path $log -Pattern 'PROPERTY CHANGE:.*ALLUSERS|Property\(S\): ALLUSERS|Product is managed'|Select-Object -First 5|ForEach-Object {Write-Host $_.Line}
+ Write-Host "$stage msiexec exit code $($process.ExitCode)"
  $install=$action -eq '/i'
  foreach($path in $link,$reg,$exe){Assert-Test ((Test-Path $path) -eq $install) "$stage $(Split-Path $path -Leaf)"}
  $state=$wi.ProductState($product)
+ if($install){foreach($item in $wi.ProductsEx($product,"",7)){Write-Host "MSI context $($item.Context)"}}
  $paths=@('HKCU:\Software','HKLM:\Software','HKCU:\Software\WOW6432Node','HKLM:\Software\WOW6432Node')
  $entries=@(foreach($root in $paths){
   $key="$root\Microsoft\Windows\CurrentVersion\Uninstall\$product"
@@ -129,7 +130,13 @@ Invoke-Package Install /i
 Assert-Test (!(Test-Path $data)) 'Migration deferred until first launch'
 Invoke-Desktop First
 foreach($name in 'excluded.tsv','blocked.bin','outcomes.txt','settings.txt','island-style.txt','field85.json'){
- Assert-Test ((Get-FileHash "$data\$name").Hash -eq (Get-FileHash "$old\$name").Hash) "Imported $name unchanged"
+ if((Get-FileHash "$data\$name").Hash -ne (Get-FileHash "$old\$name").Hash){
+  if($name -eq 'settings.txt'){
+   Write-Host "Before: $((Get-Content "$old\$name") -join '|')"
+   Write-Host "After: $((Get-Content "$data\$name") -join '|')"
+  }
+  $issues.Add("Imported $name changed")
+ }else{Write-Host "PASS Imported $name unchanged"}
 }
 $options=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
 Assert-Test ($options.Theme -eq 2 -and $options.Seconds -eq 43 -and $options.Fav -contains '123' -and $options.desk.muted -eq 'sample' -and $options.GameGain -eq 76 -and $options.ClipLength -eq 22) 'Imported preferences'
