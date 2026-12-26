@@ -25,6 +25,7 @@ namespace Hopline {
   public string place,job,label;public int seconds;public long due;public bool rang;
  }
  public class Logbook {
+  public List<PlaySummary> recentSessions=new List<PlaySummary>();
   public HuntRecord active;
   public List<HuntRecord> hunts=new List<HuntRecord>();
   public List<ServerAlarm> alarms=new List<ServerAlarm>();
@@ -55,6 +56,7 @@ namespace Hopline {
    if(preview)return;
    book=LoadJson<Logbook>(LedgerPath)??new Logbook();recovered=book.running;
    pausedHunt=book.active!=null;
+   if(book.recentSessions==null)book.recentSessions=new List<PlaySummary>();
    if(!recovered){book.joins=book.elapsed=book.failures=0;book.lastServer=null;}
    if(recovered)statsJob=book.lastServer;
    history.SeedDates(book.seen);
@@ -158,6 +160,7 @@ namespace Hopline {
    if(recovered){
     body.Children.Add(Gap(Box(Ocean,10,Pair(T("Recovered your last checkpoint. Automation is off.",13,Accent),Act("Dismiss",()=>{recovered=false;Redraw(0);})),9),0,0,0,10));
    }
+   ComparePanel(body);
    var hunt=new StackPanel();var timers=new StackPanel();
    if(h==null){
     var field=FieldText(goalDraft);field.TextChanged+=delegate{goalDraft=field.Text;};

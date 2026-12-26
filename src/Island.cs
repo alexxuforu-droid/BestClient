@@ -138,8 +138,10 @@ namespace Hopline {
    bool hasNotice=notice!=null&&Now<noticeUntil;
    var s=new IslandState{Kind=connected?IslandActivity.Connected:IslandActivity.Idle,Title=title,Subtitle=connected?"Session online":"Your session dock",Metric=connected?"LIVE":"",Accent=Tone,Width=SmallWidth,Height=42,Context="Servers",Detail=connected?"Session online":"Browse servers",Quick="",Secondary="",SecondaryColor="#A6B0B1",ActiveCount=(joining||hopping?1:0)+(replaying?1:0)+(clicking?1:0)};
    if(joining){
-    s.Kind=IslandActivity.Joining;s.Title=retrying?"Retry queued":armed?"Finding server":"Joining server";
-    s.Subtitle=pending!=null?"Request handed to Roblox":title;s.Metric=retrying?RetryLeft+"s":"";
+    s.Kind=IslandActivity.Joining;s.Title=retrying?"Retry queued":pending!=null?"Hopping…":"Finding server";
+    s.Subtitle=pending!=null?"Waiting for Roblox":retrying?"Checking a new server":"Checking open seats";
+    s.Metric=retrying?RetryLeft+"s":pending!=null?Math.Max(0,(Now-requestTime)/1000)+"s":"";
+    if(pending!=null&&live.serial>serial&&live.job==pending)s.Subtitle="Connecting to server";
     s.Accent="#FFD08E";s.Width=338;s.Height=52;s.Context="Servers";s.Detail=retrying?retryReason:pending!=null?"Waiting for confirmation":"Selecting the next server";
     if(run.On&&AllowsIslandAction(4)){s.Quick="Stop";s.QuickEnabled=true;}
    }else if(hopping){
@@ -178,7 +180,7 @@ namespace Hopline {
   }
   void Perform(int key){
    switch(key){
-    case 0:if(place==null)DirectFindGame();else MainHopAction();break;
+    case 0:if(place==null)DirectFindGame();else IslandHop();break;
     case 1:if(previous==null)Flash("No previous server");else Rewind();break;
     case 2:if(recorder==null)ShowMain(5);else SaveReplay();break;
     case 3:if(!clicking&&points.Count==0)ShowMain(4);else StartClicks();break;
@@ -259,9 +261,15 @@ namespace Hopline {
     default:ShowMain(0);break;
    }
   }
+  void IslandHop(){
+   if(closing||Locked||retrying||warning!=null)return;
+   if(!run.On&&!CanDirectManualHop()){Flash(DirectHopHint());return;}
+   if(!lockedOpen&&!keyboardIsland)Morph(false);
+   MainHopAction();
+  }
   void IslandQuickAction(){
    bool stale=quickGesture&&quickGestureEpoch!=islandActionEpoch;quickGesture=false;if(stale||warning!=null||!activity.QuickEnabled)return;
-   if(activity.Quick=="Hop"){if(HeaderQuickAllowed(activity.Quick)&&activity.DirectPlace==place)DirectManualHop();ReadIsland();return;}
+   if(activity.Quick=="Hop"){if(HeaderQuickAllowed(activity.Quick)&&activity.DirectPlace==place)IslandHop();ReadIsland();return;}
    if(activity.Quick=="Find"){if(HeaderQuickAllowed(activity.Quick))DirectFindGame();ReadIsland();return;}
    switch(activity.Kind){
     case IslandActivity.Joining:case IslandActivity.Hop:if(run.On)StopButton();break;
@@ -419,7 +427,7 @@ namespace Hopline {
    quickButton.Visibility=quickFits?Visibility.Visible:Visibility.Collapsed;
    
    secondaryPill.Visibility=Visibility.Collapsed;
-   bool stable=warning==null&&Math.Abs(w-springWidth.Target)<8&&Math.Abs(h-springHeight.Target)<4&&Math.Abs(springSatellite.Value-springSatellite.Target)<6;
+   bool stable=warning==null&&(activity.Quick=="Hop"||Math.Abs(w-springWidth.Target)<8&&Math.Abs(h-springHeight.Target)<4&&Math.Abs(springSatellite.Value-springSatellite.Target)<6);
    if(quickButton.IsEnabled!=(activity.QuickEnabled&&stable&&quickFits))quickButton.IsEnabled=activity.QuickEnabled&&stable&&quickFits;quickButton.Opacity=activity.QuickEnabled?1:.48;
    compactFace.IsHitTestVisible=warning==null;
    eventBand.Width=Math.Max(102,mainW-24);Canvas.SetLeft(eventBand,11);Canvas.SetTop(eventBand,baseHeight+inline-2);
@@ -445,7 +453,7 @@ namespace Hopline {
    bool drawerReady=ready&&warning==null&&islandTray&&drawer>.94;
    contextRow.IsEnabled=contextRow.IsHitTestVisible=contextReady;
    trayPanel.IsEnabled=trayPanel.IsHitTestVisible=drawerReady;
-   if(restoreDrawerFocus&&(contextReady||drawerReady)){restoreDrawerFocus=false;(islandTray?trayBack:moreButton).Focus();}
+   if(restoreDrawerFocus&&keyboardIsland&&island.IsActive&&(contextReady||drawerReady)){restoreDrawerFocus=false;(islandTray?trayBack:moreButton).Focus();}
    if(islandBody.IsHitTestVisible!=ready)islandBody.IsHitTestVisible=ready;
    if(islandBody.IsEnabled!=ready)islandBody.IsEnabled=ready;
    if(islandTray&&rail!=null&&islandActionList!=null){
@@ -454,7 +462,7 @@ namespace Hopline {
    }
    if(headerMark!=null){var mark=headerMark.RenderTransform as ScaleTransform;if(mark!=null){double response=islandStyleId=="Machined"?.08:islandStyleId=="Orbital"?.05:islandStyleId=="Porcelain"?.018:.025;mark.ScaleX=1+response*signalImpulse;mark.ScaleY=1+(islandStyleId=="Prism"?-.08:response)*signalImpulse;}}
    ApplyFluidPresentation(w,h,p,drawer,mainW,satWidth,gap,satY,satH,room);
-   if(ready&&focusOnReveal){focusOnReveal=false;var first=warning!=null?snooze:islandTray?islandKeys.Values.FirstOrDefault():quickButton.IsEnabled&&quickFits?quickButton:contextButton;if(first!=null)first.Focus();}
+   if(ready&&focusOnReveal&&keyboardIsland&&island.IsActive){focusOnReveal=false;var first=warning!=null?snooze:islandTray?islandKeys.Values.FirstOrDefault():quickButton.IsEnabled&&quickFits?quickButton:contextButton;if(first!=null)first.Focus();}
    if(!expanded&&islandTray&&p<.001&&warning==null){islandTray=false;restoreDrawerFocus=false;}
   }
   void Morph(bool open,bool force=false){
@@ -531,7 +539,7 @@ namespace Hopline {
    pill.MouseEnter+=delegate{leave.Stop();if(!pressed&&!expanded&&!opt.HoldOnly){Morph(true);}};
    pill.MouseLeave+=delegate{leave.Start();};
    pill.MouseLeftButtonDown+=delegate(object o,MouseButtonEventArgs e){
-    if(e.ClickCount==2&&warning==null){LockBar(false);ShowMain(0);e.Handled=true;return;}
+    if(e.ClickCount==2&&warning==null&&pending==null&&!armed&&!retrying){LockBar(false);ShowMain(0);e.Handled=true;return;}
     pressed=true;start=e.GetPosition(w);if(Fluid)BeginFluidDrag(e.GetPosition(pill));pill.CaptureMouse();
     if(!expanded&&warning==null)Morph(true);
     e.Handled=true;
@@ -553,13 +561,21 @@ namespace Hopline {
    };
    pill.MouseRightButtonUp+=delegate{if(warning==null)Studio();};
    w.Closed+=delegate{leave.Stop();if(island==w){StopIslandClock();keyboardIsland=false;island=null;pill=null;warning=null;progress=null;snooze=stayButton=null;}};
+   // Pointer actions should never transfer WPF keyboard focus out of the player.
+   // Explicit keyboard navigation still works through Ctrl+Alt+I.
+   w.PreviewGotKeyboardFocus+=delegate(object sender,KeyboardFocusChangedEventArgs e){if(!keyboardIsland)e.Handled=true;};
    KeyboardNavigation.SetTabNavigation(host,KeyboardNavigationMode.Cycle);
    PreviewKeyDown-=ManageIslandKeys;PreviewKeyDown+=ManageIslandKeys;w.PreviewKeyDown+=ManageIslandKeys;
    w.Deactivated+=delegate{if(keyboardIsland){keyboardIsland=false;if(!lockedOpen&&!pressed&&pill!=null&&!pill.IsMouseOver)Morph(false);}};
    ReadIsland();if(keepPinned)LockBar(true);if(!preview)w.Show();if(restore)Warn();
   }
+  bool temporaryHop;
   void ReadIsland(){
    RefreshPrimaryHop();
+   if(!preview&&!closing&&warning==null&&!opt.Island){
+    if(island==null&&(armed||pending!=null||retrying)){temporaryHop=true;Island(true);return;}
+    if(temporaryHop&&island!=null&&!armed&&pending==null&&!retrying&&Now>=noticeUntil){temporaryHop=false;island.Close();return;}
+   }
    if(island==null||pill==null||warning!=null)return;
    if(notice!=null&&Now>=noticeUntil)notice=null;
    UpdateIslandState();

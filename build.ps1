@@ -33,6 +33,8 @@ $sourceNames = @(
     'ProfileUpgrade.cs',
     'Recovery.cs',
     'Startup.cs',
+    'PlayInsights.cs',
+    'FriendsLive.cs',
     'Window.cs',
     'Hub.cs',
     'Discovery.cs',

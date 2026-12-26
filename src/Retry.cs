@@ -51,7 +51,7 @@ namespace Hopline {
    book.failures++;bad++;TraceJoin(state+"  "+attempted.Substring(0,8));history.Mark(attempted,state);
    pending=null;
    if(run.On)ArmRetry(reason,1,attempted);
-   else Note(reason,true);
+   else {Note(reason,true);Flash(state);}
    Render();
   }
   bool AcceptLate(){
@@ -63,6 +63,7 @@ namespace Hopline {
   void Complete(string expected){
    bool match=live.place==(pendingPlace??place)&&String.Equals(live.job,expected,StringComparison.OrdinalIgnoreCase);
    pending=null;
+   Flash(match?"Joined in "+((Now-requestTime)/1000.0).ToString("0.0")+"s":"Roblox redirected the join");
    if(match){good++;joinMs+=Now-requestTime;}else bad++;TraceJoin((match?"Connected  ":"Redirect  ")+expected.Substring(0,8)+"   "+(Now-requestTime)+" ms");
    history.Mark(expected,match?"Connected":"Redirected");
    if(!match){
@@ -87,7 +88,7 @@ namespace Hopline {
   }
   void SetCadence(){
    if(preview||closing)return;
-   int ms=sleeping&&!run.On&&recorder==null&&room==null&&book.alarms.Count==0?2000:1000;
+   int ms=sleeping&&!run.On&&recorder==null&&room==null&&book.alarms.Count==0?(economy&&book.active==null&&!InGame?4000:2000):1000;
    if(pending!=null)ms=400;
    else if(run.On&&!armed){
     long wait=(retrying?retryAt:run.Due)-Now;

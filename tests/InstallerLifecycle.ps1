@@ -14,8 +14,8 @@ function Assert-Test($ok,$why){
  Write-Host "PASS $why"
 }
 $manifest=Get-Content "$PSScriptRoot\..\SHA256SUMS.txt"
-$msi="$env:RUNNER_TEMP\BestClient-8.6.0-x64.msi"
-Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.6.0/BestClient-8.6.0-x64.msi' -OutFile $msi
+$msi="$env:RUNNER_TEMP\BestClient-8.7.0-x64.msi"
+Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.7.0/BestClient-8.7.0-x64.msi' -OutFile $msi
 Assert-Test ((Get-FileHash $msi).Hash -eq ($manifest[0] -split '  ')[0]) 'Public MSI SHA-256'
 $wi=New-Object -ComObject WindowsInstaller.Installer
 $db=$wi.OpenDatabase($msi,0)
@@ -110,12 +110,18 @@ function Invoke-Desktop($step){
   $p.Refresh()
   $start=$p.TotalProcessorTime.TotalMilliseconds
   $time=[Diagnostics.Stopwatch]::StartNew()
-  Start-Sleep -Seconds 20
+  $samples=foreach($sample in 1..30){
+   Start-Sleep -Seconds 1
+   $p.Refresh()
+   $p.WorkingSet64/1MB
+  }
+  $stats=$samples|Measure-Object -Average -Maximum
+  Write-Host ("MEMORY $step mean {0:N1} MiB, peak sample {1:N1} MiB" -f $stats.Average,$stats.Maximum)
   $p.Refresh()
   $cpu=100*($p.TotalProcessorTime.TotalMilliseconds-$start)/$time.ElapsedMilliseconds
   $working=$p.WorkingSet64/1MB
   $privateMem=$p.PrivateMemorySize64/1MB
-  $line="IDLE $step 20 seconds, one-core CPU {0:N3}%, working set {1:N1} MiB, private {2:N1} MiB" -f $cpu,$working,$privateMem
+  $line="IDLE $step 30 seconds, one-core CPU {0:N3}%, working set {1:N1} MiB, private {2:N1} MiB" -f $cpu,$working,$privateMem
   Write-Host $line
   Add-Content $env:GITHUB_STEP_SUMMARY $line
   Assert-Test ($working -lt 260 -and $cpu -lt 4) "$step idle budget"
@@ -137,18 +143,18 @@ New-Item $old -ItemType Directory|Out-Null
 [IO.File]::WriteAllBytes("$old\blocked.bin",$bytes)
 @('','1','2','False','False','False','False')|Set-Content "$old\settings.txt"
 'Fluid'|Set-Content "$old\island-style.txt"
-'{"Theme":2,"Island":false,"Seconds":43,"Fav":["123"],"GameGain":76,"ClipLength":22,"ClearIndex":0,"desk":{"muted":"sample","sleep":true}}'|Set-Content "$old\hopline2.json"
+'{"Theme":2,"Island":true,"Seconds":43,"Fav":["123"],"GameGain":76,"ClipLength":22,"ClearIndex":0,"desk":{"muted":"sample","sleep":true}}'|Set-Content "$old\hopline2.json"
 '{"hunts":[{"goal":"Sample","attempts":4,"place":"123","seconds":44}],"elapsed":0,"running":false}'|Set-Content "$old\sessions8.json"
 '{"aliases":{"12":"Scout"}}'|Set-Content "$old\field85.json"
 if($Scenario -ne 'clean'){
  $before=Get-Content "$old\hopline2.json" -Raw|ConvertFrom-Json
  $before|Add-Member -NotePropertyName Defaults -NotePropertyValue @(1,2,0,0,0)
  $before|ConvertTo-Json -Depth 20|Set-Content "$old\hopline2.json"
- $previous="$env:RUNNER_TEMP\BestClient-8.5.2-x64.msi"
- Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.2/BestClient-8.5.2-x64.msi' -OutFile $previous
- Assert-Test ((Get-FileHash $previous).Hash -eq '911EC6926480425203A8F60F24535012599BFCAFE5A2B6CF630F09D5B01390F4') 'Previous release SHA-256'
+ $previous="$env:RUNNER_TEMP\BestClient-8.6.0-x64.msi"
+ Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.6.0/BestClient-8.6.0-x64.msi' -OutFile $previous
+ Assert-Test ((Get-FileHash $previous).Hash -eq '9F726DD5381EC230F12C4D75A1D96D16991C9733093F0CBB7F674AADB4A51883') 'Previous release SHA-256'
  $proc=Start-Process msiexec.exe -ArgumentList "/i ""$previous"" /qn /norestart" -PassThru -Wait -WindowStyle Hidden
- Assert-Test ($proc.ExitCode -eq 0 -and (Get-Item $exe).VersionInfo.FileVersion -eq '8.5.2.0') 'Previous version installed'
+ Assert-Test ($proc.ExitCode -eq 0 -and (Get-Item $exe).VersionInfo.FileVersion -eq '8.6.0.0') 'Previous version installed'
  Invoke-Desktop Previous
  $prior=Get-Snapshot $data
 }
@@ -167,22 +173,25 @@ if($Scenario -eq 'rollback'){
    Update-BestClient
   }
  }catch{
-  if($_.Exception.Message -ne 'Upgrade stopped. Version 8.5.2 restored.'){throw}
+  if($_.Exception.Message -ne 'Upgrade stopped. Version 8.6.0 restored.'){throw}
   $failed=$true
  }
- Assert-Test ($failed -and (Get-Item $exe).VersionInfo.FileVersion -eq '8.5.2.0') 'Health failure restored previous build'
+ Assert-Test ($failed -and (Get-Item $exe).VersionInfo.FileVersion -eq '8.6.0.0') 'Health failure restored previous build'
  Assert-Test ((Get-Snapshot $data) -ceq $prior) 'Rollback preserved every profile file'
  Invoke-Desktop RolledBack
  $prior=Get-Snapshot $data
  Update-BestClient
 }else{Invoke-Package Install /i}
-Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '8.6.0.0') 'Patched version installed'
+Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '8.7.0.0') 'Patched version installed'
 if($Scenario -ne 'clean'){
- Assert-Test ($wi.ProductState('{253B900B-B16C-45E5-BFC6-0CAA8C1B7AB0}') -eq -1) 'Old product unregistered'
+ Assert-Test ($wi.ProductState('{46CE6FB8-7A31-4DBB-9AC5-6BB3B832ABF6}') -eq -1) 'Old product unregistered'
  Assert-Test ((Get-Snapshot $data) -ceq $prior) 'Upgrade retained every profile file'
 }else{Assert-Test (!(Test-Path $data)) 'Migration deferred until first launch'}
 if($Scenario -eq 'clean'){
  & "$PSScriptRoot\verify.ps1" -App $app
+ & "$PSScriptRoot\VerifyPlay.ps1" -App $app
+ node "$PSScriptRoot\FriendsLive.test.cjs"
+ if($LASTEXITCODE){throw "Friends checks failed"}
  $missing=Join-Path $app 'WebView2Loader.dll'
  $expected=(Get-FileHash $missing).Hash
  Move-Item -LiteralPath $missing -Destination (Join-Path $env:RUNNER_TEMP 'absent-loader.dll')
@@ -205,6 +214,8 @@ Assert-Test ($options.Theme -eq 2 -and $options.Seconds -eq 43 -and $options.Fav
 New-Visit $data 32
 Assert-Test (($options.Defaults -join ',') -eq '1,2,0,0,0') 'Legacy sort and seat requirement persisted'
 $options.Seconds=87
+$options.desk.laptop=2
+$options.MinimizeOnHop=$false
 $options.MinimumLobby=[pscustomobject]@{'123'=2}
 $options.ClearReason='Manual / 3 visits'
 $options.Fav+=@('456')
@@ -222,6 +233,7 @@ Assert-Test ((Get-Snapshot $data) -ceq $after) 'Every profile file identical aft
 Invoke-Desktop Reopened
 foreach($n in $history.Keys){Assert-Test ((Get-FileHash "$data\$n").Hash -eq $history[$n]) "Reopened $n unchanged"}
 $settings=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
+Assert-Test ($settings.desk.laptop -eq 2 -and $settings.MinimizeOnHop -eq $false) "Laptop mode and focus setting retained"
 Assert-Test ($settings.MinimumLobby.'123' -eq 2 -and $settings.ClearReason -eq 'Manual / 3 visits') 'Lobby limits and history diagnostics persisted'
 Assert-Test ($settings.Seconds -eq 87 -and ($settings.Fav -join ',') -eq '123,456' -and $settings.desk.muted -eq 'after migration' -and $settings.GameGain -eq 76 -and $settings.ClipLength -eq 22) 'New and migrated settings survive reopening'
 Assert-Test ((Get-Content "$data\sessions8.json" -Raw|ConvertFrom-Json).hunts[0].attempts -eq 4) 'Hunt retained'

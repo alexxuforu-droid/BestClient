@@ -3,7 +3,7 @@ if(!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -n
 $stage=Join-Path $env:PUBLIC ('Documents\BestClient-'+[guid]::NewGuid())
 [void](New-Item $stage -ItemType Directory)
 $msi=Join-Path $stage 'BestClient.msi'
-Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.6.0/BestClient-8.6.0-x64.msi' -OutFile $msi
+Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.7.0/BestClient-8.7.0-x64.msi' -OutFile $msi
 $expected=((Get-Content "$PSScriptRoot\..\SHA256SUMS.txt" -First 1) -split '  ')[0]
 if((Get-FileHash $msi).Hash -ne $expected){throw 'Wrong MSI'}
 $extract=Join-Path $stage 'Extract'
@@ -34,7 +34,7 @@ try{
  $app=Join-Path $homeDir 'BestClient Desktop\BestClient.exe'
  $link=Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\BestClient.lnk'
  $marker=Join-Path $homeDir 'BestClient\Profile\island-style.txt'
- $product='{46CE6FB8-7A31-4DBB-9AC5-6BB3B832ABF6}'
+ $product='{4CE401DB-99E3-4E02-9334-CAEE92A2CFB0}'
  $wi=New-Object -ComObject WindowsInstaller.Installer
  $msi=Join-Path $PSScriptRoot 'BestClient.msi'
  $sha=[Security.Cryptography.SHA256]::Create()

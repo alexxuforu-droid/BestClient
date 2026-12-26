@@ -322,7 +322,7 @@ namespace Hopline {
    report85=DescribePerf85(recent);if(detail85!=null)detail85.Text=report85;Notify8("Captured "+recent.Length+" samples   /   Sessions > Performance");
   }
   void System85(StackPanel b){
-   b.Children.Add(Setting("Competitive mode","Suspend background checks, idle refresh, diagnostics and decorative animation.",Toggle(competitive,x=>{cutMotion=competitive=db.competitive85=x;Save();if(x){covers.Clear();answers.Clear();if(povWindow!=null)povWindow.Close();}})));
+   b.Children.Add(Setting("Competitive mode","Suspend background checks, idle refresh, diagnostics and decorative animation.",Toggle(competitive,x=>{competitive=db.competitive85=x;UpdatePower();Save();if(x){covers.Clear();answers.Clear();if(povWindow!=null)povWindow.Close();}})));
    b.Children.Add(Setting("Black Box   /   Ctrl+Alt+B","Opt-in local performance history. No website probes until requested; paused in Competitive.",Toggle(black85,x=>{if(x)Enable85();black85=x&&active85;ResetPerf85();})));
    b.Children.Add(Setting("Include connection probe","While Black Box is active, time a TCP connection to www.roblox.com:443 every 5 s. This is not game-server ping.",Toggle(pollLag85,x=>{pollLag85=x;ResetPerf85();})));
    detail85=Wrap(report85,1300);

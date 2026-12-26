@@ -27,6 +27,7 @@ namespace Hopline {
   public List<string> hidden=new List<string>(),later=new List<string>(),archive=new List<string>(),events=new List<string>();
   public Dictionary<string,int> time=new Dictionary<string,int>(),cart=new Dictionary<string,int>();
   public Dictionary<string,List<int>> trend=new Dictionary<string,List<int>>();
+  public int laptop;
   public int art=1,ram=1,background=2;
   public bool sleep=true,merge=true,competitive85;
   public Dictionary<string,int> taste=new Dictionary<string,int>();
@@ -59,23 +60,25 @@ namespace Hopline {
    answers[url]=Tuple.Create(DateTime.UtcNow.AddSeconds(90),item);TrimCache();return item;
   }
   async Task ArtFor(Border tile,string url,int size,CancellationToken ct){
+   if(economy&&sleeping)return;
    Uri uri;
    if(!Uri.TryCreate(url,UriKind.Absolute,out uri)||uri.Scheme!="https"||!uri.Host.EndsWith(".rbxcdn.com",StringComparison.OrdinalIgnoreCase))return;
    string key=url+size;BitmapSource got;
    if(!covers.TryGetValue(key,out got)){
     await downloads.WaitAsync(ct);
     try{
+     if(economy&&sleeping)return;
      byte[] data;
      using(var response=await net.GetAsync(uri,ct))data=await response.Content.ReadAsByteArrayAsync();
      got=await Task.Run(()=>{using(var mem=new MemoryStream(data)){
       var img=new BitmapImage();img.BeginInit();img.CacheOption=BitmapCacheOption.OnLoad;img.DecodePixelWidth=size;img.StreamSource=mem;img.EndInit();img.Freeze();return img;}},ct);
-     ct.ThrowIfCancellationRequested();covers[key]=got;TrimCache();
+     ct.ThrowIfCancellationRequested();if(economy&&sleeping)return;covers[key]=got;TrimCache();
     }finally{downloads.Release();}
    }
    tile.Background=new ImageBrush(got){Stretch=Stretch.UniformToFill};if(tile.Child is Image)tile.Child=null;
   }
   async void Pictures(Dictionary<long,Border> tiles,string kind,CancellationToken ct){
-   if(tiles.Count==0)return;
+   if(tiles.Count==0||economy&&sleeping)return;
    try{
     string route=kind=="users"?"users/avatar-headshot?userIds=":kind=="avatar"?"users/avatar?userIds=":kind=="groups"?"groups/icons?groupIds=":kind=="market"?"assets?assetIds=":"games/icons?universeIds=";
     var list=await Api("https://thumbnails.roblox.com/v1/"+route+String.Join(",",tiles.Keys)+"&size="+(kind=="avatar"?"420x420":"150x150")+"&format=Png&isCircular=false",ct);

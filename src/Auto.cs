@@ -157,7 +157,7 @@ namespace Hopline {
    if(busy){sequence++;network.Cancel();busy=false;}
    resumeCursor=null;lastRefresh=-60000;earliestRefresh=0;
    failureAtSend=live.failures;run.Start(place,seconds,limit,connected?live.job:null,Now);
-   stopReason=null;page=0;Render();Note("Lowest ping first.  "+SessionHint,!stopKey);
+   stopReason=null;page=0;Render();Note("Low ping + fewer players.  "+SessionHint,!stopKey);
    if(!connected)Request(null);
    if(run.On){Prefetch();SetCadence();}
   }
@@ -223,7 +223,7 @@ namespace Hopline {
    var details=T(live.active&&live.accepted?"The first timer starts here. Each new timer starts when Roblox confirms the server.":"The first join starts immediately. The timer starts when Roblox confirms the server.",13,Muted);
    details.TextWrapping=TextWrapping.Wrap;details.TextTrimming=TextTrimming.None;
    body.Children.Add(details);
-   var hint=Gap(T("Lowest ping first. Failed joins retry with a fresh ID.",13,Gold),0,8,0,21);
+   var hint=Gap(T("Low ping + fewer players. Failed joins retry with a fresh ID.",13,Gold),0,8,0,21);
    body.Children.Add(hint);
    var start=Btn(Row(Mark(16,"#061C3B"),Gap(T("Start auto hop",15,"#061C3B",true),10)),0,43,Accent,"Start auto hop",delegate{
     int seconds,limit;

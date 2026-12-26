@@ -176,7 +176,7 @@ namespace Hopline {
     meter.Height=6;if(r.playing==0)meter.Opacity=0;
     var g=new Grid();g.Children.Add(track);g.Children.Add(meter);
     var code=T(r.Short,23,Ink,true);code.ToolTip=r.id;
-    detail.Child=Col(T(orbitIndex==0&&r.ping.GetValueOrDefault()>0?"Lowest ping":"Selected server",13,Sky,true),
+    detail.Child=Col(T(orbitIndex==0&&r.ping.GetValueOrDefault()>0?"Top pick":"Selected server",13,Sky,true),
      Gap(Pair(code,Small("\uE8C8","Copy selected server ID",delegate{Copy(r.id);})),0,5,0,16),Rule(),
      Gap(Pair(T("Ping",14,Muted),T(PingOf(r),15,Green,true)),0,16,0,14),
      Pair(T("Server FPS",14,Muted),T(r.fps.HasValue?r.fps.Value.ToString("0.#"):"Unknown",15,Ink,true)),

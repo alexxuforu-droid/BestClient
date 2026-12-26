@@ -27,23 +27,23 @@ namespace Hopline {
    if(Now-lastLaunch<3000){Note("Wait a moment before joining again.");return;}
    try{
     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("roblox://userId="+uid){UseShellExecute=true});
-    lastLaunch=Now;follow=true;Note("Join requested. Roblox Player checks access and availability.");
+    StepAside();lastLaunch=Now;follow=true;Note("Join requested. Roblox Player checks access and availability.");
    }catch{Note("Unable to open Roblox Player.",true);}
   }
   void ReleaseAccount(){
-   var old=accountView;accountView=null;
+   ++friendVersion;var old=accountView;accountView=null;accountResting=false;
    if(old!=null)old.Dispose();
   }
   void Connections(){
    var host=new Border{Background=B(Side)};
    var state=T("Opening Roblox…",12,Muted);
    Action<string> open=url=>{
-    if(accountView!=null&&accountView.CoreWebView2!=null&&Official(url))accountView.CoreWebView2.Navigate(url);
+    if(accountView!=null&&accountView.CoreWebView2!=null&&Official(url)){RestoreBrowser(host);accountView.CoreWebView2.Navigate(url);}
    };
    var leave=Act("Sign out",async delegate{
     var session=accountView;if(session==null||session.CoreWebView2==null)return;
     try{
-     state.Text="Signing out…";session.CoreWebView2.Stop();session.Visibility=Visibility.Hidden;
+     RestoreBrowser(host);state.Text="Signing out…";session.CoreWebView2.Stop();session.Visibility=Visibility.Hidden;
      await session.CoreWebView2.Profile.ClearBrowsingDataAsync();
      if(accountView!=session)return;
      ReleaseAccount();host.Child=null;state.Text="Signed out on this PC";
@@ -61,13 +61,14 @@ namespace Hopline {
     }
    },96);
    favorites.Visibility=Visibility.Collapsed;
-   var actions=Row(Gap(join,0,0,8),Gap(favorites,0,0,8),Go("Friends",()=>open(FriendsPage),92),Gap(Act("Activity",()=>open(ActivePage)),7),
+   var liveButton=Act("Playing now",()=>OpenPlaying(host,state),114);
+   var actions=Row(Gap(join,0,0,8),Gap(favorites,0,0,8),Go("Friends",()=>open(FriendsPage),92),Gap(liveButton,7),
     Gap(Act("Find player",()=>{localList=true;Switch(2);},112),7),
-    Gap(Small("\uE72C","Reload",()=>{if(accountView==null)RefreshHub();else if(accountView.CoreWebView2!=null)accountView.Reload();}),5),
+    Gap(Small("\uE72C","Reload",()=>{if(accountView==null)RefreshHub();else if(accountView.CoreWebView2!=null){RestoreBrowser(host);accountView.Reload();}}),5),
     Gap(leave,7),Gap(Act("Close",()=>Switch(0),76),7));
    var origin=Col(T("www.roblox.com",14,Ink,true),state);
    var panel=GridOf(false,new double[]{66,-1,35},Gap(Pair(origin,actions),24,0,24),host,
-    Gap(T("Sign in here with Roblox. Use Activity to see games. Open a profile for Join player. Player uses its current account.",12,Muted),22));
+    Gap(T("Sign in here with Roblox. Select Playing now for live friend status. Open a profile for Join player. Player uses its current account.",12,Muted),22));
    stage.Child=panel;
    if(!preview||Environment.GetEnvironmentVariable("GUEST_TEST")=="1")Dispatcher.BeginInvoke(new Action(()=>{if(stage!=null&&stage.Child==panel)OpenAccount(host,state,join,favorites);}));
   }
@@ -89,6 +90,7 @@ namespace Hopline {
     core.DownloadStarting+=(s,e)=>e.Cancel=true;
     core.SourceChanged+=(s,e)=>{favorites.Visibility=join.Visibility=ProfileId(core.Source)==null?Visibility.Collapsed:Visibility.Visible;};
     core.NavigationStarting+=(s,e)=>{
+     if(browser==accountView)RestoreBrowser(host);
      var scheme=e.Uri.StartsWith("roblox:",StringComparison.OrdinalIgnoreCase)||e.Uri.StartsWith("roblox-player:",StringComparison.OrdinalIgnoreCase);
      if(!Official(e.Uri)&&!scheme){e.Cancel=true;state.Text="External link blocked";return;}
      state.Text="Loading…";
@@ -96,7 +98,7 @@ namespace Hopline {
     core.LaunchingExternalUriScheme+=(s,e)=>{
      bool player=e.Uri.StartsWith("roblox:",StringComparison.OrdinalIgnoreCase)||e.Uri.StartsWith("roblox-player:",StringComparison.OrdinalIgnoreCase);
      e.Cancel=!player||!Official(core.Source)||!CanFollow();
-     if(!e.Cancel){follow=true;lastLaunch=Now;state.Text="Opening Player…";}
+     if(!e.Cancel){StepAside();follow=true;lastLaunch=Now;state.Text="Opening Player…";}
     };
     core.NewWindowRequested+=(s,e)=>{
      e.Handled=true;

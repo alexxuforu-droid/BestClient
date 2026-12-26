@@ -53,14 +53,15 @@ namespace Hopline {
  public sealed partial class Shell{
   bool sleeping,pausedArt,playerFocused;
   int ReplayCap{get{return db.ram==0?32:db.ram==1?64:96;}}
-  int ArtCap{get{return db.art==0?2:db.art==1?6:14;}}
+  int ArtCap{get{return economy?2:db.art==0?2:db.art==1?6:14;}}
   long CachedBytes{get{return covers.Values.Sum(x=>4L*x.PixelWidth*x.PixelHeight);}}
   void TrimCache(){
    while(covers.Count>0&&(covers.Count>30||CachedBytes>ArtCap*1048576L))covers.Remove(covers.Keys.First());
-   while(answers.Count>4+db.art*5)answers.Remove(answers.Keys.First());
+   while(answers.Count>(economy?4:4+db.art*5))answers.Remove(answers.Keys.First());
   }
   void SleepTick(){
-   bool rest=(competitive||db.sleep)&&!IsActive&&(playerFocused||WindowState==WindowState.Minimized);
+   bool rest=!IsActive&&(economy||(competitive||db.sleep)&&(playerFocused||WindowState==WindowState.Minimized));
+   ManageAccountPower(economy&&rest);
    if(sleeping==rest)return;sleeping=rest;
    if(rest){
     if(player8!=null){if(previewClock!=null)previewClock.Stop();player8.Pause();}
@@ -114,6 +115,7 @@ namespace Hopline {
    finally{backingUp=false;}
   }
   void BudgetView(StackPanel body){
+   PowerPanel(body);
    var sleep=Toggle(db.sleep,x=>{db.sleep=x;Redraw(5);});
    body.Children.Add(Setting("Sleep during play","Pause idle lists, artwork, counters and radar while Roblox is focused or BestClient is minimized.",sleep));
    Inline85(body,5,"Competitive & diagnostics","Performance history, resource snapshot, and shortcut conflicts.",System85);

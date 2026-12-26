@@ -93,7 +93,7 @@ public sealed partial class Shell {
   bool InputMatchesSelectedGame(){return input==null||input.Text.Trim().Length==0||input.Text.Trim()==place;}
   bool FollowMatchesSelectedGame(){return !follow||!live.active||!live.accepted||live.place==null||place==live.place;}
   bool CanDirectManualHop(){
-   return place!=null&&!run.On&&!closing&&!Locked&&!retrying&&!autoDialog&&!drawer&&!followRoom&&!busy&&!unavailable&&
+   return place!=null&&!run.On&&!closing&&!Locked&&!retrying&&!autoDialog&&!drawer&&!followRoom&&!unavailable&&
     Now>=panicUntil&&Now-lastLaunch>=3000&&InputMatchesSelectedGame()&&FollowMatchesSelectedGame();
   }
   bool CanDirectFind(){return place==null&&!closing&&!Locked&&!run.On&&!autoDialog&&!drawer;}
@@ -103,7 +103,7 @@ public sealed partial class Shell {
    if(!InputMatchesSelectedGame())return "Load the game you entered before hopping.";
    if(!FollowMatchesSelectedGame())return "The active game changed. Wait for its server list before hopping.";
    if(unavailable)return "Waiting for Roblox to reconnect.";
-   if(busy)return "Refreshing the server list.";
+   // A manual hop supersedes a background refresh via the request sequence.
    if(Locked||retrying)return "Waiting for the current server request.";
    if(run.On)return "Stop auto hop before requesting a manual hop.";
    if(autoDialog||drawer)return "Close the open settings panel before hopping.";
@@ -154,7 +154,7 @@ public sealed partial class Shell {
  double bigWidth,bigHeight,bigLeft,bigTop;
 
  readonly string[] symbols={"\uE964","\uE8F1","\uE81C","\uE713","\uE90F","\uE714","\uE909","\uE80F"};
- readonly string[] sorts={"Low ping","Quiet","Busy","Shuffle"};
+ readonly string[] sorts={"Balanced","Quiet","Busy","Shuffle"};
  readonly string[] keys={"Ctrl + Alt + H","Ctrl + Shift + J","F6"};
  readonly string[] actionIcons={"\uE9D9","\uE716","\uE902","\uE8B1"};
  bool Locked{get{return armed||pending!=null;}}
@@ -327,7 +327,7 @@ public sealed partial class Shell {
  }
  void Summary(){
   if(clicking&&view==4){Note(feedback);return;}
-  if(run.On){if(retrying)Note(retryReason+"  "+SessionHint,true);else if(pending==null)Note("Lowest ping first.  "+SessionHint);return;}
+  if(run.On){if(retrying)Note(retryReason+"  "+SessionHint,true);else if(pending==null)Note("Low ping + fewer players.  "+SessionHint);return;}
   if(stopReason!=null){Note(stopReason);return;}
   if(place==null)Note("Enter a game link or place ID, or use Detect game.");
   else if(choices.Count==0)Note("No unseen matches. Try different filters or refresh.",true);

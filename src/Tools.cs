@@ -30,6 +30,7 @@ public class Options {
  public long LastClear;
  public string ClearReason;
  public Dictionary<string,int> MinimumLobby=new Dictionary<string,int>();
+ public bool MinimizeOnHop=true;
  public bool Motion=true;
  public bool Sequence,HotTools=true,GameAudio=true;
  public int Seconds=60,MaxHops=0,JoinTimeout=15;
@@ -103,7 +104,7 @@ public sealed partial class Shell {
     (fps==0||r.fps>=minFps[fps])),history,live.job,seats[slot],run.On?0:style);
  }
  void ChangeSort(int i){
-  if(run.On){Note("Auto hop always picks the lowest reported ping.");return;}
+  if(run.On){Note("Auto hop balances low ping and fewer players.");return;}
   if(Locked)return;
   bool direction=(style==2)!=(i==2);style=i;page=0;SaveFilters();
   if(direction&&place!=null&&!preview){pool.Clear();Reload();}else{Render();Summary();}
@@ -237,6 +238,7 @@ public sealed partial class Shell {
   body.Children.Add(Setting("System tray","Quick access to Discover and Stop all.",Toggle(db.tray,x=>{db.tray=x;SetupTray();})));
   body.Children.Add(Setting("Click-through island","Ctrl + Alt + T toggles. Hop warnings stay interactive.",Toggle(through,x=>ToggleThrough())));
   body.Children.Add(Setting("Interface motion","Tab transitions and hover effects follow Windows animations.",Toggle(opt.Motion,delegate(bool x){effects=opt.Motion=x;})));
+  body.Children.Add(Setting("Minimize on hop","Keep the main window out of the way when joining. The island stays available.",Toggle(opt.MinimizeOnHop,x=>opt.MinimizeOnHop=x)));
   body.Children.Add(Setting("Always on top","Keep the full browser above other windows.",Toggle(keep.IsChecked==true,delegate(bool x){Topmost=x;keep.IsChecked=x;})));
   body.Children.Add(Setting("Browser join","Open the Roblox website instead of the direct app link.",Toggle(web.IsChecked==true,delegate(bool x){web.IsChecked=x;})));
   body.Children.Add(Setting("Follow active game","Switch lists when your Roblox game changes.",Toggle(follow,delegate(bool x){follow=x;if(x&&!preview)Detect();})));

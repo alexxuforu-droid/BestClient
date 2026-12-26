@@ -462,9 +462,16 @@ public static class Browser {
         return result;
         }
     }
-    static int CompareLatency(Room a,Room b){
+    // Trade up to 60 ms of reported latency for a quieter lobby.
+    static long BalancedCost(Room r){
+        int ping=r.ping.GetValueOrDefault();
+        return (ping>0?(long)ping:3000000000L)+Math.Min(60L,3L*r.playing);
+    }
+    static int CompareBalanced(Room a,Room b){
         int p=a.ping.GetValueOrDefault(),q=b.ping.GetValueOrDefault();
-        int c=(p>0?p:Int32.MaxValue).CompareTo(q>0?q:Int32.MaxValue);
+        int c=BalancedCost(a).CompareTo(BalancedCost(b));
+        if(c==0)c=a.playing.CompareTo(b.playing);
+        if(c==0)c=(p>0?p:Int32.MaxValue).CompareTo(q>0?q:Int32.MaxValue);
         if(c==0)c=(b.fps??0).CompareTo(a.fps??0);
         if(c==0)c=b.Space.CompareTo(a.Space);
         return c!=0?c:StringComparer.OrdinalIgnoreCase.Compare(a.id,b.id);
@@ -478,7 +485,7 @@ public static class Browser {
                String.Equals(room.id,current,StringComparison.OrdinalIgnoreCase))continue;
             candidates.Add(room);
         }
-        if(strategy==0){candidates.Sort(CompareLatency);return candidates;}
+        if(strategy==0){candidates.Sort(CompareBalanced);return candidates;}
         Func<Room,int> ping=r=>r.ping.GetValueOrDefault()>0?r.ping.Value:int.MaxValue;
         if(strategy==1)return candidates.OrderBy(r=>r.playing).ThenBy(ping).ToList();
         if(strategy==2)return candidates.OrderByDescending(r=>r.playing).ThenBy(ping).ToList();
