@@ -41,7 +41,7 @@ partial class PlayChecks {
   w=new Shell(root,true);
   Call("SetPlace","123",false);
   Call("Island",false);
-  Nine(root);
+  Nine(root);OrbitTests(root);
   Set("book",book);Set("compareOpen",true);
   foreach(int i in new[]{0,1,2,3,4,5,6,7,8,9}){
    if(i<7)Call("Nav",i);

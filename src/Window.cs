@@ -97,7 +97,7 @@ public sealed partial class Shell : Window {
         opt.Recent.Remove(p);opt.Recent.Insert(0,p);
         if(!preserveTab){if(view!=6)view=0;drawer=false;binding=-1;}
         opt.Theme=opt.Skins.ContainsKey(p)?opt.Skins[p]:0;
-        preferred=place=p;input.Text=p;lastSession=live.job;Save();
+        preferred=place=p;Ratings95();input.Text=p;lastSession=live.job;Save();
         if(!preview)Reload();else Render();
     }
     async void Lookup(string p,CancellationToken cancel){
@@ -198,6 +198,7 @@ public sealed partial class Shell : Window {
     }
     async void Request(Room requested){await TryJoin(requested);}
     async Task TryJoin(Room requested){
+        if(Cool95>0){if(run.On)ArmRetry("Launch cooldown",Cool95);else Note("Launch cooldown   "+Cool95+"s");return;}
         if(OfflineNow()){Note("Waiting for Roblox to reconnect.");return;}
         if(followRoom){Note("Turn off squad following before hopping.");return;}
         if(Now<panicUntil||closing||armed||pending!=null||place==null||autoDialog||(!run.On&&drawer))return;
@@ -233,7 +234,7 @@ public sealed partial class Shell : Window {
             Note("Checking open seats...");
             Browser.FreshSelection observed;
             try{
-                observed=await Browser.VerifyFresh(gameId,direction,target,requested!=null,seats[filter],travellers,
+                observed=!timed&&requested==null&&!Off95(1)&&Read95("race")=="yes"?await Race95(gameId,seats[filter],travellers,token):await Browser.VerifyFresh(gameId,direction,target,requested!=null,seats[filter],travellers,
                    EligibleRooms,Allowed85,SeatPage,token,null,preview?(Func<int,CancellationToken,Task>)((ms,ct)=>Task.FromResult(0)):null);
             }catch(OperationCanceledException){
                 if(closing||checkSeq!=sequence||generation!=run.Generation||token.IsCancellationRequested)return;
@@ -318,7 +319,7 @@ public sealed partial class Shell : Window {
     void Launch(string game,Room pick,bool timed,bool verifiedPublic=false){
             string url=Browser.Link(game,pick.id,!timed&&!followRoom&&web.IsChecked==true);
             TraceJoin("Requested  "+pick.Short);pendingPlace=game;
-            if(nine.offer&&InGame&&live.place!=game)Tail9();
+            ReleaseDuck95();if(nine.offer&&InGame&&live.place!=game)Tail9();
             if(clicking)EndClicks("Stopped for a server change. Verify the target before restarting.",false);
             history.Mark(pick.id,"Requested");selectedBefore=live.job;serial=live.serial;failureAtSend=live.failures;
             pending=pick.id;lateJob=null;retrying=false;
@@ -398,7 +399,7 @@ public sealed partial class Shell : Window {
             Render();
         }
         if(place==null&&live.active&&live.place!=null&&input.Text.Length==0){follow=true;SetPlace(live.place??logs.recentPlace,true);return;}
-        if(!preview&&!competitive&&!sleeping&&!unavailable&&place!=null&&(IsActive||(live.active&&live.place==place))&&!busy&&pending==null&&Browser.Wait==0&&fetched!=DateTime.MinValue&&RefreshTime>0&&BufferAge>=RefreshTime&&Now>=earliestRefresh)Reload();
+        if(!preview&&!pressure95&&!competitive&&!sleeping&&!unavailable&&place!=null&&(IsActive||(live.active&&live.place==place))&&!busy&&pending==null&&Browser.Wait==0&&fetched!=DateTime.MinValue&&RefreshTime>0&&BufferAge>=RefreshTime&&Now>=earliestRefresh)Reload();
     }
     public Shell(string dir,bool demo){
         preview=demo;islandStylePath=IslandStyleLocation(dir,demo);islandStyleId=LoadIslandStyle(islandStylePath);config=Path.Combine(dir,"settings.txt");history=new History(dir);
@@ -419,7 +420,7 @@ public sealed partial class Shell : Window {
         Restore();
         var stamp=Path.Combine(dir,"imported-hopline-v1.txt");
         if(opt.ClearIndex>0&&File.Exists(stamp))opt.LastClear=Math.Max(opt.LastClear,File.GetLastWriteTimeUtc(stamp).Ticks);
-        RestoreNight9();StartBook();effects=opt.Motion;competitive=cutMotion=db.competitive85;UpdatePower();
+        if(orbit.restore!=null){orbit.restore.Apply(opt);orbit.restore=null;}RestoreNight9();StartBook();effects=opt.Motion;competitive=cutMotion=db.competitive85;UpdatePower();
         Activated+=delegate{if(sleeping)SleepTick();};
         Paint();
         SourceInitialized+=delegate{
@@ -450,7 +451,7 @@ public sealed partial class Shell : Window {
             }else Render();
             Nav(7);if(recovered)Note("Progress recovered. Open Sessions for details.");SetupTray();Island();timer.Tick+=delegate{Poll();};timer.Start();
         };
-        Closing+=delegate{closing=true;Exit9();Shutdown85();LeaveRoom();CancelEdit();PlaySummary.Archive(book,DateTime.UtcNow.Ticks);book.running=false;Checkpoint();UnregisterHotKey(handle,62);UnregisterHotKey(handle,63);SetupTray();EndHub();if(markers!=null)markers.Close();if(throughKey)UnregisterHotKey(handle,60);if(island!=null)island.Close();if(panel!=null)panel.Close();if(palette!=null)palette.Close();UnregisterHotKey(handle,58);UnregisterHotKey(handle,59);EndChecks();DismissWarning();if(recorder!=null)StopReplay("Closing");DisposeTools();run.End();UnregisterStop();timer.Stop();network.Cancel();if(keyOn)UnregisterHotKey(handle,51);Save();};
+        Closing+=delegate{closing=true;Stop95(true);Exit9();Shutdown85();LeaveRoom();CancelEdit();PlaySummary.Archive(book,DateTime.UtcNow.Ticks);book.running=false;Checkpoint();UnregisterHotKey(handle,62);UnregisterHotKey(handle,63);SetupTray();EndHub();if(markers!=null)markers.Close();if(throughKey)UnregisterHotKey(handle,60);if(island!=null)island.Close();if(panel!=null)panel.Close();if(palette!=null)palette.Close();UnregisterHotKey(handle,58);UnregisterHotKey(handle,59);EndChecks();DismissWarning();if(recorder!=null)StopReplay("Closing");DisposeTools();run.End();UnregisterStop();timer.Stop();network.Cancel();if(keyOn)UnregisterHotKey(handle,51);Save();};
     }
 #if PREVIEW
     bool simulateLaunchFailure=false,testListing=false;

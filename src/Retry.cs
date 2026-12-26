@@ -48,7 +48,7 @@ namespace Hopline {
   void FailedJoin(string state,string reason){
    string attempted=pending;
    if(attempted==null)return;
-   Result9(false);book.failures++;bad++;TraceJoin(state+"  "+attempted.Substring(0,8));history.Mark(attempted,state);
+   Strike95();Result9(false);book.failures++;bad++;TraceJoin(state+"  "+attempted.Substring(0,8));history.Mark(attempted,state);
    pending=null;
    if(run.On)ArmRetry(reason,1,attempted);
    else {Note(reason,true);Flash(state);}
@@ -64,7 +64,7 @@ namespace Hopline {
    bool match=live.place==(pendingPlace??place)&&String.Equals(live.job,expected,StringComparison.OrdinalIgnoreCase);
    pending=null;
    Flash(match?"Joined in "+((Now-requestTime)/1000.0).ToString("0.0")+"s":"Roblox redirected the join");
-   Result9(match);
+   if(match){strikes95=0;cool95=0;}Result9(match);
    if(match){good++;joinMs+=Now-requestTime;}else bad++;TraceJoin((match?"Connected  ":"Redirect  ")+expected.Substring(0,8)+"   "+(Now-requestTime)+" ms");
    history.Mark(expected,match?"Connected":"Redirected");
    if(!match){

@@ -76,7 +76,7 @@ namespace Hopline {
    }catch{muted9=false;Sound85.Silence9(false);Report9("Could not reach Windows audio sessions.");}
   }
   void Tick9(int elapsed){
-   Log9(elapsed);
+   Log9(elapsed);Pulse95();
    if(muted9&&Now>=checkAudio9){checkAudio9=Now+2000;try{Sound85.Silence9(true);}catch{}}
    if(meetCount9>0){
     if(Now>=meetUntil9)meetCount9=0;

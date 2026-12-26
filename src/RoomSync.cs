@@ -24,6 +24,11 @@ namespace Hopline {
   public class Notice{public string message{get;set;}}
   public readonly string Invite,Topic,Target,Self=Guid.NewGuid().ToString("N");
   readonly byte[] encryption,auth;
+  readonly ECDsaCng guest95=new ECDsaCng(256);
+  public string GuestKey95{get{return Code(guest95.Key.Export(CngKeyBlobFormat.EccPublicBlob));}}
+  public string pilot95,pilotKey95;
+  public bool Pilot95{get{return Host?pilot95==null:pilot95==Self;}}
+  public static string Finger95(string pub){try{return Code(Digest(Raw(pub))).Substring(0,12);}catch{return "";}}
   readonly ECDsaCng leader;
   readonly string fingerprint;
   public bool Host{get{return leader!=null;}}
@@ -57,7 +62,11 @@ namespace Hopline {
   }
   public string Pack(Signal8 s){
    s.time=DateTime.UtcNow.Ticks;s.sender=Self;s.game=Target;
-   if(s.type=="hop"||s.type=="pick"||s.type=="closed"){
+   if(s.type=="here"||s.type=="vote")s.pub=GuestKey95;
+   if(!Host&&Pilot95&&(s.type=="hop"||s.type=="pick")){
+    s.type="pilot"+s.type;s.pub=GuestKey95;s.sig=Code(guest95.SignData(s.Bytes()));
+   }
+   if(s.type=="delegate"||s.type=="hop"||s.type=="pick"||s.type=="closed"){
     if(!Host)throw new InvalidOperationException();
     s.pub=Code(leader.Key.Export(CngKeyBlobFormat.EccPublicBlob));s.sig=Code(leader.SignData(s.Bytes()));
    }
@@ -85,11 +94,16 @@ namespace Hopline {
     }
     Guid id;
     if(s==null||s.game!=Target||!Guid.TryParseExact(s.sender,"N",out id)||s.sender==Self||Math.Abs(s.time-DateTime.UtcNow.Ticks)>450000000L)return null;
+    if(s.type=="pilothop"||s.type=="pilotpick"){
+     if(!Host||s.sender!=pilot95||s.pub!=pilotKey95||s.pub==null||s.type=="pilothop"&&(!History.ValidJob(s.job)||Target=="0")||s.type=="pilotpick"&&(s.job==null||History.Place(s.job)!=s.job))return null;
+     using(var k=CngKey.Import(Raw(s.pub),CngKeyBlobFormat.EccPublicBlob))using(var v=new ECDsaCng(k))if(!v.VerifyData(s.Bytes(),Raw(s.sig)))return null;
+     return s;
+    }
     if(s.type=="kit"&&s.payload!=null&&s.payload.Length<=1800)return s;
     if(s.type=="vote"||s.type=="here"||s.type=="bye"){
      if(s.choice!=null&&History.Place(s.choice)!=s.choice||s.veto!=null&&History.Place(s.veto)!=s.veto)return null;
     }else{
-     if(Host||s.type!="hop"&&s.type!="pick"&&s.type!="closed")return null;
+     if(Host||s.type!="hop"&&s.type!="pick"&&s.type!="closed"&&s.type!="delegate")return null;
      if(s.type=="hop"&&(!History.ValidJob(s.job)||Target=="0")||s.type=="pick"&&(s.job==null||History.Place(s.job)!=s.job))return null;
      var pub=Raw(s.pub);if(Code(Digest(pub).Take(16).ToArray())!=fingerprint)return null;
      using(var key=CngKey.Import(pub,CngKeyBlobFormat.EccPublicBlob))using(var signer=new ECDsaCng(key)){
@@ -139,7 +153,7 @@ namespace Hopline {
     try{await Task.Delay(15000,token).ConfigureAwait(false);}catch{return;}
    }
   }
-  public void Dispose(){end.Cancel();if(leader!=null)leader.Dispose();}
+  public void Dispose(){guest95.Dispose();end.Cancel();if(leader!=null)leader.Dispose();}
  }
  public sealed partial class Shell{
   Room8 room;bool followRoom;string ballotDraft="",vetoDraft="",inviteDraft="",sentJob;
@@ -160,7 +174,7 @@ namespace Hopline {
   }
   void StopFollowing(){followRoom=false;Redraw(1);}
   void LeaveRoom(){
-   ClearGroup9();
+   ClearGroup9();ClearParty95();
    var r=room;if(r==null)return;
    ClearParty85();room=null;followRoom=false;sentJob=null;inviteDraft="";nextSend=lastReply=0;
    if(!preview&&r.connected)ExitNotice(r);
@@ -169,11 +183,11 @@ namespace Hopline {
   static async void ExitNotice(Room8 r){
    try{await Room8.Post(r.Topic,r.Pack(new Signal8{type=r.Host?"closed":"bye"}),CancellationToken.None);}catch{}
   }
-  void OpenRoom(bool host){
+  void OpenRoom(bool host,bool guest=false){
    if(preview||room!=null||closing)return;
    try{
     ArmStop();if(!stopKey){Note("Free a stop shortcut first.");return;}
-    var r=room=new Room8(place,host?null:inviteDraft);
+    var r=room=new Room8(guest?"0":place,host?null:inviteDraft);
     r.votes[r.Self]=new Signal8{sender=r.Self};inviteDraft="";Redraw(1);
     ListenRoom(r);
    }catch{Note("Check your invite code.",true);if(room==null&&!clicking&&!run.On&&recorder==null)UnregisterStop();}
@@ -199,7 +213,7 @@ namespace Hopline {
     var packet=r.Pack(data);
     await Room8.Post(r.Topic,packet,r.end.Token);
     if(room!=r)return;
-    if(data.type=="kit")Receive9(data);
+    if(data.type=="kit"&&!Signal95(data))Receive9(data);
     if(data.type=="vote"||data.type=="here")r.Record(data);
     if(data.type=="pick")r.winning=data.job;
     r.status="Connected";ShowRoom();
@@ -207,7 +221,13 @@ namespace Hopline {
   }
   void Receive(Room8 r,string packet){
    var s=r.Read(packet);if(s==null)return;
-   if(s.type=="kit"){if(!Receive9(s))PartyReceive(s);return;}
+   if(s.type=="pilothop"||s.type=="pilotpick"){
+    if(s.time>lastPilot95){lastPilot95=s.time;Publish(new Signal8{type=s.type.Substring(5),job=s.job});}return;
+   }
+   if(s.type=="delegate"){
+    if(s.time>lastPilot95){lastPilot95=s.time;r.pilot95=s.job;sentJob=null;if(r.Pilot95)followRoom=false;Redraw(1);Again95();}return;
+   }
+   if(s.type=="kit"){if(!Signal95(s)&&!Receive9(s))PartyReceive(s);return;}
    if(s.type=="closed"){LeaveRoom();Note("The host closed this squad.");return;}
    if(s.type=="hop"){
     if(s.time<=r.latestAt)return;r.latest=s.job;r.latestAt=s.time;r.status="Host   "+s.job.Substring(0,8);SquadTick();
@@ -217,14 +237,14 @@ namespace Hopline {
     r.Record(s);
     if(s.type=="here"&&Now>=lastReply){
      lastReply=Now+1500;SendVote("vote");
-     if(r.Host){sentJob=null;if(r.winning!=null)Publish(new Signal8{type="pick",job=r.winning});}
+     if(r.Host){if(r.pilot95!=null)Publish(new Signal8{type="delegate",job=r.pilot95});sentJob=null;if(r.winning!=null)Publish(new Signal8{type="pick",job=r.winning});}
     }
    }
    ShowRoom();
   }
   void SquadTick(){
    var r=room;if(r==null||!r.connected||closing||Now<panicUntil)return;
-   if(r.Host){
+   if(r.Pilot95){
     if(InGame&&live.place==r.Target&&sentJob!=live.job&&Now>=nextSend&&!Locked){
      sentJob=live.job;nextSend=Now+1500;Publish(new Signal8{type="hop",job=sentJob});
     }
@@ -249,7 +269,7 @@ namespace Hopline {
    }
    roomLine=T("",13,Muted);
    var actions=Row(Act("Copy invite",()=>Copy(r.Invite),120),Gap(Act("Leave",LeaveRoom),8));
-   if(!r.Host&&r.Target!="0"){
+   if(!r.Host&&!r.Pilot95&&r.Target!="0"){
     var followBtn=Go(followRoom?"Pause following":"Follow host",()=>{
      if(followRoom){StopFollowing();return;}
      if(run.On||Locked||clicking||!r.connected||place!=r.Target||InGame&&live.place!=r.Target){Note("Load the squad game, connect and stop other automation first.");return;}
@@ -273,7 +293,7 @@ namespace Hopline {
    var pick=Act("Choose game",()=>{
     var winner=r.Pick();if(winner==null){Note("All options vetoed or no votes yet.");return;}Publish(new Signal8{type="pick",job=winner});
    },138);
-   body.Children.Add(GroupLine(Wrap("Use place IDs or links. Any veto removes a game. Highest votes win, with ties settled by ID."),r.Host?(FrameworkElement)pick:T("Host decides",12,Muted)));
+   body.Children.Add(GroupLine(Wrap("Use place IDs or links. Any veto removes a game. Highest votes win, with ties settled by ID."),r.Pilot95?(FrameworkElement)pick:T("Host decides",12,Muted)));
    roomBoard=new Border();body.Children.Add(roomBoard);ShowRoom();
    Inline85(body,2,"Squad coordination","Roll call, shared exclusions, rendezvous and private invitations.",PartyView);
   }

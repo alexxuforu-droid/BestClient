@@ -20,6 +20,10 @@ jobs:
       - run: |
           ./build.ps1
           ./tests/VerifyPlay.ps1 -App (Join-Path $PWD 'dist\app')
+          python -m pip install qrcode==8.2 --disable-pip-version-check
+          if($LASTEXITCODE){throw 'QR reference missing'}
+          python ./tests/VerifyPair.py
+          if($LASTEXITCODE){throw 'Matrix mismatch'}
           ./tests/VerifyFocus.ps1 -App (Join-Path $PWD 'dist\app')
         shell: pwsh
       - uses: actions/upload-artifact@v4

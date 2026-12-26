@@ -97,7 +97,7 @@ namespace Hopline {
     channels=";[0:a]asplit=2[ga][ma];[ga]pan=stereo|c0=c0|c1=c1[game];[ma]pan=stereo|c0=c2|c1=c3[mic]";
     sound=" -map \"[game]\" -map \"[mic]\" -c:a aac -b:a 128k -metadata:s:a:0 handler_name=Roblox -metadata:s:a:1 handler_name=Microphone -shortest ";
    }
-   string args=input+"-filter_complex_threads 2 -filter_complex \""+source+",setpts=PTS-STARTPTS,fps=30,format=yuv420p[v]"+channels+"\" -map \"[v]\""+sound+"-c:v libx264 -threads 3 -preset ultrafast -tune zerolatency -crf 24 -maxrate "+rate+"k -bufsize "+(rate*2)+"k -g 30 -keyint_min 30 -sc_threshold 0 -f mp4 -movflags +empty_moov+default_base_moof+frag_keyframe+skip_trailer -flush_packets 1 pipe:1";
+   string args=input+"-filter_complex_threads 2 -filter_complex \""+source+",setpts=PTS-STARTPTS,fps=30,format=yuv420p[v]"+channels+"\" -map \"[v]\""+sound+"-c:v "+Codec95(codec95)+" -maxrate "+rate+"k -bufsize "+(rate*2)+"k -g 30 -keyint_min 30 -sc_threshold 0 -f mp4 -movflags +empty_moov+default_base_moof+frag_keyframe+skip_trailer -flush_packets 1 pipe:1";
    encoder=Launch(args,true);
    if(HasAudio)audio.Start(encoder.StandardInput.BaseStream,pid);
    var stream=encoder.StandardOutput.BaseStream;
@@ -275,7 +275,7 @@ namespace Hopline {
     if(recordingPlayer==null){CaptureNote("Open Roblox Player and restore its window first.");return;}
     ArmStop();if(!stopKey)throw new InvalidOperationException("Free F7 or Ctrl+Alt+S for the emergency stop.");
     recordGame85=VerifiedMaskGame85();recordFilters85=Zones85(recordGame85);
-    recorder=new ClipSession(opt.ClipLength,opt.GameAudio,micEnabled,db.split){Mask=db.mask,zones85=recordFilters85,Cap=ReplayCap};
+    recorder=new ClipSession(opt.ClipLength,opt.GameAudio,micEnabled,db.split){codec95=orbit.encoder,Mask=db.mask,zones85=recordFilters85,Cap=ReplayCap};
     clipRun=DateTime.Now.ToString("HHmmss-fff");highlights.Clear();
     Rect4 dims;if(!GetClientRect(recordingWindow,out dims)||dims.b<2||dims.r<2)throw new IOException("Restore Roblox before starting replay.");
     recorder.audio.GameGain=opt.GameGain;recorder.audio.MicGain=opt.MicGain;

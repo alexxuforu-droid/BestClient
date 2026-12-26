@@ -10,7 +10,7 @@ namespace Hopline {
  public sealed partial class Shell {
   const int Quick=125,Standard=200,Drift=340;
   static bool effects=true;
-  static bool Animate{get{return !cutMotion&&effects&&SystemParameters.ClientAreaAnimation;}}
+  static bool Animate{get{return !pressure95&&!cutMotion&&effects&&SystemParameters.ClientAreaAnimation;}}
   // Only short, finite clocks. No permanent frame callback or polling loop.
   static DoubleAnimation Ease(double from,double to,int ms){
    return new DoubleAnimation(from,to,TimeSpan.FromMilliseconds(ms)){

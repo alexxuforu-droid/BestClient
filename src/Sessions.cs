@@ -84,9 +84,9 @@ namespace Hopline {
    return Gap(Pair(left,right),0,5,0,7);
   }
   void DeskPage(CancellationToken ct){
-   string[] labels={"Hunt & timers","Squad","Radar","Explore","Clips","Performance","Toolkit","Playbook"};
-   string[] titles={"Hunt log","Squad room","Update radar","Beyond trending","Clip studio","Performance","Field kit","Playbook"};
-   string[] subtitles={"Track attempts and server respawns","Stay together across public servers","Updates and public launches","Friends’ favorites, similar games and old favorites","Mark highlights and edit saved replays","Memory limits, recovery and portable settings","Player tools   /   "+(place==null?"Select a game":NameOf(place)),"Server planning, friends and local tools"};
+   string[] labels={"Hunt & timers","Squad","Radar","Explore","Clips","Performance","Toolkit","Playbook","Orbit"};
+   string[] titles={"Hunt log","Squad room","Update radar","Beyond trending","Clip studio","Performance","Field kit","Playbook","Orbit"};
+   string[] subtitles={"Track attempts and server respawns","Stay together across public servers","Updates and public launches","Friends’ favorites, similar games and old favorites","Mark highlights and edit saved replays","Memory limits, recovery and portable settings","Player tools   /   "+(place==null?"Select a game":NameOf(place)),"Server planning, friends and local tools","Your workspace   /   BestClient 9.5"};
    sessionClock=T("",12,Accent,true);
    var text=Col(Row(Dot(InGame?Green:Accent),Gap(T("Sessions",13,Frost,true),8),Gap(sessionClock,17)),Gap(T(titles[deskTab],35,Ink,true),0,3),Gap(T(subtitles[deskTab],13,Frost),0,4));
    var hero=Panorama(Gap(text,34),145,deskTab==4);hero.CornerRadius=new CornerRadius(0);hero.BorderThickness=new Thickness(0);
@@ -99,7 +99,7 @@ namespace Hopline {
    else if(deskTab==2)RadarView(body,ct);
    else if(deskTab==3)ExploreView(body,ct);
    else if(deskTab==4)ClipsView(body,ct);
-   else if(deskTab==5)BudgetView(body);else if(deskTab==6)Kit(body,ct);else Playbook9(body,ct);
+   else if(deskTab==5)BudgetView(body);else if(deskTab==6)Kit(body,ct);else if(deskTab==7)Playbook9(body,ct);else OrbitPage95(body,ct);
    Reach85(scroll);LiveLabels();Reveal(body,0,6);
   }
   void LiveLabels(){

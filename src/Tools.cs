@@ -10,6 +10,7 @@ using System.Web.Script.Serialization;
 using System.Threading;
 namespace Hopline {
 public class Options {
+ public Orbit95 orbit=new Orbit95();
  public Night9 night;
  public Pref9 plus=new Pref9();
  public DeskData desk=new DeskData();
@@ -102,8 +103,10 @@ public sealed partial class Shell {
  }
  List<Room> EligibleRooms(IEnumerable<Room> list){
   int low=minimumLobby[LobbyThreshold()];
-  return Browser.Choose(list.Where(r=>r!=null&&Browser.FitsLobby(r.playing,low,cap==0?0:maxPlayers[cap])&&(ping==0||(r.ping>0&&r.ping<=maxPing[ping]))&&
+  var ranked=Browser.Choose(list.Where(r=>r!=null&&Browser.FitsLobby(r.playing,low,cap==0?0:maxPlayers[cap])&&(ping==0||(r.ping>0&&r.ping<=maxPing[ping]))&&
     (fps==0||r.fps>=minFps[fps])),history,live.job,seats[slot],run.On?0:style,nine.weight);
+  if((run.On||style==0)&&!Off95(1)&&(orbit.high>0||feedback95!=null))return ranked.OrderBy(r=>Plan9.Cost(r,nine.weight)+Penalty95(r)).ToList();
+  return ranked;
  }
  void ChangeSort(int i){
   if(run.On){Note("Auto hop balances low ping and fewer players.");return;}

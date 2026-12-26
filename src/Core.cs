@@ -20,6 +20,7 @@ public class Room {
     public int maxPlayers {get;set;}
     public int? ping {get;set;}
     public double? fps {get;set;}
+    public string trend95;
     public int Forecast=-1,penalty9,arrive9=-1;
     public bool CapacityKnown {get{return maxPlayers>0&&playing>=0&&playing<=maxPlayers;}}
     public int Space {get{return CapacityKnown?maxPlayers-playing:0;}}

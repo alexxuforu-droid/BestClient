@@ -54,7 +54,7 @@ namespace Hopline {
    if(!stopKey){stopKey=RegisterHotKey(handle,52,0x4003,0x53);stopAlt=stopKey;}
   }
   void Emergency(){
-   Stop9();panicUntil=Now+1200;End85();LeaveRoom();if(book.active!=null){pausedHunt=true;Checkpoint();Redraw(0);}CancelEdit();through=false;ApplyThrough();if(markers!=null)markers.Close();
+   Stop95(false);Stop9();panicUntil=Now+1200;End85();LeaveRoom();if(book.active!=null){pausedHunt=true;Checkpoint();Redraw(0);}CancelEdit();through=false;ApplyThrough();if(markers!=null)markers.Close();
    bool already=pending!=null;
    if(recorder!=null)StopReplay("Emergency stop. Replay disabled.");
    if(clicking)EndClicks("Emergency stop. Clicks stopped.",false);

@@ -14,7 +14,7 @@ using System.Web.Script.Serialization;
 namespace Hopline {
  public sealed partial class Shell{
   Border homeHeader;
-  void ResetDesk(){banner9=null;info85=detail85=board85=null;deskScroll=null;anchor85=null;roomBoard=null;roomLine=null;sessionClock=huntReadout=null;readouts.Clear();ReleaseEditor();}
+  void ResetDesk(){board95=null;banner9=null;info85=detail85=board85=null;deskScroll=null;anchor85=null;roomBoard=null;roomLine=null;sessionClock=huntReadout=null;readouts.Clear();ReleaseEditor();}
   void SyncHome(){if(view==7&&homeHeader!=null&&stage!=null)homeHeader.Child=HomeScene();}
   FrameworkElement HomeScene(){
    string id=place??opt.Recent.FirstOrDefault();
@@ -26,7 +26,7 @@ namespace Hopline {
     if(id==null)Switch(1);else if(current)Nav(0);else Servers(new Item{rootPlaceId=long.Parse(id),name=NameOf(id)},true);
    },9);
    var second=Btn(Row(Glyph(id==null?"\uE734":"\uE950",15,Ink),Gap(T(id==null?"Collection":current?"Orbit 3D":"Servers",14,Ink,true),8)),126,43,"#BA182C50","Browse",()=>{if(id==null)Switch(6);else if(current)Nav(6);else OpenGame(id);});
-   var scene=Panorama(Gap(Col(label,Gap(title,0,4),Gap(meta,0,6),Gap(Row(primary,Gap(second,10),Gap(Btn(Row(Glyph("\uE916",15,Accent),Gap(T("Sessions",14,Ink,true),8)),135,43,"#BA182C50","Hunts, squad, discovery and clips",()=>Desk(0)),10)),0,18)),36),216);
+   var scene=Panorama(Gap(Col(label,Gap(title,0,4),Gap(meta,0,6),Gap(Row(primary,Gap(second,10),Gap(Btn(Row(Glyph("\uE916",15,Accent),Gap(T("Orbit 9.5",14,Ink,true),8)),135,43,"#BA182C50","Workspace and sessions",()=>Open95(0)),10)),0,18)),36),216);
    scene.CornerRadius=new CornerRadius(0);scene.BorderThickness=new Thickness(0);return scene;
   }
   FrameworkElement Hub(){

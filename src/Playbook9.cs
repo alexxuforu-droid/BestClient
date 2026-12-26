@@ -103,6 +103,7 @@ namespace Hopline {
     Observation9 old;int p=r.ping.GetValueOrDefault();
     if(samples9.TryGetValue(r.id,out old)&&Now-old.time<180000){
      if(old.p>0&&p>0&&Math.Abs(old.p-p)>40)r.penalty9=Math.Min(70,Math.Abs(old.p-p)/2);
+     r.trend95=Leg95.Trend(old.count,r.playing,(Now-old.time)/1000d);
      r.arrive9=Plan9.Arrival(r.Space,r.playing-old.count,(Now-old.time)/1000d,Travel9(place));
     }
     if(next.Count<1500)next[r.id]=new Observation9{time=Now,p=p,count=r.playing};
@@ -120,7 +121,7 @@ namespace Hopline {
     (r.arrive9>=0&&Travel9(place)>0?"    ·    ~"+r.arrive9+" seats on arrival"+(r.arrive9<Math.Max(seats[slot],HopTravellers(null))?"   at risk":""):"");
   }
   List<Room> Picks9(int weight){
-   return EligibleRooms(pool).Where(x=>Allowed85(x)&&Browser.HasCapacity(x,seats[slot],HopTravellers(null),true)).OrderBy(x=>Plan9.Cost(x,weight)).ThenBy(x=>x.playing).ToList();
+   return EligibleRooms(pool).Where(x=>Allowed85(x)&&Browser.HasCapacity(x,seats[slot],HopTravellers(null),true)).OrderBy(x=>Plan9.Cost(x,weight)+(Off95(1)?0:Penalty95(x))).ThenBy(x=>x.playing).ToList();
   }
   string Describe9(Search9 s){
    var f=s.filters;return sorts[f[0]]+"  ·  "+seats[f[1]]+" seats  ·  "+(f[2]==0?"any ping":maxPing[f[2]]+" ms")+"  ·  "+minimumLobby[s.min]+"–"+(f[3]==0?"any":maxPlayers[f[3]].ToString())+" players  ·  "+minFps[f[4]]+" FPS  ·  weight "+s.weight;

@@ -111,7 +111,7 @@ namespace Hopline {
    if(miniTime!=null)miniTime.Text=time;
   }
   void UnregisterStop(){
-   if((muted9||checkingMic9||active85||clicking||run.On||recorder!=null||room!=null||editWork!=null||book.active!=null&&!pausedHunt)&&!closing)return;
+   if((Active95||muted9||checkingMic9||active85||clicking||run.On||recorder!=null||room!=null||editWork!=null||book.active!=null&&!pausedHunt)&&!closing)return;
    if(stopKey&&!preview)UnregisterHotKey(handle,52);
    stopKey=false;
   }
