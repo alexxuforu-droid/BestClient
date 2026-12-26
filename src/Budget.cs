@@ -125,6 +125,7 @@ namespace Hopline {
    body.Children.Add(Setting("Replay memory","Compressed ring buffer. A smaller cap may shorten clips. Stop recording before changing.",ram));
    body.Children.Add(Setting("Clear cached artwork",covers.Count+" images    ·    "+(CachedBytes/1048576d).ToString("F1")+" MiB    ·    "+answers.Count+" cached responses",Act("Clear",()=>{covers.Clear();answers.Clear();Redraw(5);})));
    body.Children.Add(Setting("History and backups",history.Total+" visible visits   /   "+history.ExcludedCount+" excluded IDs   /   "+(File.Exists(Path.Combine(history.folder,"imported-hopline-v1.txt"))?"Legacy profile imported":"Current profile"),Row(Act("CSV",()=>ExportLocal(true)),Gap(Act("Backup ZIP",()=>ExportLocal(false),126),7))));
+   body.Children.Add(Setting("Restore a backup","Preview the ZIP, merge exclusions and keep an automatic safety copy.",Row(Act("Preview ZIP",RestoreZip,125),Gap(Act("Profile folder",()=>{try{Process.Start(new ProcessStartInfo(history.folder){UseShellExecute=true});}catch{Note("Cannot open profile.");}},135),7))));
    body.Children.Add(Wrap("ZIP includes settings, server history, private notes and bookmarks. Keep it private. Login sessions and replay video are excluded."));
    body.Children.Add(Setting("Portable profile","Transfer themes, filters, shortcuts, favorites and exclusions without login data.",Row(Act("Import",()=>Transfer(true)),Gap(Act("Export",()=>Transfer(false)),7))));
    body.Children.Add(Gap(T("Recovery",19,Ink,true),0,11,0,6));

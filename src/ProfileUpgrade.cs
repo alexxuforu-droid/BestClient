@@ -7,7 +7,7 @@ using System.Web.Script.Serialization;
 
 namespace Hopline {
  // Runs inside the app's single-instance mutex, before History or settings open.
- public static class ProfileUpgrade {
+ public static partial class ProfileUpgrade {
   const string Flag="imported-hopline-v1.txt";
   static readonly string[] files={"settings.txt","island-style.txt","hopline2.json","sessions8.json","field85.json","blocked.bin","excluded.tsv","outcomes.txt"};
   static readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=32000000};
@@ -59,17 +59,6 @@ namespace Hopline {
     .Concat(Directory.EnumerateFiles(source,"snap-*.jpg").Select(Path.GetFileName)
     .Where(n=>System.Text.RegularExpressions.Regex.IsMatch(n,@"^snap-[0-9a-f]{32}\.jpg$")));
   }
-  public static void Backup(string folder,string archive){
-   Check(folder);
-   using(var output=new FileStream(archive,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-   using(var zip=new System.IO.Compression.ZipArchive(output,System.IO.Compression.ZipArchiveMode.Create)){
-    foreach(var n in Names(folder)){
-     var path=Path.Combine(folder,n);Check(path);if(!File.Exists(path))continue;
-     var entry=zip.CreateEntry(n,System.IO.Compression.CompressionLevel.Fastest);
-     using(var src=File.OpenRead(path))using(var dst=entry.Open())src.CopyTo(dst);
-    }
-   }
-  }
   static void Check(string path){
    if((Directory.Exists(path)||File.Exists(path))&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)
     throw new IOException("Linked profile files are not supported.");
@@ -109,6 +98,7 @@ namespace Hopline {
     ids.ExceptWith(rows.Select(r=>r[1]));
     foreach(string id in ids)output.Write(Guid.Parse(id).ToByteArray(),0,16);
    }
+   File.WriteAllText(Path.Combine(stage,"outcomes.txt"),"");
    var target=new History(stage);
    foreach(var row in rows){
     var owner=current.Seen(row[1])?current:legacy;

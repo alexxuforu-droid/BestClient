@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -129,7 +129,7 @@ namespace Hopline {
   FrameworkElement SearchHistory(){
    var q=FieldText(historyQuery);Action find=()=>{historyQuery=q.Text.Trim();activityPage=0;Paint();};
    q.KeyDown+=delegate(object o,System.Windows.Input.KeyEventArgs e){if(e.Key==System.Windows.Input.Key.Enter){e.Handled=true;find();}};
-   var undo=Act("Undo clear",()=>{try{if(history.Undo()){historyQuery="";activityPage=0;Paint();}else Note("Undo expired.");}catch{Note("Unable to restore history.",true);}},120);
+   var undo=Act("Undo clear",()=>{try{if(history.Undo()){opt.ClearReason=DateTime.Now.ToString("g")+"   /   Clear undone";Save();historyQuery="";activityPage=0;Paint();}else Note("Undo expired.");}catch{Note("Unable to restore history.",true);}},120);
    undo.IsEnabled=history.CanUndo;
    return Gap(GridOf(true,new double[]{175,-1,117,127},T("Game, ID, status or time",12,Muted),q,Act("Search",find),undo),0,0,0,9);
   }

@@ -305,6 +305,10 @@ public class PlayerLog {
     }
 }
 public static class Browser {
+  public static bool FitsLobby(int players,int minimum,int maximum){
+   return (minimum==0||players>=minimum)&&(maximum==0||players<=maximum);
+  }
+
     static readonly HttpClient http=new HttpClient(new HttpClientHandler{UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}){Timeout=TimeSpan.FromSeconds(9),MaxResponseContentBufferSize=3000000};
     static readonly Random rng=new Random();
     static DateTime backoff;

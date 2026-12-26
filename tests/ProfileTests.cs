@@ -47,6 +47,43 @@ class ProfileTests {
   File.WriteAllBytes(Path.Combine(broken.FullName,"blocked.bin"),new byte[]{1});
   bool failed=false;try{ProfileUpgrade.Prepare(local3,local3);}catch(IOException){failed=true;}
   Check(failed&&!Directory.Exists(Path.Combine(local3,"BestClient","Profile")),"damaged history stops import without committing");
+  var fresh=Root();var before=new History(fresh);var extra=Id();before.Reserve("12",extra);
+  var prefs=Path.Combine(fresh,"hopline2.json");File.WriteAllText(prefs,"{\"Theme\":1}");
+  string digest;var report=ProfileUpgrade.Preview(fresh,zip,out digest);
+  Check(report.Contains("1 new visible")&&report.Contains("2 new exclusions")&&new History(fresh).Total==1,"restore preview is read only");
+  bool refused=false;
+  try{ProfileUpgrade.QueueRestore(fresh,zip,"wrong");}catch(IOException){refused=true;}
+  Check(refused&&!File.Exists(Path.Combine(fresh,"restore.pending")),"reject swapped backup");
+  ProfileUpgrade.QueueRestore(fresh,zip,digest);
+  bool blocked=false;using(var held=File.Open(prefs,FileMode.Open,FileAccess.Read,FileShare.Read)){
+   try{ProfileUpgrade.Resume(fresh);}catch(IOException){blocked=true;}
+  }
+  Check(blocked&&Directory.Exists(Path.Combine(fresh,"restore.ready")),"file lock interrupts publish safely");
+  ProfileUpgrade.Resume(fresh);ProfileUpgrade.Resume(fresh);
+  var restored=new History(fresh);
+  Check(restored.Total==2&&restored.Seen(extra)&&restored.Seen(hidden)&&restored.Status(visible)=="Connected"&&File.ReadAllText(prefs).Contains("\"Theme\":2"),"resume interrupted restore and keep exclusions");
+  string safety=Directory.GetFiles(fresh,"Before-restore-*.zip").Single();
+  ProfileUpgrade.Preview(fresh,safety,out digest);ProfileUpgrade.QueueRestore(fresh,safety,digest);ProfileUpgrade.Resume(fresh);
+  Check(File.ReadAllText(prefs).Contains("\"Theme\":1")&&new History(fresh).ExcludedCount==3,"safety copy restores preferences without losing IDs");
+  var tampered=Path.Combine(local,"changed.zip");File.Copy(zip,tampered);
+  using(var z=new System.IO.Compression.ZipArchive(File.Open(tampered,FileMode.Open),System.IO.Compression.ZipArchiveMode.Update)){
+   z.GetEntry("hopline2.json").Delete();using(var writer=new StreamWriter(z.CreateEntry("hopline2.json").Open()))writer.Write("{}");
+  }
+  refused=false;try{ProfileUpgrade.Preview(fresh,tampered,out digest);}catch(InvalidDataException){refused=true;}
+  Check(refused,"reject altered backup");
+  string unsafeZip=Path.Combine(local,"outside.zip");
+  using(var z=new System.IO.Compression.ZipArchive(File.Create(unsafeZip),System.IO.Compression.ZipArchiveMode.Create)){z.CreateEntry("../settings.txt");}
+  refused=false;try{ProfileUpgrade.Preview(fresh,unsafeZip,out digest);}catch(InvalidDataException){refused=true;}
+  Check(refused,"reject unexpected entry");
+  File.WriteAllText(prefs+".writing","{");ProfileUpgrade.RecoverWrites(fresh);
+  Check(File.ReadAllText(prefs).Contains("\"Theme\":1")&&!File.Exists(prefs+".writing"),"preserve last committed write");
+  File.WriteAllText(prefs,"{");File.WriteAllText(prefs+".bak","{\"Theme\":3}");ProfileUpgrade.RecoverWrites(fresh);
+  Check(File.ReadAllText(prefs).Contains("\"Theme\":3"),"recover damaged settings at startup");
+  string vacant=Root();var pending=Path.Combine(vacant,"sessions8.json");
+  File.WriteAllText(pending+".writing","{\"elapsed\":42}");ProfileUpgrade.RecoverWrites(vacant);
+  Check(File.ReadAllText(pending).Contains("42"),"recover first interrupted checkpoint");
+  for(int n=0;n<100;n++)if(Browser.FitsLobby(n,5,20)!=(n>=5&&n<=20))throw new Exception("player range");
+  Check(Browser.FitsLobby(0,0,0)&&!Browser.FitsLobby(1,2,0),"lobby limits and off mode");
   var blank=Root();Check(!Directory.Exists(ProfileUpgrade.Prepare(blank,blank)),"empty fresh start");
  }
 }

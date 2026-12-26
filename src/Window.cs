@@ -20,8 +20,8 @@ using Path=System.IO.Path;
 [assembly:AssemblyTitle("BestClient")]
 [assembly:AssemblyProduct("BestClient")]
 [assembly:AssemblyDescription("Windows companion for Roblox")]
-[assembly:AssemblyVersion("8.5.2.0")]
-[assembly:AssemblyFileVersion("8.5.2.0")]
+[assembly:AssemblyVersion("8.6.0.0")]
+[assembly:AssemblyFileVersion("8.6.0.0")]
 namespace Hopline {
 public sealed partial class Shell : Window {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint key);
@@ -51,7 +51,7 @@ public sealed partial class Shell : Window {
         try{
             Persist();
             var text=String.Join(Environment.NewLine,new[]{preferred??"",style.ToString(),slot.ToString(),key.IsChecked.ToString(),keep.IsChecked.ToString(),web.IsChecked.ToString(),follow.ToString()})+Environment.NewLine;
-            if(!File.Exists(config)||File.ReadAllText(config)!=text)File.WriteAllText(config,text);
+            if(!File.Exists(config)||File.ReadAllText(config)!=text)ProfileUpgrade.WriteSafe(config,text,true);
         }
         catch{Note("Could not save your preferences.",true);}
     }
@@ -446,15 +446,26 @@ public sealed partial class Shell : Window {
 #endif
     [STAThread] public static void Main(){
         SetProcessDPIAware();ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-        bool first;
+        bool probe=Environment.GetCommandLineArgs().Contains("--startup-check");
+        if(!Startup.Ensure()){
+            Environment.ExitCode=2;
+            if(!probe)MessageBox.Show("Missing application components. Reopen the original BestClient MSI and select Repair.","BestClient");
+            return;
+        }
+        if(probe){Environment.ExitCode=ProbeDesktop();return;}
+        bool first,restart=false;
         using(var mutex=new Mutex(true,@"Local\Hopline.ServerBrowser.1",out first)){
             if(!first){MessageBox.Show("BestClient is already running. Close it before opening another instance.","BestClient");return;}
             try{
                 var app=new Application();
                 var profile=ProfileUpgrade.Prepare(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),AppDomain.CurrentDomain.BaseDirectory);
-                app.Run(new Shell(profile,false));
+                ProfileUpgrade.RecoverWrites(profile);
+                ProfileUpgrade.Resume(profile);
+                var main=new Shell(profile,false);
+                app.Run(main);restart=main.restart86;
             }catch(Exception ex){MessageBox.Show("BestClient could not continue. "+ex.Message,"BestClient");}
         }
+        if(restart)Process.Start(Assembly.GetExecutingAssembly().Location);
     }
 }
 }

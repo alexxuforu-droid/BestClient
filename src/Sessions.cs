@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -40,9 +40,7 @@ namespace Hopline {
   TextBlock huntReadout,sessionClock;readonly Dictionary<ServerAlarm,TextBlock> readouts=new Dictionary<ServerAlarm,TextBlock>();
   string LedgerPath{get{return Path.Combine(history.folder,"sessions8.json");}}
   static void AtomicJson(string path,object value){
-   string tmp=path+".writing";var json=new JavaScriptSerializer{MaxJsonLength=32000000}.Serialize(value);
-   File.WriteAllText(tmp,json);
-   if(File.Exists(path))File.Replace(tmp,path,path+".bak");else File.Move(tmp,path);
+   ProfileUpgrade.WriteSafe(path,new JavaScriptSerializer{MaxJsonLength=32000000}.Serialize(value),true);
   }
   static TState LoadJson<TState>(string path) where TState:class{
    foreach(string p in new[]{path,path+".bak"})try{

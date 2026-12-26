@@ -28,6 +28,8 @@ public class Options {
  public int StorageGB=1,ClipLength=30,Quality=1,ClipKey=121,ClipMods;
  public int Capture=119,Play=120,CaptureMods,PlayMods,Button,Interval=250,Loops,WheelSeconds,ClearIndex;
  public long LastClear;
+ public string ClearReason;
+ public Dictionary<string,int> MinimumLobby=new Dictionary<string,int>();
  public bool Motion=true;
  public bool Sequence,HotTools=true,GameAudio=true;
  public int Seconds=60,MaxHops=0,JoinTimeout=15;
@@ -78,11 +80,10 @@ public sealed partial class Shell {
  }
  void Persist(){
   opt.Names=names;
-  string tmp=FileName+".tmp";
+
   var json=new JavaScriptSerializer().Serialize(opt);
   if(File.Exists(FileName)&&File.ReadAllText(FileName)==json)return;
-  File.WriteAllText(tmp,json);
-  if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak");else File.Move(tmp,FileName);
+  ProfileUpgrade.WriteSafe(FileName,json,true);
  }
  void Copy(string value){
   try{Clipboard.SetText(value);Note("Copied to the clipboard.");}catch{Note("Clipboard is busy. Try again.",true);}
@@ -92,9 +93,14 @@ public sealed partial class Shell {
   if(opt.Fav.Contains(p))opt.Fav.Remove(p);else opt.Fav.Insert(0,p);
   Save();Paint();Note(opt.Fav.Contains(p)?"Added to favorites.":"Removed from favorites.");
  }
+ static readonly int[] minimumLobby={0,2,5,10,20};
+ int LobbyThreshold(){
+  int n;return place!=null&&opt.MinimumLobby!=null&&opt.MinimumLobby.TryGetValue(place,out n)&&n>=0&&n<minimumLobby.Length?n:0;
+ }
  List<Room> EligibleRooms(IEnumerable<Room> list){
-  return Browser.Choose(list.Where(r=>r!=null&&(ping==0||(r.ping>0&&r.ping<=maxPing[ping]))&&
-    (cap==0||r.playing<=maxPlayers[cap])&&(fps==0||r.fps>=minFps[fps])),history,live.job,seats[slot],run.On?0:style);
+  int low=minimumLobby[LobbyThreshold()];
+  return Browser.Choose(list.Where(r=>r!=null&&Browser.FitsLobby(r.playing,low,cap==0?0:maxPlayers[cap])&&(ping==0||(r.ping>0&&r.ping<=maxPing[ping]))&&
+    (fps==0||r.fps>=minFps[fps])),history,live.job,seats[slot],run.On?0:style);
  }
  void ChangeSort(int i){
   if(run.On){Note("Auto hop always picks the lowest reported ping.");return;}
@@ -139,17 +145,24 @@ public sealed partial class Shell {
    int i=j;
    panel.Children.Add(Gap(T(titles[i],14,Ink,true),0,22,0,8));
    panel.Children.Add(Choices(labels[i],Filters()[i+1],delegate(int value){
-    if(Locked)return;var f=Filters();f[i+1]=value;Apply(f);SaveFilters();page=0;Render();Summary();
+    if(Locked)return;var f=Filters();f[i+1]=value;Apply(f);if(cap>0&&maxPlayers[cap]<minimumLobby[LobbyThreshold()])opt.MinimumLobby.Remove(place);SaveFilters();page=0;Render();Summary();
    }));
   }
+  panel.Children.Add(Gap(T("Minimum players already in the lobby",14,Ink,true),0,15,0,8));
+  panel.Children.Add(Choices(new[]{"Any","2+","5+","10+","20+"},LobbyThreshold(),i=>{
+   if(Locked||place==null)return;
+   if(opt.MinimumLobby==null)opt.MinimumLobby=new Dictionary<string,int>();
+   opt.MinimumLobby[place]=i;if(cap>0&&maxPlayers[cap]<minimumLobby[i])cap=0;
+   page=0;SaveFilters();Render();Summary();
+  }));
   var reset=Btn("Reset",87,41,Card,"Clear filters",delegate{
-   if(Locked)return;Apply(new[]{style,0,0,0,0});page=0;SaveFilters();Render();Summary();
+   if(Locked)return;if(place!=null&&opt.MinimumLobby!=null)opt.MinimumLobby.Remove(place);Apply(new[]{style,0,0,0,0});page=0;SaveFilters();Render();Summary();
   });
   var done=Btn(T("Show "+choices.Count+" servers",14,"#061C3B",true),0,41,Accent,"Close and show results",delegate{drawer=false;Paint();});
   var buttons=GridOf(true,new double[]{97,-1},Gap(reset,0,0,10),done);
   panel.Children.Add(Gap(buttons,0,28));
   if(run.On)panel.Children.Add(Gap(Btn("Stop auto hop",0,35,"#863452","Stop auto hop",StopButton),0,10));
-  var wrap=Box(Side,0,panel,26);wrap.Width=402;wrap.HorizontalAlignment=HorizontalAlignment.Right;
+  var wrap=Box(Side,0,new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},22);wrap.Width=402;wrap.HorizontalAlignment=HorizontalAlignment.Right;
   grid.Children.Add(wrap);overlay.Child=grid;
  }
  FrameworkElement ScrollPage(string title,string description,StackPanel body){

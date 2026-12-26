@@ -2,7 +2,7 @@
 param([string]$Msi)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-if(!$Msi){$Msi=Join-Path $root 'dist\msi\BestClient-8.5.2-x64.msi'}
+if(!$Msi){$Msi=Join-Path $root 'dist\msi\BestClient-8.6.0-x64.msi'}
 $Msi=(Resolve-Path $Msi).Path
 $wi=New-Object -ComObject WindowsInstaller.Installer
 $db=$wi.OpenDatabase($Msi,0)

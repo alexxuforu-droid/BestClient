@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -100,9 +100,11 @@ namespace Hopline {
    mouseStatus=T(feedback,13,Gold);content.Children.Add(Gap(mouseStatus,0,12));
    return ScrollPage("Roblox tools","Keep Roblox open and unminimized. Some games ignore background clicks.",content);
   }
-  void ClearActivity(){
+  void ClearActivity(bool automatic=false){
    try{
+    int amount=history.Total;
     history.ClearVisible();
+    opt.ClearReason=DateTime.Now.ToString("g")+"   /   "+(automatic?"Scheduled":"Manual")+"   /   "+amount+" visits";
     opt.LastClear=DateTime.UtcNow.Ticks;activityPage=0;confirmClear=false;Save();
     Note("Activity cleared. Previous IDs stay blocked.");if(view==2)Paint();
    }catch{Note("History could not be cleared safely. Your exclusions remain in place.",true);}
@@ -114,7 +116,7 @@ namespace Hopline {
    long now=DateTime.UtcNow.Ticks;
    if(opt.LastClear<=0||opt.LastClear>now)opt.LastClear=now;
    if(now-opt.LastClear>=TimeSpan.FromMinutes(clearMinutes[opt.ClearIndex]).Ticks){
-    opt.LastClear=now;if(history.Total>0)ClearActivity();
+    opt.LastClear=now;if(history.Total>0)ClearActivity(true);
    }
   }
   FrameworkElement ClearOptions(){
@@ -125,7 +127,7 @@ namespace Hopline {
     if(!confirmClear){confirmClear=true;Paint();return;}ClearActivity();
    });
    var cancel=Small("\uE711","Cancel clear",delegate{confirmClear=false;Paint();});cancel.Visibility=confirmClear?Visibility.Visible:Visibility.Hidden;
-   var area=Pair(Row(T("Auto-clear",14,Ink,true),Gap(intervals,14)),Row(cancel,clear));
+   var area=Pair(Row(T("Auto-clear",14,Ink,true),Gap(intervals,14)),Row(Act("Details",HistoryDetails,86),cancel,clear));
    return Gap(Box(Card,10,area,12),0,0,0,12);
   }
  }

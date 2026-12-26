@@ -31,6 +31,8 @@ $sourceNames = @(
     'WindowsAudio.cs',
     'Core.cs',
     'ProfileUpgrade.cs',
+    'Recovery.cs',
+    'Startup.cs',
     'Window.cs',
     'Hub.cs',
     'Discovery.cs',

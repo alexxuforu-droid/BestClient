@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$WixPath)
+param([string]$WixPath,[string]$PublisherThumbprint)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $work=Join-Path $root 'dist\msi'
@@ -12,10 +12,16 @@ if(!$WixPath){
  $WixPath=Join-Path $work ('wix-'+[guid]::NewGuid().ToString('N'))
  Expand-Archive $zip $WixPath
 }
+if($PublisherThumbprint){& "$PSScriptRoot\Sign-Release.ps1" -File "$app\BestClient.exe" -PublisherThumbprint $PublisherThumbprint}
+else{Write-Warning 'Unsigned build. No publisher identity supplied.'}
 $obj=Join-Path $work 'BestClient.wixobj'
-$package=Join-Path $work 'BestClient-8.5.2-x64.msi'
+$package=Join-Path $work 'BestClient-8.6.0-x64.msi'
 & "$WixPath\candle.exe" -nologo -arch x64 "-dApp=$app" "-dIcon=$root\assets\BestClient.ico" -out $obj "$PSScriptRoot\BestClient.wxs"
 if($LASTEXITCODE){throw 'WiX compile failed'}
 & "$WixPath\light.exe" -nologo -out $package $obj
 if($LASTEXITCODE){throw 'WiX link failed'}
+if($PublisherThumbprint){
+ & "$PSScriptRoot\Sign-Release.ps1" -File $package -PublisherThumbprint $PublisherThumbprint
+ & "$PSScriptRoot\Sign-Release.ps1" -File "$app\BestClient.exe" -PublisherThumbprint $PublisherThumbprint -VerifyOnly
+}
 Get-FileHash $package
