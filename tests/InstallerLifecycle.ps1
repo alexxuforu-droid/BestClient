@@ -14,8 +14,8 @@ function Assert-Test($ok,$why){
  Write-Host "PASS $why"
 }
 $manifest=Get-Content "$PSScriptRoot\..\SHA256SUMS.txt"
-$msi="$env:RUNNER_TEMP\BestClient-8.7.0-x64.msi"
-Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.7.0/BestClient-8.7.0-x64.msi' -OutFile $msi
+$msi="$env:RUNNER_TEMP\BestClient-8.7.1-x64.msi"
+Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.7.1/BestClient-8.7.1-x64.msi' -OutFile $msi
 Assert-Test ((Get-FileHash $msi).Hash -eq ($manifest[0] -split '  ')[0]) 'Public MSI SHA-256'
 $wi=New-Object -ComObject WindowsInstaller.Installer
 $db=$wi.OpenDatabase($msi,0)
@@ -130,7 +130,7 @@ function Invoke-Desktop($step){
   $line="IDLE $step 30 seconds, one-core CPU {0:N3}%, working set {1:N1} MiB, private {2:N1} MiB" -f $cpu,$working,$privateMem
   Write-Host $line
   Add-Content $env:GITHUB_STEP_SUMMARY $line
-  Assert-Test ($working -lt 260 -and $cpu -lt 4) "$step idle budget"
+  Assert-Test ($working -lt 180 -and $cpu -lt 2) "$step idle budget"
  }
  if(![LifecycleWindow]::PostMessage($hwnd,16,0,0)){throw "Could not close app"}
  if(!$p.WaitForExit(20000)){throw "Close timed out, title $($p.MainWindowTitle)"}
@@ -188,7 +188,7 @@ if($Scenario -eq 'rollback'){
  $prior=Get-Snapshot $data
  Update-BestClient
 }else{Invoke-Package Install /i}
-Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '8.7.0.0') 'Patched version installed'
+Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '8.7.1.0') 'Patched version installed'
 if($Scenario -ne 'clean'){
  Assert-Test ($wi.ProductState('{46CE6FB8-7A31-4DBB-9AC5-6BB3B832ABF6}') -eq -1) 'Old product unregistered'
  Assert-Test ((Get-Snapshot $data) -ceq $prior) 'Upgrade retained every profile file'

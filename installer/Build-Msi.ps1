@@ -15,7 +15,7 @@ if(!$WixPath){
 if($PublisherThumbprint){& "$PSScriptRoot\Sign-Release.ps1" -File "$app\BestClient.exe" -PublisherThumbprint $PublisherThumbprint}
 else{Write-Warning 'Unsigned build. No publisher identity supplied.'}
 $obj=Join-Path $work 'BestClient.wixobj'
-$package=Join-Path $work 'BestClient-8.7.0-x64.msi'
+$package=Join-Path $work 'BestClient-8.7.1-x64.msi'
 & "$WixPath\candle.exe" -nologo -arch x64 "-dApp=$app" "-dIcon=$root\assets\BestClient.ico" -out $obj "$PSScriptRoot\BestClient.wxs"
 if($LASTEXITCODE){throw 'WiX compile failed'}
 & "$WixPath\light.exe" -nologo -out $package $obj
