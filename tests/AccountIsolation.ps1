@@ -11,6 +11,7 @@ $script=Join-Path $stage 'UserCheck.ps1'
 param($step,$name,$hash)
 $ErrorActionPreference='Stop'
 try{
+ $env:PSModulePath="$PSHOME\Modules"
  $id=[Security.Principal.WindowsIdentity]::GetCurrent()
  if(([Security.Principal.WindowsPrincipal]$id).IsInRole('Administrators') -or $id.Name -ne "$env:COMPUTERNAME\$name"){throw 'Wrong user'}
  # Start-Process inherits the runner environment even with -LoadUserProfile.
@@ -28,7 +29,10 @@ try{
  $product='{46CE6FB8-7A31-4DBB-9AC5-6BB3B832ABF6}'
  $wi=New-Object -ComObject WindowsInstaller.Installer
  $msi=Join-Path $PSScriptRoot 'BestClient.msi'
- if((Get-FileHash $msi).Hash -ne $hash){throw 'Package mismatch'}
+ $sha=[Security.Cryptography.SHA256]::Create()
+ $digest=[BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($msi))).Replace('-','')
+ $sha.Dispose()
+ if($digest -ne $hash){throw 'Package mismatch'}
  function Confirm-Install($present){
   if((Test-Path $app) -ne $present -or (Test-Path $link) -ne $present -or ($wi.ProductState($product) -eq 5) -ne $present){throw "Expected $present, app $(Test-Path $app), link $(Test-Path $link), product $($wi.ProductState($product))"}
  }
