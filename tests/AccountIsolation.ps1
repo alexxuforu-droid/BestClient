@@ -13,7 +13,14 @@ $ErrorActionPreference='Stop'
 try{
  $id=[Security.Principal.WindowsIdentity]::GetCurrent()
  if(([Security.Principal.WindowsPrincipal]$id).IsInRole('Administrators') -or $id.Name -ne "$env:COMPUTERNAME\$name"){throw 'Wrong user'}
- $homeDir=[Environment]::GetFolderPath('LocalApplicationData')
+ # Start-Process inherits the runner environment even with -LoadUserProfile.
+ $env:USERPROFILE=(Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$($id.User.Value)").ProfileImagePath
+ $env:USERNAME=$name
+ $env:LOCALAPPDATA=Join-Path $env:USERPROFILE 'AppData\Local'
+ $env:APPDATA=Join-Path $env:USERPROFILE 'AppData\Roaming'
+ $env:TEMP=$env:TMP=Join-Path $env:LOCALAPPDATA 'Temp'
+ [void][IO.Directory]::CreateDirectory($env:TEMP)
+ $homeDir=[Environment]::GetFolderPath('LocalApplicationData','Create')
  if($homeDir -notlike "*\$name\AppData\Local"){throw "Unexpected profile root $homeDir"}
  $app=Join-Path $homeDir 'BestClient Desktop\BestClient.exe'
  $link=Join-Path ([Environment]::GetFolderPath('Programs')) 'BestClient.lnk'
