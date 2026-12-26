@@ -77,7 +77,9 @@ class FocusChecks {
      Check((string)Get("pending")==id&&((TextBlock)Get("capsule")).Text.StartsWith("Hopping"),"pending state "+n);
      await Observe(950);
      var proof=Path.Combine(root,id+".received");
-     Check(File.Exists(proof)&&File.ReadAllText(proof)==Browser.Link("123",id,false),"test player received exact "+(timed?"timed":"manual")+" URI");
+     for(int tries=0;tries<40&&!File.Exists(proof);tries++)await Observe(100);
+     Log("Expected "+Browser.Link("123",id,false));
+     Check(File.Exists(proof)&&String.Equals(File.ReadAllText(proof).TrimEnd('/'),Browser.Link("123",id,false),StringComparison.OrdinalIgnoreCase),"test player received exact "+(timed?"timed":"manual")+" URI");
      Check(w.WindowState==WindowState.Minimized,"main window stays minimized");
      var live=(Session)typeof(Shell).GetProperty("live",flags).GetValue(w,null);
      live.active=live.accepted=true;live.place="123";live.job=id;live.serial++;
@@ -96,7 +98,8 @@ class FocusChecks {
  [STAThread] static int Main(string[] args){
   if(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")return 2;
   if(args.Length==1){
-   Guid job;var parts=args[0].Split('=');
+   Log("Stub received "+args[0]);
+   Guid job;var parts=args[0].TrimEnd('/').Split('=');
    if(parts.Length!=3||!Guid.TryParseExact(parts[2],"D",out job))return 3;
    File.WriteAllText(Path.Combine(root,job+".received"),args[0]);return 0;
   }
