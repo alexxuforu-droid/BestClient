@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
 if(!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted'){throw 'Only for fresh GitHub-hosted Windows VMs'}
+Write-Host "System account $([Security.Principal.WindowsIdentity]::GetCurrent().IsSystem)"
 $app="$env:LOCALAPPDATA\BestClient Desktop"
 $exe="$app\BestClient.exe"
 $old="$env:LOCALAPPDATA\Hopline"
@@ -29,6 +30,7 @@ function Invoke-Package($stage,$action){
   Select-String -Path $log -Pattern 'Return value 3|Error [0-9]{4}' -Context 4,1|Select-Object -First 4
   throw "$stage failed $($process.ExitCode)"
  }
+ Select-String -Path $log -Pattern 'PROPERTY CHANGE:.*ALLUSERS|Property\(S\): ALLUSERS|Product is managed'|Select-Object -First 5|ForEach-Object {Write-Host $_.Line}
  $install=$action -eq '/i'
  foreach($path in $link,$reg,$exe){Assert-Test ((Test-Path $path) -eq $install) "$stage $(Split-Path $path -Leaf)"}
  $state=$wi.ProductState($product)
@@ -66,6 +68,13 @@ public static class LifecycleWindow {
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint process);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder title,int size);
  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window,uint msg,IntPtr w,IntPtr l);
+ [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr window,Callback callback,IntPtr data);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder name,int n);
+ public static void Describe(IntPtr h){
+  var s=new StringBuilder(800);
+  GetClassName(h,s,800); Console.WriteLine("Window class "+s);
+  if(s.ToString()=="#32770")EnumChildWindows(h,delegate(IntPtr c,IntPtr tag){GetWindowText(c,s,800);Console.WriteLine(s);return true;},IntPtr.Zero);
+ }
  public static IntPtr Find(int pid){
   IntPtr main=IntPtr.Zero;
   EnumWindows(delegate(IntPtr h,IntPtr data){
@@ -86,7 +95,11 @@ function Invoke-Desktop($step){
   $hwnd=[LifecycleWindow]::Find($p.Id)
   if($clock.Elapsed.TotalSeconds -gt 40){throw "No WPF window, title $($p.MainWindowTitle)"}
  }while(!$hwnd)
- Start-Sleep -Seconds 3
+ [LifecycleWindow]::Describe($hwnd)
+ Start-Sleep -Seconds 4
+ Write-Host "Exited $($p.HasExited)"
+ Get-ChildItem $data -File|Select-Object Name,Length|Out-Host
+ Get-Content "$data\sessions8.json" |Out-Host
  Assert-Test ((Get-Content "$data\sessions8.json" -Raw|ConvertFrom-Json).running -eq $true) "$step session open"
  if(![LifecycleWindow]::PostMessage($hwnd,16,0,0)){throw "Could not close app"}
  Assert-Test ($p.WaitForExit(20000) -and $p.ExitCode -eq 0) "$step WPF clean exit"
