@@ -79,7 +79,11 @@ public static class LifecycleWindow {
   IntPtr main=IntPtr.Zero;
   EnumWindows(delegate(IntPtr h,IntPtr data){
    uint id; GetWindowThreadProcessId(h,out id);
-   if(id==pid){var s=new StringBuilder(240);GetWindowText(h,s,240);if(s.ToString()=="BestClient"){main=h;return false;}}
+   if(id==pid){var s=new StringBuilder(240);GetWindowText(h,s,240);if(s.ToString()=="BestClient"){
+    GetClassName(h,s,240);
+    if(s.ToString().StartsWith("HwndWrapper[")){main=h;return false;}
+    if(s.ToString()=="#32770")Describe(h);
+   }}
    return true;
   },IntPtr.Zero);
   return main;
@@ -94,15 +98,15 @@ function Invoke-Desktop($step){
   if($p.HasExited){throw "App exited early $($p.ExitCode)"}
   $hwnd=[LifecycleWindow]::Find($p.Id)
   if($clock.Elapsed.TotalSeconds -gt 40){throw "No WPF window, title $($p.MainWindowTitle)"}
- }while(!$hwnd)
+ }while($hwnd -eq [IntPtr]::Zero)
  [LifecycleWindow]::Describe($hwnd)
- Start-Sleep -Seconds 4
+ Start-Sleep -Seconds 2
  Write-Host "Exited $($p.HasExited)"
- Get-ChildItem $data -File|Select-Object Name,Length|Out-Host
- Get-Content "$data\sessions8.json" |Out-Host
+ if([LifecycleWindow]::Find($p.Id) -ne $hwnd){throw "Main window changed unexpectedly"}
  Assert-Test ((Get-Content "$data\sessions8.json" -Raw|ConvertFrom-Json).running -eq $true) "$step session open"
  if(![LifecycleWindow]::PostMessage($hwnd,16,0,0)){throw "Could not close app"}
- Assert-Test ($p.WaitForExit(20000) -and $p.ExitCode -eq 0) "$step WPF clean exit"
+ if(!$p.WaitForExit(20000)){throw "Close timed out, title $($p.MainWindowTitle)"}
+ Assert-Test ($p.ExitCode -eq 0) "$step WPF clean exit"
  Assert-Test ((Get-Content "$data\sessions8.json" -Raw|ConvertFrom-Json).running -eq $false) "$step session saved"
 }
 function New-Visit($folder,$index){
