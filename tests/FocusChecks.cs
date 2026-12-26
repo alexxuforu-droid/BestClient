@@ -1,0 +1,113 @@
+// Disposable hosted Windows VM only. No Roblox installation or credentials.
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Hopline;
+using Microsoft.Win32;
+class FocusChecks {
+ [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd,int message,IntPtr wp,IntPtr lp);
+ [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint first,uint last,IntPtr module,Hook cb,uint process,uint thread,uint flags);
+ [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
+ delegate void Hook(IntPtr hook,uint evt,IntPtr hwnd,int obj,int child,uint tid,uint time);
+ static Shell w;
+ static Window island,other;
+ static int steals,changes,observations;
+ static bool measuring;
+ static string root=AppDomain.CurrentDomain.BaseDirectory;
+ static IntPtr otherHandle;
+ static Hook watch=OnChange;
+ static void OnChange(IntPtr hook,uint evt,IntPtr hwnd,int obj,int child,uint tid,uint time){
+  if(measuring&&hwnd!=otherHandle){changes++;Log("Foreground changed to "+hwnd);}
+ }
+ static void Log(string text){File.AppendAllText(Path.Combine(root,"focus.txt"),text+Environment.NewLine);}
+ static BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+ static object Get(string key){return typeof(Shell).GetField(key,flags).GetValue(w);}
+ static void Set(string key,object val){typeof(Shell).GetField(key,flags).SetValue(w,val);}
+ static object Call(string key,params object[] args){return typeof(Shell).GetMethod(key,flags).Invoke(w,args);}
+ static void Check(bool ok,string msg){if(!ok)throw new Exception(msg);Log("PASS "+msg);}
+ static async Task Observe(int ms){
+  var sw=Stopwatch.StartNew();
+  do{
+   if(GetForegroundWindow()!=otherHandle)throw new Exception("Foreground lost at "+sw.ElapsedMilliseconds+" ms");
+   observations++;
+   await Task.Delay(12);
+  }while(sw.ElapsedMilliseconds<ms);
+ }
+ static async Task Exercise(){
+  await Task.Delay(1200);
+  ((DispatcherTimer)Get("timer")).Stop();
+  island=(Window)Get("island");
+  Check(island!=null&&island.IsVisible,"visible island");
+  w.Activated+=delegate{if(measuring)steals++;};
+  island.Activated+=delegate{if(measuring)steals++;};
+  other=new Window{Title="Foreground control",Width=350,Height=230,Top=260,Left=10,Content=new TextBox{Text="Keep input here"}};
+  other.Show();otherHandle=new WindowInteropHelper(other).Handle;
+  var hook=SetWinEventHook(3,3,IntPtr.Zero,watch,0,0,0);
+  Check(hook!=IntPtr.Zero,"foreground hook installed");
+  try{
+   other.Activate();await Task.Delay(400);
+   Log("control="+otherHandle+" foreground="+GetForegroundWindow());
+   Check(otherHandle!=IntPtr.Zero&&GetForegroundWindow()==otherHandle,"control owns foreground");
+   var ih=new WindowInteropHelper(island).Handle;
+   measuring=true;
+   Check(SendMessage(ih,0x21,ih,(IntPtr)0x02010001)==(IntPtr)3,"island declines mouse activation");
+   Set("place","123");
+   ((TextBox)Get("input")).Text="123";
+   Call("ReadIsland");
+   Call("Morph",true,true);await Observe(500);
+   Call("Morph",false,true);await Observe(500);
+   var sw=Stopwatch.StartNew();
+   using(var process=Process.GetCurrentProcess()){
+    var start=process.TotalProcessorTime;
+    long peak=0;
+    for(int n=0;n<6;n++){
+     string id=Guid.NewGuid().ToString();
+     bool timed=n%2==1;
+     var pick=new Room{id=id,playing=3,maxPlayers=20,ping=30};
+     ((History)Get("history")).Reserve("123",id);
+     Call("Launch","123",pick,timed,true);
+     Check((string)Get("pending")==id&&((TextBlock)Get("capsule")).Text.StartsWith("Hopping"),"pending state "+n);
+     await Observe(950);
+     var proof=Path.Combine(root,id+".received");
+     Check(File.Exists(proof)&&File.ReadAllText(proof)==Browser.Link("123",id,false),"test player received exact "+(timed?"timed":"manual")+" URI");
+     Check(w.WindowState==WindowState.Minimized,"main window stays minimized");
+     var live=(Session)typeof(Shell).GetProperty("live",flags).GetValue(w,null);
+     live.active=live.accepted=true;live.place="123";live.job=id;live.serial++;
+     Call("Complete",id);
+     await Observe(750);
+     process.Refresh();peak=Math.Max(peak,process.WorkingSet64);
+    }
+    Log(String.Format("BURST {0:F1}s six handoffs, one-core CPU {1:F3}%, peak sampled working set {2:F1} MiB",sw.Elapsed.TotalSeconds,100*(process.TotalProcessorTime-start).TotalMilliseconds/sw.Elapsed.TotalMilliseconds,peak/1048576.0));
+   }
+   Check(steals==0&&changes==0,"zero app activations or foreground changes across "+observations+" foreground observations");
+   // Negative control proves both observers can detect an activation.
+   w.WindowState=WindowState.Normal;w.Activate();await Task.Delay(400);
+   Check(steals>0&&changes>0,"deliberate activation detected by both observers");
+  }finally{measuring=false;UnhookWinEvent(hook);}
+ }
+ [STAThread] static int Main(string[] args){
+  if(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")return 2;
+  if(args.Length==1){
+   Guid job;var parts=args[0].Split('=');
+   if(parts.Length!=3||!Guid.TryParseExact(parts[2],"D",out job))return 3;
+   File.WriteAllText(Path.Combine(root,job+".received"),args[0]);return 0;
+  }
+  var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+  var folder=Path.Combine(root,"profile");Directory.CreateDirectory(folder);
+  w=new Shell(folder,false);
+  w.ContentRendered+=async delegate{
+   if(other!=null)return;
+   try{await Exercise();app.Shutdown(0);}
+   catch(Exception ex){Log(ex.ToString());app.Shutdown(1);}
+  };
+  return app.Run(w);
+ }
+}

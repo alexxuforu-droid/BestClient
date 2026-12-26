@@ -1,4 +1,4 @@
-param([ValidateSet('clean','upgrade','rollback')][string]$Scenario='clean')
+param([ValidateSet('clean','upgrade','rollback','focus')][string]$Scenario='clean')
 $ErrorActionPreference='Stop'
 if(!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted'){throw 'Only for fresh GitHub-hosted Windows VMs'}
 Write-Host "System account $([Security.Principal.WindowsIdentity]::GetCurrent().IsSystem)"
@@ -53,6 +53,12 @@ function Invoke-Package($stage,$action){
  }
  if($install){Assert-Test ((New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -eq $exe) "$stage shortcut target"}
  Assert-Test (!(Get-Process BestClient -ErrorAction SilentlyContinue)) "$stage eight payloads checked, no auto-launch"
+}
+if($Scenario -eq 'focus'){
+ Invoke-Package Install /i
+ try{ & "$PSScriptRoot\VerifyFocus.ps1" -App $app }
+ finally{ Invoke-Package Cleanup /x }
+ return
 }
 function Get-Snapshot($folder){
  $lines=Get-ChildItem $folder -Recurse -File -Force|Sort-Object FullName|ForEach-Object {$_.FullName.Substring($folder.Length)+' '+(Get-FileHash $_.FullName).Hash}

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [clean, upgrade, rollback]
+        scenario: [clean, upgrade, rollback, focus]
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
