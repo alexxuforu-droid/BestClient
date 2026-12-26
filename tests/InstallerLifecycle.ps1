@@ -1,0 +1,124 @@
+$ErrorActionPreference='Stop'
+if(!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted'){throw 'Only for fresh GitHub-hosted Windows VMs'}
+$app="$env:LOCALAPPDATA\BestClient Desktop"
+$exe="$app\BestClient.exe"
+$old="$env:LOCALAPPDATA\Hopline"
+$data="$env:LOCALAPPDATA\BestClient\Profile"
+$link=Join-Path ([Environment]::GetFolderPath('Programs')) 'BestClient.lnk'
+$reg='HKCU:\Software\BestClient\Desktop'
+foreach($p in $old,$app,$data,$link,$reg){if(Test-Path $p){throw "Existing data at $p"}}
+function Assert-Test($ok,$why){
+ if(!$ok){throw $why}
+ Write-Host "PASS $why"
+}
+$manifest=Get-Content "$PSScriptRoot\..\SHA256SUMS.txt"
+$msi="$env:RUNNER_TEMP\BestClient-8.5.1-x64.msi"
+Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.5.1/BestClient-8.5.1-x64.msi' -OutFile $msi
+Assert-Test ((Get-FileHash $msi).Hash -eq ($manifest[0] -split '  ')[0]) 'Public MSI SHA-256'
+function Invoke-Package($stage,$action){
+ $log="$env:RUNNER_TEMP\$stage.log"
+ $process=Start-Process msiexec.exe -ArgumentList "$action ""$msi"" /qn /norestart /l*v ""$log""" -WindowStyle Hidden -PassThru -Wait
+ if($process.ExitCode){
+  Select-String -Path $log -Pattern 'Return value 3|Error [0-9]{4}' -Context 4,1|Select-Object -First 4
+  throw "$stage failed $($process.ExitCode)"
+ }
+ $install=$action -eq '/i'
+ foreach($path in $link,$reg,$exe){Assert-Test ((Test-Path $path) -eq $install) "$stage $(Split-Path $path -Leaf)"}
+ $entry=Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue|Where-Object DisplayName -eq BestClient
+ Assert-Test ([bool]$entry -eq $install) "$stage uninstall registration"
+ foreach($line in $manifest[1..8]){
+  $hash,$name=$line -split '  '
+  $path=Join-Path $app (Split-Path $name -Leaf)
+  if($install){if((Get-FileHash $path).Hash -ne $hash){throw "Wrong hash for $name"}}
+  elseif(Test-Path $path){throw "Leftover $name"}
+ }
+ if($install){Assert-Test ((New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -eq $exe) "$stage shortcut target"}
+ Assert-Test (!(Get-Process BestClient -ErrorAction SilentlyContinue)) "$stage eight payloads checked, no auto-launch"
+}
+function Get-Snapshot($folder){
+ $lines=Get-ChildItem $folder -Recurse -File -Force|Sort-Object FullName|ForEach-Object {$_.FullName.Substring($folder.Length)+' '+(Get-FileHash $_.FullName).Hash}
+ if(!$lines){throw 'Empty snapshot'}
+ return ($lines -join '|')
+}
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class LifecycleWindow {
+ delegate bool Callback(IntPtr window,IntPtr data);
+ [DllImport("user32.dll")] static extern bool EnumWindows(Callback callback,IntPtr data);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint process);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder title,int size);
+ [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window,uint msg,IntPtr w,IntPtr l);
+ public static IntPtr Find(int pid){
+  IntPtr main=IntPtr.Zero;
+  EnumWindows(delegate(IntPtr h,IntPtr data){
+   uint id; GetWindowThreadProcessId(h,out id);
+   if(id==pid){var s=new StringBuilder(240);GetWindowText(h,s,240);if(s.ToString()=="BestClient"){main=h;return false;}}
+   return true;
+  },IntPtr.Zero);
+  return main;
+ }
+}
+"@
+function Invoke-Desktop($step){
+ $p=Start-Process $exe -WorkingDirectory $app -WindowStyle Hidden -PassThru
+ $clock=[Diagnostics.Stopwatch]::StartNew()
+ do{
+  Start-Sleep -Milliseconds 400
+  if($p.HasExited){throw "App exited early $($p.ExitCode)"}
+  $hwnd=[LifecycleWindow]::Find($p.Id)
+  if($clock.Elapsed.TotalSeconds -gt 40){throw "No WPF window, title $($p.MainWindowTitle)"}
+ }while(!$hwnd)
+ Start-Sleep -Seconds 3
+ Assert-Test ((Get-Content "$data\sessions8.json" -Raw|ConvertFrom-Json).running -eq $true) "$step session open"
+ if(![LifecycleWindow]::PostMessage($hwnd,16,0,0)){throw "Could not close app"}
+ Assert-Test ($p.WaitForExit(20000) -and $p.ExitCode -eq 0) "$step WPF clean exit"
+ Assert-Test ((Get-Content "$data\sessions8.json" -Raw|ConvertFrom-Json).running -eq $false) "$step session saved"
+}
+function New-Visit($folder,$index){
+ $id=[guid]::NewGuid()
+ $time=[datetime]::UtcNow.AddMinutes($index-60).Ticks
+ (@('123',$id,$time) -join [char]9)|Add-Content "$folder\excluded.tsv" -Encoding ascii
+ ($id.ToString("N")+' 2')|Add-Content "$folder\outcomes.txt" -Encoding ascii
+}
+New-Item $old -ItemType Directory|Out-Null
+1..31|ForEach-Object {New-Visit $old $_}
+[byte[]]$bytes=1..166|ForEach-Object {[guid]::NewGuid().ToByteArray()}
+[IO.File]::WriteAllBytes("$old\blocked.bin",$bytes)
+@('','1','2','False','False','False','False')|Set-Content "$old\settings.txt"
+'Fluid'|Set-Content "$old\island-style.txt"
+'{"Theme":2,"Island":false,"Seconds":43,"Fav":["123"],"GameGain":76,"ClipLength":22,"ClearIndex":0,"desk":{"muted":"sample","sleep":true}}'|Set-Content "$old\hopline2.json"
+'{"hunts":[{"goal":"Sample","attempts":4,"place":"123","seconds":44}],"elapsed":0,"running":false}'|Set-Content "$old\sessions8.json"
+'{"aliases":{"12":"Scout"}}'|Set-Content "$old\field85.json"
+$original=Get-Snapshot $old
+Invoke-Package Install /i
+Assert-Test (!(Test-Path $data)) 'Migration deferred until first launch'
+Invoke-Desktop First
+foreach($name in 'excluded.tsv','blocked.bin','outcomes.txt','settings.txt','island-style.txt','field85.json'){
+ Assert-Test ((Get-FileHash "$data\$name").Hash -eq (Get-FileHash "$old\$name").Hash) "Imported $name unchanged"
+}
+$options=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
+Assert-Test ($options.Theme -eq 2 -and $options.Seconds -eq 43 -and $options.Fav -contains '123' -and $options.desk.muted -eq 'sample' -and $options.GameGain -eq 76 -and $options.ClipLength -eq 22) 'Imported preferences'
+New-Visit $data 32
+$options.Seconds=87
+$options.Fav+=@('456')
+$options.desk.muted='after migration'
+$options | ConvertTo-Json -Depth 50 -Compress |Set-Content "$data\hopline2.json"
+'Prism'|Set-Content "$data\island-style.txt"
+Invoke-Desktop Changed
+$after=Get-Snapshot $data
+$history=@{}
+foreach($n in 'excluded.tsv','blocked.bin','outcomes.txt','settings.txt','island-style.txt','field85.json','imported-hopline-v1.txt'){$history[$n]=(Get-FileHash "$data\$n").Hash}
+Invoke-Package Uninstall /x
+Assert-Test ((Get-Snapshot $data) -ceq $after) 'Every profile file identical after removal'
+Invoke-Package Reinstall /i
+Assert-Test ((Get-Snapshot $data) -ceq $after) 'Every profile file identical after reinstall'
+Invoke-Desktop Reopened
+foreach($n in $history.Keys){Assert-Test ((Get-FileHash "$data\$n").Hash -eq $history[$n]) "Reopened $n unchanged"}
+$settings=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
+Assert-Test ($settings.Seconds -eq 87 -and ($settings.Fav -join ',') -eq '123,456' -and $settings.desk.muted -eq 'after migration' -and $settings.GameGain -eq 76 -and $settings.ClipLength -eq 22) 'New and migrated settings survive reopening'
+Assert-Test ((Get-Content "$data\sessions8.json" -Raw|ConvertFrom-Json).hunts[0].attempts -eq 4) 'Hunt retained'
+Assert-Test ((Get-Content "$data\excluded.tsv").Count -eq 32 -and (Get-Item "$data\blocked.bin").Length -eq 2656) '32 visible records and 166 hidden IDs'
+Invoke-Package Cleanup /x
+Assert-Test ((Get-Snapshot $old) -ceq $original) 'Original profile untouched throughout'
