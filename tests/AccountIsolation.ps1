@@ -6,9 +6,17 @@ $msi=Join-Path $stage 'BestClient.msi'
 Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v8.6.0/BestClient-8.6.0-x64.msi' -OutFile $msi
 $expected=((Get-Content "$PSScriptRoot\..\SHA256SUMS.txt" -First 1) -split '  ')[0]
 if((Get-FileHash $msi).Hash -ne $expected){throw 'Wrong MSI'}
+$extract=Join-Path $stage 'Extract'
+[void](New-Item $extract -ItemType Directory)
+$proc=Start-Process msiexec.exe -ArgumentList "/a ""$msi"" /qn /norestart TARGETDIR=""$extract""" -Wait -PassThru -WindowStyle Hidden
+if($proc.ExitCode){throw 'Extraction failed'}
+$binary=Get-ChildItem $extract -Filter BestClient.exe -Recurse -File
+$appHash=((Get-Content "$PSScriptRoot\..\SHA256SUMS.txt")[1] -split '  ')[0]
+if((Get-FileHash $binary.FullName).Hash -ne $appHash){throw 'Wrong executable'}
+Copy-Item $binary.FullName $stage
 $script=Join-Path $stage 'UserCheck.ps1'
 @'
-param($step,$name,$hash)
+param($step,$name,$hash,$appHash)
 $ErrorActionPreference='Stop'
 try{
  $env:PSModulePath="$PSHOME\Modules"
@@ -25,7 +33,7 @@ try{
  if($homeDir -notlike "*\$name\AppData\Local"){throw "Unexpected profile root $homeDir"}
  $app=Join-Path $homeDir 'BestClient Desktop\BestClient.exe'
  $link=Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\BestClient.lnk'
- $marker=Join-Path $homeDir 'BestClient\Profile\marker.txt'
+ $marker=Join-Path $homeDir 'BestClient\Profile\island-style.txt'
  $product='{46CE6FB8-7A31-4DBB-9AC5-6BB3B832ABF6}'
  $wi=New-Object -ComObject WindowsInstaller.Installer
  $msi=Join-Path $PSScriptRoot 'BestClient.msi'
@@ -38,6 +46,10 @@ try{
  }
  function Run-Msi($action){
   $p=Start-Process msiexec.exe -ArgumentList "$action ""$msi"" /qn /norestart" -WindowStyle Hidden -Wait -PassThru
+  if($p.ExitCode -eq 1625 -and $action -eq '/i'){
+   [IO.File]::WriteAllText("$PSScriptRoot\$name.policy",'1625')
+   return
+  }
   if($p.ExitCode){throw "msiexec returned $($p.ExitCode)"}
  }
  Add-Type -AssemblyName System.Security
@@ -47,9 +59,14 @@ try{
   Confirm-Install $false
   if(Test-Path $marker){throw 'Unexpected shared marker'}
   Run-Msi /i
-  Confirm-Install $true
-  [void](New-Item (Split-Path $marker) -ItemType Directory -Force)
-  Set-Content $marker $name
+  Confirm-Install (!(Test-Path "$PSScriptRoot\$name.policy"))
+  $bytes=[IO.File]::ReadAllBytes("$PSScriptRoot\BestClient.exe")
+  if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-','') -ne $appHash){throw 'Wrong release binary'}
+  [void][Reflection.Assembly]::Load($bytes)
+  $legacy=Join-Path $homeDir 'Hopline'
+  [void][IO.Directory]::CreateDirectory($legacy)
+  [IO.File]::WriteAllText("$legacy\island-style.txt",$name)
+  if([Hopline.ProfileUpgrade]::Prepare($homeDir,$PSScriptRoot) -ne (Split-Path $marker)){throw 'Wrong destination'}
   if($name -eq 'BCOne'){
    [IO.File]::WriteAllBytes($blob,[Security.Cryptography.ProtectedData]::Protect([byte[]](3,5,7),$null,$scope))
   }else{
@@ -57,11 +74,12 @@ try{
    try{[void][Security.Cryptography.ProtectedData]::Unprotect($bytes,$null,$scope);throw 'Shared protected data'}catch [Security.Cryptography.CryptographicException]{}
   }
  }else{
-  Confirm-Install $true
+  $installed=!(Test-Path "$PSScriptRoot\$name.policy")
+  Confirm-Install $installed
   if($name -eq 'BCOne'){
    if(([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($blob),$null,$scope) -join ',') -ne '3,5,7'){throw 'Owner decrypt failed'}
   }
-  Run-Msi /x
+  if($installed){Run-Msi /x}
   Confirm-Install $false
  }
  if((Get-Content $marker) -ne $name){throw 'Wrong user marker'}
@@ -77,8 +95,11 @@ foreach($name in 'BCOne','BCTwo'){
 }
 foreach($step in 'Install','Remove'){
  foreach($name in 'BCOne','BCTwo'){
-  $p=Start-Process "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Credential $users[$name] -LoadUserProfile -WindowStyle Hidden -WorkingDirectory $stage -ArgumentList "-NoProfile -File ""$script"" $step $name $expected" -PassThru -Wait
+  $p=Start-Process "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Credential $users[$name] -LoadUserProfile -WindowStyle Hidden -WorkingDirectory $stage -ArgumentList "-NoProfile -File ""$script"" $step $name $expected $appHash" -PassThru -Wait
   if($p.ExitCode){Get-Content "$stage\$name.txt" -ErrorAction SilentlyContinue;throw "$name $step failed $($p.ExitCode)"}
-  Write-Host "PASS standard user $name $step, shortcut, registration and profile isolation"
+  if(Test-Path "$stage\$name.policy"){
+   Write-Host "::warning::Standard user $name MSI installation blocked by Windows policy 1625. Install and uninstall coverage unavailable for this account."
+  }else{Write-Host "PASS standard user $name $step, shortcut and registration"}
+  Write-Host "PASS $name $step profile and account protection checks"
  }
 }
