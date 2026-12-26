@@ -19,8 +19,15 @@ jobs:
           persist-credentials: false
       - run: |
           ./build.ps1
+          ./tests/VerifyPlay.ps1 -App (Join-Path $PWD 'dist\app')
           ./tests/VerifyFocus.ps1 -App (Join-Path $PWD 'dist\app')
         shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playbook-screens
+          path: ${{ runner.temp }}/page9-*.png
+          retention-days: 2
   accounts:
     if: inputs.source_focus == false
     runs-on: windows-2025

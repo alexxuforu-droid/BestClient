@@ -36,7 +36,7 @@ namespace Hopline {
    }
   }
   internal static long FolderBytes(string root){return Tree(root).Sum(f=>f.Length);}
-  internal static string Edit(string src,string root,double begin,double finish,int crop,int x,int y,int game,int mic,bool split,int budget,CancellationToken cancel){
+  internal static string Edit(string src,string root,double begin,double finish,int crop,int x,int y,int game,int mic,bool split,int budget,CancellationToken cancel,int[] mask=null,int size=0){
    if(double.IsNaN(begin)||double.IsNaN(finish)||begin<0||finish-begin<.1||finish>86400||crop<0||crop>3||game<0||game>200||mic<0||mic>200||x<0||x>100||y<0||y>100)throw new IOException("Check trim times, volume and crop.");
    var dir=Path.GetDirectoryName(src);
    var key=Guid.NewGuid().ToString("N");var temp=Path.Combine(dir,key+".partial");
@@ -49,8 +49,20 @@ namespace Hopline {
     string ratio=new[]{"","1","9/16","16/9"}[crop];
     filter=" -vf \"setpts=PTS-STARTPTS,fps=30,crop=w='trunc(min(iw,ih*("+ratio+"))/2)*2':h='trunc(min(ih,iw/("+ratio+"))/2)*2':x=(iw-ow)*"+x+"/100:y=(ih-oh)*"+y+"/100\"";
    }
+   if(size<0||size>500)throw new IOException("Use 0–500 MiB.");
+   string encoding="-crf 20";
+   if(mask!=null){
+    if(mask.Length!=4||mask.Any(v=>v<0||v>10000)||mask[0]+mask[2]>10000||mask[1]+mask[3]>10000||mask[2]==0||mask[3]==0||crop!=0)throw new IOException("Select Original and redraw the privacy mask.");
+    filter=filter.TrimEnd('"')+",drawbox=x=iw*"+mask[0]+"/10000:y=ih*"+mask[1]+"/10000:w=iw*"+mask[2]+"/10000+2:h=ih*"+mask[3]+"/10000+2:color=black:t=fill\"";
+   }
+   if(size>0){
+    int rate=MediaPlan9.Rate(size,finish-begin,split);if(rate<100)throw new IOException("Increase the size or shorten the clip.");
+    available=Math.Min(available,size*1048576L);
+    filter=filter.TrimEnd('"')+",scale=-2:'trunc(min(ih,"+MediaPlan9.Height(rate)+")/2)*2'\"";
+    encoding="-b:v "+rate+"k -maxrate "+rate+"k -bufsize "+rate+"k";
+   }
    string gains=" -filter:a:0 volume="+(game/100d).ToString(fmt)+(split?" -filter:a:1 volume="+(mic/100d).ToString(fmt):"");
-   string args="-n -protocol_whitelist file -f mp4 -ss "+begin.ToString(fmt)+" -i \""+src+"\" -t "+(finish-begin).ToString(fmt)+" -map 0:v:0 -map 0:a?"+filter+gains+" -c:v libx264 -threads 2 -preset veryfast -crf 20 -c:a aac -b:a 160k -f mp4 \""+temp+"\"";
+   string args="-n -protocol_whitelist file -f mp4 -ss "+begin.ToString(fmt)+" -i \""+src+"\" -t "+(finish-begin).ToString(fmt)+" -map 0:v:0 -map 0:a?"+filter+gains+" -c:v libx264 -threads 2 -preset veryfast "+encoding+" -c:a aac -b:a 160k -f mp4 \""+temp+"\"";
    try{
     using(var tool=new ClipSession(5,false,false)){
      tool.SetupJob();cancel.ThrowIfCancellationRequested();
@@ -62,6 +74,7 @@ namespace Hopline {
       }
       cancel.ThrowIfCancellationRequested();
       if(p.ExitCode!=0||!File.Exists(temp)||new FileInfo(temp).Length<512)throw new IOException("Could not export. Check the trim range and source file.");
+      if(new FileInfo(temp).Length>available)throw new IOException("Size limit exceeded. Original retained.");
       CheckSpace(FolderBytes(root),Available(root),0,budget);
       File.Move(temp,output);
      }
@@ -86,7 +99,7 @@ namespace Hopline {
   void ClipsView(StackPanel body,CancellationToken ct){
    if(editing!=null&&File.Exists(editing)){Editor(body,editing);return;}editing=null;
    var merge=Toggle(db.merge,v=>{db.merge=v;Redraw(4);});
-   body.Children.Add(Pair(Row(Go("Replay setup",()=>Nav(5),132),Gap(Act(markKey?"Mark   Ctrl+Alt+M":"Mark highlight",Highlight,172),9),Gap(Act("Folder",()=>OpenClips(false)),9)),Row(T("Merge overlaps",13,Muted,true),Gap(merge,10))));
+   body.Children.Add(Pair(Row(Go("Replay setup",()=>Nav(5),132),Gap(Act(markKey?"Mark   Ctrl+Alt+M":"Mark highlight",Highlight,172),9),Gap(Act("More tools",()=>Open9(4)),9)),Row(T("Merge overlaps",13,Muted,true),Gap(merge,10))));
    body.Children.Add(Gap(Wrap("Overlapping saves from the same server and recording are extended up to 10 minutes. Highlight markers travel with saved footage."),0,11,0,14));
    Inline85(body,4,"Replay recovery & export","Recover GIFs and frames, combine highlights, set recording privacy.",panel=>MediaView(panel,Field85(place)));
    if(editWork!=null)body.Children.Add(GroupLine(T("Exporting an edited copy…"),Act("Cancel",CancelEdit)));
@@ -131,7 +144,18 @@ namespace Hopline {
    video.MediaFailed+=delegate{clock.Stop();};
    seek.ValueChanged+=delegate{if(video==player8&&!updating){video.Position=TimeSpan.FromSeconds(seek.Value);status.Text="Position    "+seek.Value.ToString("0.0")+" s";}};
    video.Source=new Uri(path);video.Pause();
-   var left=Col(Box("#050A15",11,video),Gap(GridOf(true,new double[]{72,72,-1},Act("Play",()=>{video.Play();clock.Start();},67),Act("Pause",()=>{clock.Stop();video.Pause();},67),Gap(seek,8)),0,10));
+   int[] mask=null;
+   var overlay9=new Canvas{Background=Brushes.Transparent,Width=1,Height=1};
+   var layer=new Grid{Height=232,ClipToBounds=true};layer.Children.Add(video);layer.Children.Add(overlay9);
+   Action fit=()=>{
+    if(video.NaturalVideoWidth<1||layer.ActualWidth<1)return;
+    double k=Math.Min(layer.ActualWidth/video.NaturalVideoWidth,232d/video.NaturalVideoHeight);
+    overlay9.Width=video.NaturalVideoWidth*k;overlay9.Height=video.NaturalVideoHeight*k;
+    if(mask!=null)Draw9(overlay9,mask);
+   };
+   video.MediaOpened+=delegate{fit();};layer.SizeChanged+=delegate{fit();};
+   BindBox9(overlay9,r=>{mask=r;status.Text="One privacy mask applied to the full clip. Export with Original framing.";});
+   var left=Col(Box("#050A15",11,layer),Gap(GridOf(true,new double[]{72,72,-1},Act("Play",()=>{video.Play();clock.Start();},67),Act("Pause",()=>{clock.Stop();video.Pause();},67),Gap(seek,8)),0,10));
    var marks=new WrapPanel();
    if(meta.Length>3)foreach(string m in meta[3].Split(',')){
     int at;if(!int.TryParse(m,out at)||at<0||at>600)continue;int n=at;
@@ -146,13 +170,22 @@ namespace Hopline {
    var x=FieldText("50");var y=FieldText("50");var game=FieldText("100");var mic=FieldText("100");mic.IsEnabled=split;
    right.Children.Add(GridOf(true,new double[]{-1,69,32,69},T("Crop position X / Y (%)",12,Muted),x,Gap(T("/",13,Muted),12),y));
    right.Children.Add(Gap(GridOf(true,new double[]{-1,69,32,69},T(split?"Game / mic gain (%)":"Track gain (%)",12,Muted),game,Gap(T("/",13,Muted),12),mic),0,8));
+   var size=Entry85("0",null,70);var estimate=Wrap("0 keeps original quality settings.");
+   Action predict=()=>{double a,b;int n;if(double.TryParse(begin.Text,out a)&&double.TryParse(finish.Text,out b)&&int.TryParse(size.Text,out n)){
+    int rate=MediaPlan9.Rate(n,b-a,split);estimate.Text=n==0?"No size cap":rate<100?"Increase size or reduce duration.":rate+" kbps   ·   up to "+MediaPlan9.Height(rate)+"p";
+   }else estimate.Text="Enter valid times and size.";};
+   size.TextChanged+=delegate{predict();};begin.TextChanged+=delegate{predict();};finish.TextChanged+=delegate{predict();};
+   right.Children.Add(GroupLine(T("Target MiB   /   0 = off",13,Ink),size));right.Children.Add(estimate);
+   var wave=new Border();left.Children.Add(Gap(Row(Do9("Waveform",()=>Wave9(path,wave,seek,screen.Token)),Do9("Clear mask",()=>{mask=null;overlay9.Children.Clear();status.Text="Mask cleared."; })),0,10));
+   left.Children.Add(wave);left.Children.Add(Wrap("Drag over the video to mask one region. Click a waveform peak to seek."));
    var export=Go("Export copy",async delegate{
     if(editWork!=null){status.Text="Wait for the current export or cancel it.";return;}
     double start,end;int gx,gy,g,m;
     if(!double.TryParse(begin.Text,out start)||!double.TryParse(finish.Text,out end)||!int.TryParse(x.Text,out gx)||!int.TryParse(y.Text,out gy)||!int.TryParse(game.Text,out g)||!int.TryParse(mic.Text,out m)){status.Text="Use numeric seconds and percentages.";return;}
+    int limit;if(!int.TryParse(size.Text,out limit)||limit<0||limit>500){status.Text="Choose 0–500 MiB.";return;}var box9=mask;int format9=crop;
     ArmStop();var cancel=editWork=new CancellationTokenSource();status.Text="Exporting a copy…";clock.Stop();video.Pause();
     try{
-     var target=await Task.Run(()=>ClipSession.Edit(path,ClipSession.Movies,start,end,crop,gx,gy,g,m,split,opt.StorageGB,cancel.Token));
+     var target=await Task.Run(()=>ClipSession.Edit(path,ClipSession.Movies,start,end,format9,gx,gy,g,m,split,opt.StorageGB,cancel.Token,box9,limit));
      if(meta.Length>0)try{
       var marksOut=meta.Length>3?meta[3].Split(',').Select(v=>{int a;return int.TryParse(v,out a)?a:-1;}).Where(v=>v>=start&&v<end).Select(v=>(int)(v-start)):Enumerable.Empty<int>();
       File.WriteAllLines(target+".txt",new[]{meta[0],split?"split":"mix",(end-start).ToString("0.##"),String.Join(",",marksOut)});

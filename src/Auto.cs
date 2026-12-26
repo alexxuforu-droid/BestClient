@@ -67,7 +67,7 @@ namespace Hopline {
    islandBody.Child=normalBody;ApplyThrough();
    ReadIsland();Morph(lockedOpen,true);
   }
-  bool ScheduledHop {get{return !unavailable&&run.On&&run.Anchor!=null&&!armed&&pending==null&&!retrying&&!closing;}}
+  bool ScheduledHop {get{return !halt9&&!unavailable&&run.On&&run.Anchor!=null&&!armed&&pending==null&&!retrying&&!closing;}}
   void Warn(){
    int left=run.Left(Now);
    if(!ScheduledHop||left<1||left>5){DismissWarning();return;}
@@ -111,11 +111,12 @@ namespace Hopline {
    if(miniTime!=null)miniTime.Text=time;
   }
   void UnregisterStop(){
-   if((active85||clicking||run.On||recorder!=null||room!=null||editWork!=null||book.active!=null&&!pausedHunt)&&!closing)return;
+   if((muted9||checkingMic9||active85||clicking||run.On||recorder!=null||room!=null||editWork!=null||book.active!=null&&!pausedHunt)&&!closing)return;
    if(stopKey&&!preview)UnregisterHotKey(handle,52);
    stopKey=false;
   }
   void StopAuto(string why,bool warn=false){
+   halt9=false;
    if(!run.On)return;
    DismissWarning();run.End();UnregisterStop();ResetRetries();
    if(pending!=null){history.Mark(pending,"Stopped");pending=null;}
@@ -162,6 +163,7 @@ namespace Hopline {
    if(run.On){Prefetch();SetCadence();}
   }
   void Advance(){
+   if(Paused9())return;
    if(!run.On||armed||pending!=null||OfflineNow())return;
    if(run.Place!=place||!SameGame){StopAuto("Auto hop stopped. You switched games.",true);return;}
    if(retrying){

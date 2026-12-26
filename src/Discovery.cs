@@ -41,6 +41,7 @@ namespace Hopline {
    if(compare!=null&&compare.Key!=key)body.Children.Add(T("Compared with "+compare.name+"    "+Stats(compare)+"     /     "+Stats(i),15,Tone,true));
    var j=(await Api("https://games.roblox.com/v1/games?universeIds="+i.universeId,ct)).data.First();
    ct.ThrowIfCancellationRequested();
+   Detail9(body,i,j);
    List<int> values;if(!db.trend.TryGetValue(key,out values))db.trend[key]=values=new List<int>();
    if(values.Count==0||values.Last()!=j.playing){values.Add(j.playing);if(values.Count>24)values.RemoveAt(0);}
    if(String.IsNullOrEmpty(i.genreL1))i.genreL1=j.genre_l1;if(!String.IsNullOrEmpty(i.genreL1))db.genres[key]=i.genreL1;names[key]=j.name;Save();
@@ -65,9 +66,10 @@ namespace Hopline {
    var lists=((q==""?data.sorts:data.searchResults)??new Item[0]).Where(x=>(x.games??x.contents)!=null).ToArray();
    if(lists.Length==0){body.Children.Add(T("No matching games. Try another search."));return;}
    var all=lists.SelectMany(x=>x.games??x.contents).Where(x=>x.rootPlaceId>0&&x.universeId>0&&!db.hidden.Contains(x.Key)).GroupBy(x=>x.Key).Select(x=>x.First()).ToList();
+   all=Feed9(all);
    if(section==0){
     if(tuning)body.Children.Add(FeedControls());
-    all=Curate(all,db,opt.Fav,book.longPlay);
+    all=Curate(all,db,opt.Fav,book.longPlay).OrderByDescending(Score9).ToList();
     if(offset>=all.Count)offset=0;
     if(all.Count==0){body.Children.Add(T("No matches. Open Tune to change filters or try Discover.",14,Muted));return;}
    }else{
@@ -87,7 +89,8 @@ namespace Hopline {
    foreach(var game in all.Skip(offset).Take(size)){
     var g=game;var icon=Box(Card,12,Logo(32));icon.Height=146;tiles[g.universeId]=icon;
     var label=T(section==0?CleanName(g.name):g.name,13,Ink,true);label.ToolTip=g.name;
-    if(section==0){
+
+   if(section==0){
      var menu=new ContextMenu();var hide=new MenuItem{Header="Hide this game"};hide.Click+=delegate{HidePick(g);};
      menu.Items.Add(hide);
      var like=new MenuItem{Header="More like this"};like.Click+=delegate{RememberTaste(g,1);};menu.Items.Add(like);

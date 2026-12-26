@@ -31,7 +31,7 @@ namespace Hopline {
    }catch{Note("Unable to open Roblox Player.",true);}
   }
   void ReleaseAccount(){
-   ++friendVersion;var old=accountView;accountView=null;accountResting=false;
+   checkFriends9=null;++friendVersion;var old=accountView;accountView=null;accountResting=false;
    if(old!=null)old.Dispose();
   }
   void Connections(){
@@ -43,7 +43,7 @@ namespace Hopline {
    var leave=Act("Sign out",async delegate{
     var session=accountView;if(session==null||session.CoreWebView2==null)return;
     try{
-     RestoreBrowser(host);state.Text="Signing out…";session.CoreWebView2.Stop();session.Visibility=Visibility.Hidden;
+     team9.Clear();meetCount9=0;RestoreBrowser(host);state.Text="Signing out…";session.CoreWebView2.Stop();session.Visibility=Visibility.Hidden;
      await session.CoreWebView2.Profile.ClearBrowsingDataAsync();
      if(accountView!=session)return;
      ReleaseAccount();host.Child=null;state.Text="Signed out on this PC";

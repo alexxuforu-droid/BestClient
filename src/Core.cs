@@ -20,7 +20,7 @@ public class Room {
     public int maxPlayers {get;set;}
     public int? ping {get;set;}
     public double? fps {get;set;}
-    public int Forecast=-1;
+    public int Forecast=-1,penalty9,arrive9=-1;
     public bool CapacityKnown {get{return maxPlayers>0&&playing>=0&&playing<=maxPlayers;}}
     public int Space {get{return CapacityKnown?maxPlayers-playing:0;}}
     // Provenance is local listing metadata, never a promise that Roblox reserved a seat.
@@ -462,21 +462,16 @@ public static class Browser {
         return result;
         }
     }
-    // Trade up to 60 ms of reported latency for a quieter lobby.
-    static long BalancedCost(Room r){
-        int ping=r.ping.GetValueOrDefault();
-        return (ping>0?(long)ping:3000000000L)+Math.Min(60L,3L*r.playing);
-    }
-    static int CompareBalanced(Room a,Room b){
+    static int CompareBalanced(Room a,Room b,int weight){
         int p=a.ping.GetValueOrDefault(),q=b.ping.GetValueOrDefault();
-        int c=BalancedCost(a).CompareTo(BalancedCost(b));
+        int c=Plan9.Cost(a,weight).CompareTo(Plan9.Cost(b,weight));
         if(c==0)c=a.playing.CompareTo(b.playing);
         if(c==0)c=(p>0?p:Int32.MaxValue).CompareTo(q>0?q:Int32.MaxValue);
         if(c==0)c=(b.fps??0).CompareTo(a.fps??0);
         if(c==0)c=b.Space.CompareTo(a.Space);
         return c!=0?c:StringComparer.OrdinalIgnoreCase.Compare(a.id,b.id);
     }
-    public static List<Room> Choose(IEnumerable<Room> rooms,History h,string current,int slots,int strategy){
+    public static List<Room> Choose(IEnumerable<Room> rooms,History h,string current,int slots,int strategy,int weight=3){
         var source=DistinctListings(rooms);
         var candidates=new List<Room>(Math.Min(512,source.Count));
         foreach(var room in source){
@@ -485,7 +480,7 @@ public static class Browser {
                String.Equals(room.id,current,StringComparison.OrdinalIgnoreCase))continue;
             candidates.Add(room);
         }
-        if(strategy==0){candidates.Sort(CompareBalanced);return candidates;}
+        if(strategy==0){candidates.Sort((a,b)=>CompareBalanced(a,b,weight));return candidates;}
         Func<Room,int> ping=r=>r.ping.GetValueOrDefault()>0?r.ping.Value:int.MaxValue;
         if(strategy==1)return candidates.OrderBy(r=>r.playing).ThenBy(ping).ToList();
         if(strategy==2)return candidates.OrderByDescending(r=>r.playing).ThenBy(ping).ToList();

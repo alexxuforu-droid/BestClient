@@ -145,7 +145,7 @@ namespace Hopline {
     s.Accent="#FFD08E";s.Width=338;s.Height=52;s.Context="Servers";s.Detail=retrying?retryReason:pending!=null?"Waiting for confirmation":"Selecting the next server";
     if(run.On&&AllowsIslandAction(4)){s.Quick="Stop";s.QuickEnabled=true;}
    }else if(hopping){
-    s.Kind=IslandActivity.Hop;s.Title="Next hop";s.Subtitle=title;s.Metric=Duration(run.Left(Now));s.Accent=Tone;
+    s.Kind=IslandActivity.Hop;s.Title=halt9?"Paused":"Next hop";s.Subtitle=title;s.Metric=Duration(run.Left(Now));s.Accent=Tone;
     s.Progress=run.Seconds>0?Unit((double)(run.Due-Now)/(run.Seconds*1000d)):0;
     s.Width=330;s.Height=54;s.Context=live.accepted&&AllowsIslandAction(5)?"Stay":"Servers";
     s.Detail=run.Count+" joined"+(run.Limit>0?" / "+run.Limit:"")+"  ·  "+run.Seconds+"s interval";
@@ -462,6 +462,7 @@ namespace Hopline {
    }
    if(headerMark!=null){var mark=headerMark.RenderTransform as ScaleTransform;if(mark!=null){double response=islandStyleId=="Machined"?.08:islandStyleId=="Orbital"?.05:islandStyleId=="Porcelain"?.018:.025;mark.ScaleX=1+response*signalImpulse;mark.ScaleY=1+(islandStyleId=="Prism"?-.08:response)*signalImpulse;}}
    ApplyFluidPresentation(w,h,p,drawer,mainW,satWidth,gap,satY,satH,room);
+   Avoid9(w,h);
    if(ready&&focusOnReveal&&keyboardIsland&&island.IsActive){focusOnReveal=false;var first=warning!=null?snooze:islandTray?islandKeys.Values.FirstOrDefault():quickButton.IsEnabled&&quickFits?quickButton:contextButton;if(first!=null)first.Focus();}
    if(!expanded&&islandTray&&p<.001&&warning==null){islandTray=false;restoreDrawerFocus=false;}
   }

@@ -79,7 +79,7 @@ namespace Hopline {
    w.Closed+=delegate{expiry.Stop();markers=null;};w.Show();expiry.Start();
   }
   void LostService(){
-   if(preview||unavailable)return;unavailable=true;probeAt=Now+5000;DismissWarning();Note("Connection interrupted. Joins paused until Roblox responds.",true);
+   if(preview||unavailable)return;offlineGame9=InGame?live.place:null;unavailable=true;probeAt=Now+5000;DismissWarning();Note("Connection interrupted. Joins paused until Roblox responds.",true);
   }
   bool OfflineNow(){
    if(preview)return false;
@@ -94,7 +94,7 @@ namespace Hopline {
     if(place!=null)await Browser.Load(place,0,null,System.Threading.CancellationToken.None);
     if(closing)return;unavailable=false;
     if(run.On){run.Due=Math.Max(run.Due,Now+6000);retryAt=Math.Max(retryAt,Now+6000);}
-    Note("Connection restored.");
+    Reconnect9();Note("Connection restored.");
    }catch{}finally{probing=false;probeAt=Now+10000;}
   }
   void TickDesk(){
@@ -109,7 +109,7 @@ namespace Hopline {
    if(pool.Count==0)return "No servers returned. Refresh or check the place ID.";
    var found=Browser.Choose(pool,history,live.job,1,0);
    if(found.Count==0)return "All listed servers are full, current or previously used.";
-   found.RemoveAll(r=>r.Space<seats[slot]);if(found.Count==0)return "Lower the required number of open seats.";
+   found.RemoveAll(r=>r.Space<seats[slot]);if(found.Count==0)return "No servers have your required seats. Refresh or load more.";
    found.RemoveAll(r=>ping!=0&&!(r.ping>0&&r.ping<=maxPing[ping]));if(found.Count==0)return "Raise the ping limit or allow missing ping.";
    found.RemoveAll(r=>cap!=0&&r.playing>maxPlayers[cap]);if(found.Count==0)return "Raise the player limit.";
    return "Lower the minimum FPS or include unreported FPS.";
@@ -120,6 +120,7 @@ namespace Hopline {
     if(r==null||r.id==null)continue;int old;
     if(previousPop.TryGetValue(r.id,out old))r.Forecast=Math.Min(r.maxPlayers,Math.Max(0,2*r.playing-old));
    }
+   ObserveRooms9(batch);
    previousPop.Clear();foreach(var r in batch)if(r!=null&&r.id!=null)previousPop[r.id]=r.playing;
   }
   bool Matches(string[] row){

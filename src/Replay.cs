@@ -24,6 +24,7 @@ namespace Hopline {
   bool HasAudio{get{return audio.Game||audio.Mic;}}
   readonly string exe;
   Process encoder,exporter;
+  public Process[] Processes9(){return new[]{encoder,exporter};}
   volatile bool disposed;
   readonly object sync=new object();
   SafeFileHandle job;
@@ -163,9 +164,9 @@ namespace Hopline {
    if(available<(ulong)(estimate+5L*1073741824L))
     throw new IOException("Save skipped to keep 5 GB of disk space free.");
   }
-  public async Task<string> Export(string directory,int budget=1,string root=null,bool merge=false){
+  public async Task<string> Export(string directory,int budget=1,string root=null,bool merge=false,int tail=0){
    int start;lock(sync)start=serial;
-   for(int i=0;i<17&&Alive;i++){
+   for(int i=0;tail==0&&i<17&&Alive;i++){
     await Task.Delay(100).ConfigureAwait(false);
     lock(sync)if(serial!=start)break;
    }
@@ -183,10 +184,10 @@ namespace Hopline {
      lock(sync){
       if(disposed)throw new OperationCanceledException();
       if(pieces.Count==0)throw new IOException("Wait for the first second of gameplay.");
-      endAt=serial;startAt=endAt-pieces.Count;
+      endAt=serial;startAt=endAt-(tail>0?Math.Min(tail,pieces.Count):pieces.Count);
       extend=merge&&lastOutput!=null&&Path.GetDirectoryName(lastOutput)==directory&&startAt<lastEnd&&endAt>lastEnd&&endAt-lastStart<=600&&Unchanged();
       if(extend){previousSize=lastLength;output=lastOutput;}
-      snapshot=pieces.Skip(extend?lastEnd-startAt:0).ToArray();
+      snapshot=pieces.Skip(extend?lastEnd-startAt:Math.Max(0,pieces.Count-(endAt-startAt))).ToArray();
       long estimate=snapshot.Sum(pair=>(long)pair[0].Length+pair[1].Length)+MiB;
       CheckSpace(existing,available,estimate,budget);
       if(extend&&available<(ulong)(2*estimate+previousSize+5L*1073741824L))throw new IOException("Not enough workspace to extend this clip.");
@@ -322,12 +323,13 @@ namespace Hopline {
    replay.Execute(null);
   }
   async void ExportClip(){
+   int tail=tail9;tail9=0;
    var session=recorder;if(session==null||closing||!Scope85()){replay.Stop();return;}
    Cue85();CaptureNote("Saving a video clip…");
    try{
     string tag=InGame?live.place+" "+live.job:null;
     string folder=ClipSession.Destination(ClipSession.Movies,InGame?live.place:null,InGame?live.job:null,clipRun,DateTime.Now);
-    string saved=await session.Export(folder,opt.StorageGB,ClipSession.Movies,db.merge&&editing==null);
+    string saved=await session.Export(folder,opt.StorageGB,ClipSession.Movies,tail==0&&db.merge&&editing==null,tail);
     if(session!=recorder||closing)return;
     if(!preview)try{
      File.WriteAllLines(saved+".txt",new[]{tag??"Unknown",session.audio.Split?"split":"mix",session.LengthSeconds.ToString(),String.Join(",",highlights.Where(x=>x>=session.First&&x<session.First+session.LengthSeconds).Select(x=>x-session.First))});

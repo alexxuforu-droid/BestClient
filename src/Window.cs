@@ -163,7 +163,7 @@ public sealed partial class Shell : Window {
                     pool.Clear();pool.AddRange(incoming.Take(512));fetched=DateTime.UtcNow;
                 }
                 after=cursor;if(timed)resumeCursor=cursor;
-                Render();if(success&&pending==null)Summary();
+                Render();if(success&&pending==null)Summary();if(page9==0)Refresh9();
             }
         }
         return success;
@@ -194,7 +194,7 @@ public sealed partial class Shell : Window {
 #endif
     }
     int HopTravellers(Room requested){
-        return room!=null&&room.Host&&room.Target==place&&(share85||requested!=null&&String.Equals(recommend85,requested.id,StringComparison.OrdinalIgnoreCase))?Need85():1;
+        return Math.Max(groupPlace9==place?party9:1,room!=null&&room.Host&&room.Target==place&&(share85||requested!=null&&String.Equals(recommend85,requested.id,StringComparison.OrdinalIgnoreCase))?Need85():1);
     }
     async void Request(Room requested){await TryJoin(requested);}
     async Task TryJoin(Room requested){
@@ -258,7 +258,7 @@ public sealed partial class Shell : Window {
                 else Note("The game or session changed. Check the list.",true);
                 return;
             }
-            if(timed&&AcceptLate())return;
+            if(timed&&(AcceptLate()||Paused9()))return;
             // Replace, rather than relabel, the old queue. Displayed choices
             // reflect this check; none are reserved seats.
             pool.Clear();
@@ -279,6 +279,7 @@ public sealed partial class Shell : Window {
                 else Note("Seat check expired or changed. No join sent.",true);
                 return;
             }
+            if(timed&&Paused9())return;
             if(!history.Reserve(gameId,pick.id)){
                 if(timed)ArmRetry("Already excluded. Selecting another server.");
                 else Note("Already seen. Select another server.",true);
@@ -317,6 +318,7 @@ public sealed partial class Shell : Window {
     void Launch(string game,Room pick,bool timed,bool verifiedPublic=false){
             string url=Browser.Link(game,pick.id,!timed&&!followRoom&&web.IsChecked==true);
             TraceJoin("Requested  "+pick.Short);pendingPlace=game;
+            if(nine.offer&&InGame&&live.place!=game)Tail9();
             if(clicking)EndClicks("Stopped for a server change. Verify the target before restarting.",false);
             history.Mark(pick.id,"Requested");selectedBefore=live.job;serial=live.serial;failureAtSend=live.failures;
             pending=pick.id;lateJob=null;retrying=false;
@@ -359,6 +361,7 @@ public sealed partial class Shell : Window {
             if(pending!=null)history.Mark(pending,"Unconfirmed");
             pending=null;if(run.On)StopAuto("Auto hop stopped. Unable to read player logs.",true);else Paint();return;
         }
+        Drop9();
         bool changed=lastSession!=live.job||wasActive!=live.active;wasActive=live.active;
         lastSession=live.job;
         if(changed&&!RememberLive())return;if(changed)SyncHome();
@@ -380,7 +383,7 @@ public sealed partial class Shell : Window {
                     Note("Waiting for Roblox confirmation. No new hop will be sent.",true);
                     return;
                 }
-                Flash("Hop unconfirmed");book.failures++;bad++;TraceJoin("No confirmation after "+(int)age+"s");history.Mark(pending,"Unconfirmed");pending=null;
+                Flash("Hop unconfirmed");Result9(false);book.failures++;bad++;TraceJoin("No confirmation after "+(int)age+"s");history.Mark(pending,"Unconfirmed");pending=null;
                 if(run.On)StopAuto("No confirmation from Roblox. Auto hop stopped to avoid another launch.",true);
                 else {fetched=DateTime.MinValue;Note("Roblox did not confirm the join. Next hop will refresh the list.",true);Render();}
                 return;
@@ -416,13 +419,15 @@ public sealed partial class Shell : Window {
         Restore();
         var stamp=Path.Combine(dir,"imported-hopline-v1.txt");
         if(opt.ClearIndex>0&&File.Exists(stamp))opt.LastClear=Math.Max(opt.LastClear,File.GetLastWriteTimeUtc(stamp).Ticks);
-        StartBook();effects=opt.Motion;competitive=cutMotion=db.competitive85;UpdatePower();
+        RestoreNight9();StartBook();effects=opt.Motion;competitive=cutMotion=db.competitive85;UpdatePower();
         Activated+=delegate{if(sleeping)SleepTick();};
         Paint();
         SourceInitialized+=delegate{
             handle=new WindowInteropHelper(this).Handle;
+            muteKey9=RegisterHotKey(handle,91,0x4003,0x55);
             HwndSource.FromHwnd(handle).AddHook(delegate(IntPtr h,int msg,IntPtr id,IntPtr lp,ref bool done){
                 if(msg==0x218&&id.ToInt32()==10){UpdatePower();SleepTick();}
+                if(msg==0x312&&id.ToInt32()==91){done=true;Mute9();return IntPtr.Zero;}
                 if(msg==0x312&&id.ToInt32()==62){done=true;Found();return IntPtr.Zero;}
                 if(msg==0x312&&id.ToInt32()>=70&&id.ToInt32()<=74){done=true;Key85(id.ToInt32());return IntPtr.Zero;}
                 if(msg==0x312&&id.ToInt32()==63){done=true;Highlight();return IntPtr.Zero;}
@@ -445,7 +450,7 @@ public sealed partial class Shell : Window {
             }else Render();
             Nav(7);if(recovered)Note("Progress recovered. Open Sessions for details.");SetupTray();Island();timer.Tick+=delegate{Poll();};timer.Start();
         };
-        Closing+=delegate{closing=true;Shutdown85();LeaveRoom();CancelEdit();PlaySummary.Archive(book,DateTime.UtcNow.Ticks);book.running=false;Checkpoint();UnregisterHotKey(handle,62);UnregisterHotKey(handle,63);SetupTray();EndHub();if(markers!=null)markers.Close();if(throughKey)UnregisterHotKey(handle,60);if(island!=null)island.Close();if(panel!=null)panel.Close();if(palette!=null)palette.Close();UnregisterHotKey(handle,58);UnregisterHotKey(handle,59);EndChecks();DismissWarning();if(recorder!=null)StopReplay("Closing");DisposeTools();run.End();UnregisterStop();timer.Stop();network.Cancel();if(keyOn)UnregisterHotKey(handle,51);Save();};
+        Closing+=delegate{closing=true;Exit9();Shutdown85();LeaveRoom();CancelEdit();PlaySummary.Archive(book,DateTime.UtcNow.Ticks);book.running=false;Checkpoint();UnregisterHotKey(handle,62);UnregisterHotKey(handle,63);SetupTray();EndHub();if(markers!=null)markers.Close();if(throughKey)UnregisterHotKey(handle,60);if(island!=null)island.Close();if(panel!=null)panel.Close();if(palette!=null)palette.Close();UnregisterHotKey(handle,58);UnregisterHotKey(handle,59);EndChecks();DismissWarning();if(recorder!=null)StopReplay("Closing");DisposeTools();run.End();UnregisterStop();timer.Stop();network.Cancel();if(keyOn)UnregisterHotKey(handle,51);Save();};
     }
 #if PREVIEW
     bool simulateLaunchFailure=false,testListing=false;

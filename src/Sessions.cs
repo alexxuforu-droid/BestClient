@@ -84,9 +84,9 @@ namespace Hopline {
    return Gap(Pair(left,right),0,5,0,7);
   }
   void DeskPage(CancellationToken ct){
-   string[] labels={"Hunt & timers","Squad","Radar","Explore","Clips","Performance","Toolkit"};
-   string[] titles={"Hunt log","Squad room","Update radar","Beyond trending","Clip studio","Performance","Field kit"};
-   string[] subtitles={"Track attempts and server respawns","Stay together across public servers","Updates and public launches","Friends’ favorites, similar games and old favorites","Mark highlights and edit saved replays","Memory limits, recovery and portable settings","Player tools   /   "+(place==null?"Select a game":NameOf(place))};
+   string[] labels={"Hunt & timers","Squad","Radar","Explore","Clips","Performance","Toolkit","Playbook"};
+   string[] titles={"Hunt log","Squad room","Update radar","Beyond trending","Clip studio","Performance","Field kit","Playbook"};
+   string[] subtitles={"Track attempts and server respawns","Stay together across public servers","Updates and public launches","Friends’ favorites, similar games and old favorites","Mark highlights and edit saved replays","Memory limits, recovery and portable settings","Player tools   /   "+(place==null?"Select a game":NameOf(place)),"Server planning, friends and local tools"};
    sessionClock=T("",12,Accent,true);
    var text=Col(Row(Dot(InGame?Green:Accent),Gap(T("Sessions",13,Frost,true),8),Gap(sessionClock,17)),Gap(T(titles[deskTab],35,Ink,true),0,3),Gap(T(subtitles[deskTab],13,Frost),0,4));
    var hero=Panorama(Gap(text,34),145,deskTab==4);hero.CornerRadius=new CornerRadius(0);hero.BorderThickness=new Thickness(0);
@@ -99,7 +99,7 @@ namespace Hopline {
    else if(deskTab==2)RadarView(body,ct);
    else if(deskTab==3)ExploreView(body,ct);
    else if(deskTab==4)ClipsView(body,ct);
-   else if(deskTab==5)BudgetView(body);else Kit(body,ct);
+   else if(deskTab==5)BudgetView(body);else if(deskTab==6)Kit(body,ct);else Playbook9(body,ct);
    Reach85(scroll);LiveLabels();Reveal(body,0,6);
   }
   void LiveLabels(){
@@ -122,6 +122,7 @@ namespace Hopline {
    }
    long elapsed=(Now-lastOps)/1000;if(elapsed<1)return;lastOps+=elapsed*1000;
    if(elapsed>12)elapsed=0;
+   Tick9((int)elapsed);
    var h=book.active;
    if(InGame){
     if(statsJob!=live.job){statsJob=book.lastServer=live.job;book.joins++;save=true;}
@@ -141,7 +142,7 @@ namespace Hopline {
    SquadTick();KitTick();if(!competitive)RadarTick();
   }
   long priorityUntil;
-  void Notify8(string message){priorityUntil=Now+5000;Note(message);Flash(message);if(trayIcon!=null)try{trayIcon.ShowBalloonTip(4500,"BestClient",message,System.Windows.Forms.ToolTipIcon.Info);}catch{}}
+  void Notify8(string message){if(Quiet9)return;priorityUntil=Now+5000;Note(message);Flash(message);if(trayIcon!=null)try{trayIcon.ShowBalloonTip(4500,"BestClient",message,System.Windows.Forms.ToolTipIcon.Info);}catch{}}
   void Found(){
    var h=book.active;if(h==null||pausedHunt)return;
    if(!InGame||live.place!=h.place||Locked){Note("Wait for a confirmed connection to the hunt game.");return;}

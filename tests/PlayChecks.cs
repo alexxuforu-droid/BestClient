@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Hopline;
 using Page=Hopline.Page;
-class PlayChecks {
+partial class PlayChecks {
  static Shell w;
  static BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
  static object Get(string key){return typeof(Shell).GetField(key,flags).GetValue(w);}
@@ -41,6 +41,7 @@ class PlayChecks {
   w=new Shell(root,true);
   Call("SetPlace","123",false);
   Call("Island",false);
+  Nine(root);
   Set("book",book);Set("compareOpen",true);
   foreach(int i in new[]{0,1,2,3,4,5,6,7,8,9}){
    if(i<7)Call("Nav",i);

@@ -10,6 +10,8 @@ using System.Web.Script.Serialization;
 using System.Threading;
 namespace Hopline {
 public class Options {
+ public Night9 night;
+ public Pref9 plus=new Pref9();
  public DeskData desk=new DeskData();
  public bool HoldOnly,InstantBar;
  public int HiddenActions;
@@ -101,7 +103,7 @@ public sealed partial class Shell {
  List<Room> EligibleRooms(IEnumerable<Room> list){
   int low=minimumLobby[LobbyThreshold()];
   return Browser.Choose(list.Where(r=>r!=null&&Browser.FitsLobby(r.playing,low,cap==0?0:maxPlayers[cap])&&(ping==0||(r.ping>0&&r.ping<=maxPing[ping]))&&
-    (fps==0||r.fps>=minFps[fps])),history,live.job,seats[slot],run.On?0:style);
+    (fps==0||r.fps>=minFps[fps])),history,live.job,seats[slot],run.On?0:style,nine.weight);
  }
  void ChangeSort(int i){
   if(run.On){Note("Auto hop balances low ping and fewer players.");return;}

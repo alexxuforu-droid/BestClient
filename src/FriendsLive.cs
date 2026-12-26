@@ -31,7 +31,7 @@ namespace Hopline {
   int friendVersion;
   long nextFriendRead;
   void RestoreBrowser(Border host){
-   ++friendVersion;
+   checkFriends9=null;++friendVersion;
    if(accountView!=null&&host.Child!=accountView){host.Child=accountView;accountView.Visibility=Visibility.Visible;}
   }
   // Run only on the official Roblox page. No tokens, cookies or contact list are persisted.
@@ -95,29 +95,45 @@ namespace Hopline {
   }
   void ShowPlaying(Border host,TextBlock state,FriendStatus[] people,CancellationToken ct,int version){
    var fetchedAt=Now;
+   people=people.OrderByDescending(x=>x.userPresenceType==2).ThenBy(x=>x.placeId).ThenBy(x=>x.gameId).ToArray();
+   var groups=people.Where(x=>x.userPresenceType==2&&x.placeId>0).GroupBy(x=>x.placeId).ToDictionary(x=>x.Key,x=>x.Count());
+   var together=people.Where(x=>x.HasServer).GroupBy(x=>x.gameId).ToDictionary(x=>x.Key,x=>x.Count());
+   if(meetCount9>0&&meetUntil9>Now&&people.Count(x=>team9.ContainsKey(x.userId)&&x.userPresenceType>=1&&x.userPresenceType<=2)>=meetCount9){
+    meetCount9=0;Notify8("Your group is online");
+   }
+   if(meetUntil9<=Now)meetCount9=0;
+   checkFriends9=()=>OpenPlaying(host,state);nextMeet9=Now+60000;
    var checkedSeats=new Dictionary<string,Room>(StringComparer.OrdinalIgnoreCase);
    var search=FieldText("");var list=new StackPanel();
    var scroll=new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
    var count=people.Count(x=>x.userPresenceType==2);
    var heading=Pair(Col(T("Playing now",24,Ink,true),T(count+" playing   /   "+people.Length+" friends   ·   "+DateTime.Now.ToString("t"),13,Muted)),
-    Row(Act("Refresh",()=>OpenPlaying(host,state)),Gap(Act("Back to Roblox",()=>{RestoreBrowser(host);state.Text="Roblox account";},136),8)));
+    Row(Do9("Plan together",()=>Open9(2)),Act("Refresh",()=>OpenPlaying(host,state)),Gap(Act("Back to Roblox",()=>{RestoreBrowser(host);state.Text="Roblox account";},136),8)));
    var panel=Gap(GridOf(false,new double[]{72,54,-1},heading,GridOf(true,new double[]{154,-1},T("Friend or game",13,Muted),search),scroll),24,0,24,12);
    accountView.Visibility=Visibility.Hidden;host.Child=panel;
    state.Text="Friends snapshot";
    search.ToolTip="Filter by friend or game";
-   Action draw=()=>{
+   Action draw=null;draw=()=>{
     list.Children.Clear();scroll.ScrollToTop();
     var q=search.Text.Trim();
     var matches=people.Where(f=>((f.name??"")+" "+f.lastLocation).IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0).ToArray();
     int shown=0;Action more=null;
     more=()=>{
      foreach(var f in matches.Skip(shown).Take(24)){
+      if(f.userPresenceType==2&&f.placeId>0&&(shown==0||matches[shown-1].placeId!=f.placeId))
+       list.Children.Add(Gap(T((f.lastLocation??NameOf(f.placeId.ToString()))+"    /    "+groups[f.placeId]+" playing",15,Tone,true),0,12,0,6));
       var line=T(f.Label(),13,Muted);
       var profile=Act("Profile",()=>{
        if(version!=friendVersion||accountView==null)return;
        RestoreBrowser(host);accountView.CoreWebView2.Navigate("https://www.roblox.com/users/"+f.userId+"/profile");
       },90);
-      var buttons=Row(profile);
+      if(f.HasServer&&together[f.gameId]>1)line.Text+="   ·   "+together[f.gameId]+" together";
+      Button team=null;
+      team=Act(team9.ContainsKey(f.userId)?"Remove":"+ Group",()=>{
+       if(!team9.Remove(f.userId)&&team9.Count<29)team9[f.userId]=f.name;
+       meetCount9=0;draw();
+      },95);
+      var buttons=Row(team,Gap(profile,7));
       if(f.HasServer){
        var join=Go("Join",()=>{
         if(version!=friendVersion||ct.IsCancellationRequested)return;

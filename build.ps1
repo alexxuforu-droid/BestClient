@@ -34,6 +34,11 @@ $sourceNames = @(
     'Recovery.cs',
     'Startup.cs',
     'PlayInsights.cs',
+    'Playbook9.cs',
+    'Discover9.cs',
+    'Group9.cs',
+    'Desktop9.cs',
+    'Studio9.cs',
     'FriendsLive.cs',
     'Window.cs',
     'Hub.cs',
@@ -124,7 +129,7 @@ try {
         "/resource:$(Join-Path $root 'assets\fonts\Sora700.ttf'),Sora700.ttf",
         "/resource:$(Join-Path $root 'assets\Echo.png'),Echo.png",
         "/resource:$(Join-Path $root 'assets\Orbit.png'),Orbit.png",
-        '/r:System.IO.Compression.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll'
+        '/r:System.IO.Compression.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:Microsoft.VisualBasic.dll'
     )
     foreach($reference in $refs) {
         if (!(Test-Path -LiteralPath $reference -PathType Leaf)) { throw "Required Windows build reference not found: $([IO.Path]::GetFileName($reference))" }

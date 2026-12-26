@@ -160,6 +160,7 @@ namespace Hopline {
   }
   void StopFollowing(){followRoom=false;Redraw(1);}
   void LeaveRoom(){
+   ClearGroup9();
    var r=room;if(r==null)return;
    ClearParty85();room=null;followRoom=false;sentJob=null;inviteDraft="";nextSend=lastReply=0;
    if(!preview&&r.connected)ExitNotice(r);
@@ -198,6 +199,7 @@ namespace Hopline {
     var packet=r.Pack(data);
     await Room8.Post(r.Topic,packet,r.end.Token);
     if(room!=r)return;
+    if(data.type=="kit")Receive9(data);
     if(data.type=="vote"||data.type=="here")r.Record(data);
     if(data.type=="pick")r.winning=data.job;
     r.status="Connected";ShowRoom();
@@ -205,7 +207,7 @@ namespace Hopline {
   }
   void Receive(Room8 r,string packet){
    var s=r.Read(packet);if(s==null)return;
-   if(s.type=="kit"){PartyReceive(s);return;}
+   if(s.type=="kit"){if(!Receive9(s))PartyReceive(s);return;}
    if(s.type=="closed"){LeaveRoom();Note("The host closed this squad.");return;}
    if(s.type=="hop"){
     if(s.time<=r.latestAt)return;r.latest=s.job;r.latestAt=s.time;r.status="Host   "+s.job.Substring(0,8);SquadTick();
@@ -235,6 +237,7 @@ namespace Hopline {
    follow=false;Exact(r.Target,job);
   }
   void SquadView(StackPanel body){
+   body.Children.Add(Gap(Act("Ready & rotation",()=>Open9(3),170),0,0,0,9));
    var r=room;
    if(r==null){
     var input=FieldText(inviteDraft);input.MaxLength=160;input.TextChanged+=delegate{inviteDraft=input.Text;};

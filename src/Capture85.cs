@@ -306,7 +306,7 @@ namespace Hopline {
   }
   string lastWindow;
  }
- static class Sound85{
+ static partial class Sound85{
   [ComImport,Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface Manager{void A();void B();void GetSessionEnumerator(out Sessions list);}
   [ComImport,Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -314,7 +314,7 @@ namespace Hopline {
   [ComImport,Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface Control{void State();void Display();void SetDisplay();void Icon();void SetIcon();void Group();void SetGroup();void Register();void Unregister();void Id();void Instance();void Pid(out uint p);}
   [ComImport,Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-  interface Volume{void SetMasterVolume(float n,ref Guid context);void GetMasterVolume(out float n);}
+  interface Volume{void SetMasterVolume(float n,ref Guid context);void GetMasterVolume(out float n);void SetMute([MarshalAs(UnmanagedType.Bool)]bool mute,ref Guid context);void GetMute([MarshalAs(UnmanagedType.Bool)]out bool mute);}
   public static float Set(int pid,float target){
    using(var p=Process.GetProcessById(pid))if(p.ProcessName!="RobloxPlayerBeta")return -1;
    var bag=new Stack<object>();try{

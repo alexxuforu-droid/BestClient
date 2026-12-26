@@ -188,6 +188,7 @@ public sealed partial class Shell {
   var body=Col(run.On?GridOf(true,new double[]{-1,64},head,countdown):(FrameworkElement)head,Gap(Rule(),0,17,0,16));
   if(run.On)body.Children.Add(QueuePanel());
   else{
+   body.Children.Add(Gap(Act("Plan next hop",()=>Open9(0),156),0,0,0,12));
    body.Children.Add(T("Quick access",16,Ink,true));
    foreach(string item in opt.Fav.Concat(opt.Recent).Distinct().Take(5)){
     string id=item;

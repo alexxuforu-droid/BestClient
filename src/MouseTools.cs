@@ -54,7 +54,7 @@ namespace Hopline {
    if(!stopKey){stopKey=RegisterHotKey(handle,52,0x4003,0x53);stopAlt=stopKey;}
   }
   void Emergency(){
-   panicUntil=Now+1200;End85();LeaveRoom();if(book.active!=null){pausedHunt=true;Checkpoint();Redraw(0);}CancelEdit();through=false;ApplyThrough();if(markers!=null)markers.Close();
+   Stop9();panicUntil=Now+1200;End85();LeaveRoom();if(book.active!=null){pausedHunt=true;Checkpoint();Redraw(0);}CancelEdit();through=false;ApplyThrough();if(markers!=null)markers.Close();
    bool already=pending!=null;
    if(recorder!=null)StopReplay("Emergency stop. Replay disabled.");
    if(clicking)EndClicks("Emergency stop. Clicks stopped.",false);
@@ -180,7 +180,7 @@ namespace Hopline {
     if(!Usable()||capturedPlace!=live.place||now-lastPulse>900){
      EndClicks("Stopped. The target changed, minimized or stopped responding.");return;
     }
-    lastPulse=now;
+    lastPulse=now;if(Held9()){LetGo();nextStep=now+100;wheelAt=now+opt.WheelSeconds*1000L;return;}
     if(pressed){
      if(now<upBy)return;
      LetGo();
