@@ -56,6 +56,7 @@ partial class PlayChecks{
    var html=(string)typeof(Shell).GetField(name,BindingFlags.Static|BindingFlags.NonPublic).GetRawConstantValue();
    File.WriteAllText(Path.Combine(temp,name+".js"),Regex.Match(html,@"<script>([\s\S]+)</script>").Groups[1].Value);
   }
+  var priorContext=SynchronizationContext.Current;SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(w.Dispatcher));
   var server=new TcpListener(IPAddress.Loopback,0);server.Start();Set("link95",server);Set("linkEnd95",long.MaxValue);
   var host=server.LocalEndpoint.ToString();Call("Listen95",server,host,"paired");
   var frame=new DispatcherFrame();
@@ -64,8 +65,8 @@ partial class PlayChecks{
     c.ReceiveTimeout=4000;
     var stream=c.GetStream();var bytes=Encoding.ASCII.GetBytes("POST /Status HTTP/1.1\r\nHost: "+host+"\r\nOrigin: http://"+host+"\r\nX-Link: "+key+"\r\n\r\n");
     stream.Write(bytes,0,bytes.Length);return new StreamReader(stream).ReadToEnd();}
-   };Require(request("wrong")==""&&request("paired").Contains("Saved friends"),"phone rejects bad token and serves paired status");});
-  worker.ContinueWith(t=>frame.Continue=false);Dispatcher.PushFrame(frame);worker.GetAwaiter().GetResult();Call("EndLink95");
+   };Require(request("wrong")=="","phone rejects bad token");Require(request("paired").Contains("Saved friends"),"phone serves paired status");});
+  worker.ContinueWith(t=>frame.Continue=false);Dispatcher.PushFrame(frame);worker.GetAwaiter().GetResult();Call("EndLink95");SynchronizationContext.SetSynchronizationContext(priorContext);
   var type=typeof(Shell).Assembly.GetType("Hopline.Room8");
   using(var owner=(IDisposable)Activator.CreateInstance(type,new object[]{"123",null}))
   using(var guest=(IDisposable)Activator.CreateInstance(type,new object[]{"123",type.GetField("Invite").GetValue(owner)})){

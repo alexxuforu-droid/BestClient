@@ -132,6 +132,7 @@ namespace Hopline {
    OpenAuto();
   }
   void OpenAuto(){
+   if(routeOn95){Note("Pause your route before starting auto hop.");return;}
    if(armed||pending!=null||run.On)return;
    if(place==null){Note("Choose a game before starting auto hop.",true);return;}
    if(input.Text.Trim().Length!=0&&input.Text.Trim()!=place){Note("Load your edited game first.",true);return;}

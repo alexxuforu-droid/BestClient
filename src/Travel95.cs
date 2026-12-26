@@ -61,9 +61,9 @@ namespace Hopline {
    if(InGame&&live.place==leg.game){routeJob95=live.job;waiting95=false;return;}
    if(OfflineNow()||Browser.Wait>0||Cool95>0||Now-lastLaunch<3000){PauseRoute95();Notify8("Route paused. Resume when connected and ready.");return;}
    try{
-    follow=false;SetPlace(leg.game,true);routeSend95=true;
+    routeSend95=true;follow=false;SetPlace(leg.game,true);
     await TryJoin(null);
-    if(routeOn95&&pending==null){PauseRoute95();Notify8("Route paused. Check server filters.");}
+    if(routeOn95&&pending==null&&!InGame||routeOn95&&pending==null&&live.place!=leg.game){PauseRoute95();Notify8("Route paused. Check server filters.");}
    }catch{PauseRoute95();}finally{routeSend95=false;}
   }
   void RouteTick95(){
@@ -73,7 +73,7 @@ namespace Hopline {
     if(!InGame||live.place!=legs95[orbit.leg].game){PauseRoute95();Notify8("Route paused. No confirmed arrival.");return;}
     routeJob95=live.job;waiting95=false;routeTime95=Now;return;
    }
-   if(!InGame||live.job!=routeJob95||Locked||OfflineNow()){PauseRoute95();Notify8("Route paused after session change");return;}
+   if(!InGame||live.job!=routeJob95||Locked||OfflineNow()||autoDialog){PauseRoute95();Notify8("Route paused after session change");return;}
    int elapsed=(int)((Now-routeTime95)/1000);if(elapsed<1)return;
    if(elapsed>12){PauseRoute95();return;}
    int before=orbit.remaining;orbit.remaining=Math.Max(0,before-elapsed);routeTime95+=elapsed*1000;
@@ -87,7 +87,7 @@ namespace Hopline {
     foreach(int dir in new[]{0,2}){
      int d=dir;
      tasks.Add(Browser.VerifyFresh(g,d,null,false,slots,count,rows=>d==0?EligibleRooms(rows).OrderBy(r=>r.playing).ToList():EligibleRooms(rows).OrderBy(r=>r.ping??int.MaxValue).ToList(),Allowed85,
-      (game,sort,cursor,t)=>cursor==null?SeatPage(game,sort,null,t):Task.FromResult(new Page{data=new List<Room>()}),stop.Token));
+      async (game,sort,cursor,t)=>{var page=await SeatPage(game,sort,null,t);return new Page{data=page.data};},stop.Token));
     }
     try{
      while(tasks.Count!=0){
@@ -96,9 +96,10 @@ namespace Hopline {
       catch{if(tasks.Count==0||ct.IsCancellationRequested||Browser.Wait>0)throw;}
      }
      throw new InvalidOperationException();
-    }finally{stop.Cancel();foreach(var t in tasks)t.ContinueWith(x=>{var ignored=x.Exception;},TaskContinuationOptions.OnlyOnFaulted);}
+    }finally{stop.Cancel();foreach(var t in tasks)Observe95(t);}
    }
   }
+  static void Observe95(Task task){task.ContinueWith(x=>{var ignored=x.Exception;},TaskContinuationOptions.OnlyOnFaulted);}
   int Penalty95(Room r){
    int score=0;if(orbit.high>0)score=10*Math.Max(0,Math.Max(orbit.low-r.playing,r.playing-orbit.high));
    if(feedback95!=null)foreach(var a in feedback95)if(Math.Abs(a[0]-r.playing)<=2&&Math.Abs(a[1]-r.ping.GetValueOrDefault())<=20)score+=12;
@@ -114,7 +115,7 @@ namespace Hopline {
    var t=Pad95(orbit.route,62);
    Section85(b,(routeOn95?"Running":"Route")+"   /   stop "+(orbit.leg+1)+"   ·   "+orbit.remaining+"s saved",
     Wrap("Place ID / seconds, one per line. Example 123456/600. Routes pause on disconnect or an unexpected change. F7 stops. Resume uses the last checkpoint."),t,
-    Row(Do9("Start over",()=>RouteStart95(t.Text,false)),Do9("Resume",()=>RouteStart95(t.Text,true)),Do9("Pause",()=>{if(routeSend95)Emergency();else PauseRoute95();Again95();}),Do9("Add current",()=>{if(place!=null)t.Text+=(t.Text==""?"":"\n")+place+"/300";})));
+    Row(Do9("Start over",()=>RouteStart95(t.Text,false)),Do9("Resume",()=>RouteStart95(t.Text,true)),Do9("Pause",()=>{if(routeSend95||routeOn95&&waiting95)Emergency();else PauseRoute95();Again95();}),Do9("Add current",()=>{if(place!=null)t.Text+=(t.Text==""?"":"\n")+place+"/300";})));
    var lo=Entry85(orbit.low.ToString(),null,68);var hi=Entry85(orbit.high.ToString(),null,68);
    Section85(b,"Balanced ranking   /   "+Math.Max(Cool95,Browser.Wait)+"s cooldown",Wrap("Prefer a player range without ruling out alternatives. Set both to zero to reset. Race checks two opposite listing pages on manual hops and chooses the first eligible match. Uses extra requests."),
     Row(Label85("From",lo),Label85("To",hi),Do9("Apply",()=>{int l,h;if(!int.TryParse(lo.Text,out l)||!int.TryParse(hi.Text,out h)||l<0||h<l||h>1000){Report9("Enter 0–1000 in order.");return;}orbit.low=l;orbit.high=h;Save();Render();Again95();}),Do9(Read95("race")=="yes"?"Race on":"Race off",()=>{Put95("race",Read95("race")==""?"yes":null);Again95();}),Do9("Refresh",Again95)));

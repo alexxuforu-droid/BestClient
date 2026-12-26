@@ -98,7 +98,7 @@ public sealed partial class Shell : Window {
         if(!preserveTab){if(view!=6)view=0;drawer=false;binding=-1;}
         opt.Theme=opt.Skins.ContainsKey(p)?opt.Skins[p]:0;
         preferred=place=p;Ratings95();input.Text=p;lastSession=live.job;Save();
-        if(!preview)Reload();else Render();
+        if(!preview&&!routeSend95)Reload();else Render();
     }
     async void Lookup(string p,CancellationToken cancel){
         if(names.ContainsKey(p)||Browser.Wait>0)return;
@@ -350,7 +350,7 @@ public sealed partial class Shell : Window {
         if(closing)return;
         if(!preview&&previousFocus!=GetForegroundWindow())RegisterTools();
         if(armed){RefreshReplay();if(!preview){TickBook();ReadIsland();}return;}
-        try{PollOnce();if(!preview){SleepTick();TickDesk();Observe();TickBook();ReadIsland();if(!sleeping&&!competitive){Metrics();Watch();}}}
+        try{PollOnce();if(!preview){SleepTick();TickDesk();Observe();TickBook();ReadIsland();if(!sleeping&&!competitive&&!pressure95){Metrics();Watch();}}}
         catch(Exception){
             if(run.On)StopAuto("Auto hop stopped. Could not verify the current session.",true);
             else Note("Could not update the player session.",true);

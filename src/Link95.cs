@@ -133,6 +133,7 @@ namespace Hopline {
   async void Listen95(TcpListener server,string host,string token){
    try{while(link95==server){
     using(var client=await server.AcceptTcpClientAsync()){
+     await Dispatcher.InvokeAsync(()=>{});
      try{
       using(var timeout=new CancellationTokenSource(2500))using(timeout.Token.Register(client.Close)){
        var stream=client.GetStream();byte[] raw=new byte[4096];int n=0;string header="";
@@ -153,7 +154,7 @@ namespace Hopline {
        byte[] output=Encoding.UTF8.GetBytes("HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Type: text/"+type+"; charset=utf-8\r\nConnection: close\r\n\r\n"+content);
        await stream.WriteAsync(output,0,output.Length);
       }
-     }catch{}
+     }catch(Exception e){if(preview)Console.WriteLine("Link fixture: "+e.Message);}
     }
    }}catch{if(server==link95)EndLink95();}
   }

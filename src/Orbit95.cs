@@ -113,7 +113,7 @@ namespace Hopline {
   }
   void Profile95(){
    string id=InGame?live.place:null;
-   if(profile95==id||clicking)return;
+   if(profile95==id||clicking||pending!=null||armed)return;
    UndoProfile95();profile95=id;Preset95 p;
    if(id==null||Off95(0)||!orbit.presets.TryGetValue(id,out p))return;
    orbit.restore=Preset95.Take(opt,dashText95!=null);p.Apply(opt);Save();Island();if(p.dash&&dashText95==null)Dash95();
@@ -143,6 +143,7 @@ namespace Hopline {
   }
   void Stop95(bool exit){
    timers95.Clear();EndLink95();PauseRoute95();StopDuck95();if(film95!=null)film95.Cancel();UndoProfile95();
+   if(!exit)profile95=InGame?live.place:null;
    if(exit)foreach(var w in floats95.Values.ToArray())w.Close();
   }
  }
