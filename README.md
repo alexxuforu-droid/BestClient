@@ -8,7 +8,22 @@
 - **Dynamic Island:** six native styles, fluid edge-aware motion, live activity controls and replay status.
 - **Built-in tools:** replay capture/export, audio controls, game discovery and performance diagnostics.
 
-## New in 9.0
+## New in 9.5
+
+Open **Sessions → Orbit**. The [Orbit guide](docs/ORBIT.md) covers all 40 additions and their limits.
+
+| Page | Start here |
+|---|---|
+| Workspace | Detach dashboard panels, save game profiles, pair a phone and move encrypted profiles between PCs. |
+| Travel | Set a preferred lobby size, try two fresh server lists at once or schedule a multi-game route. |
+| Together | Organize friends, compare shared likes, draw a plan or transfer party control. |
+| Workshop | Build a custom panel, track upgrades, compare trades, mark a map and keep a game wiki. |
+| Director | Save editing projects, mix tracks, suggest cuts, generate local subtitles and export vertical clips. |
+| System | Benchmark encoders, review Windows errors and turn off optional modules. |
+
+**Before pairing a phone**, use a trusted isolated network. Link uses unencrypted local HTTP. The separate browser voice tool requires a private exchange of connection details. Close the voice tab to end audio independently of BestClient.
+
+## Introduced in 9.0
 
 Open **Sessions → Playbook** or choose **Plan next hop** on the server dashboard. [Find all 40 features](docs/NEXT.md).
 
@@ -30,7 +45,7 @@ Open **Sessions → Playbook** or choose **Plan next hop** on the server dashboa
 - Set a minimum lobby size for each game. Choose Any, 2+, 5+, 10+ or 20+ players. Changing a conflicting minimum or maximum resets the opposite limit.
 - Open History → Details to check the oldest dated visit, next scheduled clear, last recorded clear and exclusion count.
 - Use Sessions → Performance → Preview ZIP to inspect a backup before restoring. BestClient saves a safety copy first.
-- Upgrading from 8.7.1? The optional [guided updater](installer/README.md#guided-upgrade) can roll back a failed startup check.
+- Upgrading from 9.0.0? The optional [guided updater](installer/README.md#guided-upgrade) can roll back a failed startup check.
 
 ## Why BestClient?
 
@@ -44,15 +59,15 @@ The difficult case models **up to 88% less elapsed time**, not a measured averag
 
 Compare **Axorin, Visor, RoPro, RoValra, RoGold, Hop Hub, RoSuite, server-hop-rs, Bloxstrap and Fishstrap** in the [detailed server-hop comparison and methodology](docs/COMPARISON.md).
 
-## Install 9.0.0
+## Install 9.5.0
 
-Close earlier copies. Download [BestClient-9.0.0-x64.msi](https://github.com/alexxuforu-droid/BestClient/releases/download/v9.0.0/BestClient-9.0.0-x64.msi), open it and start BestClient from the Start menu. This unsigned per-user package installs in %LOCALAPPDATA%\BestClient Desktop. Windows may show an unknown publisher warning. See the [package and verification notes](installer/README.md) and [release hashes](SHA256SUMS.txt).
+Close earlier copies. Download [BestClient-9.5.0-x64.msi](https://github.com/alexxuforu-droid/BestClient/releases/download/v9.5.0/BestClient-9.5.0-x64.msi), open it and start BestClient from the Start menu. This unsigned per-user package installs in %LOCALAPPDATA%\BestClient Desktop. Windows may show an unknown publisher warning. See the [package and verification notes](installer/README.md) and [release hashes](SHA256SUMS.txt).
 
 **Do not run the old BestClient-Setup.exe.** Microsoft Defender quarantined a copy from the old distribution. Its cause is unresolved. The new installer uses Windows Installer with no custom setup executable. Keep antivirus protection enabled.
 
 Requires x64 Windows 10/11, .NET Framework 4.8, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) for Friends and Roblox Player. FFmpeg and FFprobe are optional for media. The MSI does not install these prerequisites or run the player.
 
-[Clean installation and upgrade results](https://github.com/alexxuforu-droid/BestClient/actions/runs/51971148868) · [9.0 feature guide](docs/NEXT.md)
+[Clean installation and upgrade results](https://github.com/alexxuforu-droid/BestClient/actions/runs/52007882943) · [9.5 feature guide](docs/ORBIT.md) · [9.0 feature guide](docs/NEXT.md)
 
 ## Upgrading from Hopline
 

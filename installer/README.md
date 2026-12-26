@@ -1,12 +1,12 @@
 # Windows installer
 
-Version 9.0.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
+Version 9.5.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
 
 ## Verify the published MSI
 
 In PowerShell, from the download directory, run the following command and compare against [SHA256SUMS.txt](../SHA256SUMS.txt).
 
-    Get-FileHash .\BestClient-9.0.0-x64.msi -Algorithm SHA256
+    Get-FileHash .\BestClient-9.5.0-x64.msi -Algorithm SHA256
 
 The other hashes describe the installed application files. A matching hash checks file integrity. The package is unsigned.
 
@@ -14,7 +14,7 @@ Microsoft Defender quarantined the earlier EXE setup as Trojan:Win32/Bearfoos.B!
 
 ## Guided upgrade
 
-Close BestClient 8.7.1. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v9.0.0/Update-Safely.ps1) is for the original installed 8.7.1 build only. Review it before running. Its SHA-256 is 30C8A062C06AADAB0B516099DFEFA8749B01289AA0DCA347D72FD3AE58AC8C9B. If your PowerShell policy permits, run it from its folder with the following command.
+Close BestClient 9.0.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v9.5.0/Update-Safely.ps1) is for the original installed 9.0.0 build only. Review it before running. Its SHA-256 is C748F93C21C74BA308199A1AAB8C942F7E3BA76CF50B53C88CD0CD623C7150EF. If your PowerShell policy permits, run it from its folder with the following command.
 
     .\Update-Safely.ps1
 
@@ -33,7 +33,33 @@ Use Windows x64, Windows SDK 10 or 11, .NET Framework 4.8 and PowerShell. The pa
 
 The last step inspects MSI tables and performs administrative extraction in a fresh temporary directory. It compares all eight payloads with the app output. It does not install the application. WiX may report ICE91 for the intentionally per-user files. The locally built MSI and EXE have new build identifiers, so their hashes can differ from release artifacts.
 
-For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 9.0.0 build is unsigned.
+For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 9.5.0 build is unsigned.
+
+## Release checks for 9.5
+
+The published MSI was checked on fresh GitHub-hosted Windows VMs in [run 1](https://github.com/alexxuforu-droid/BestClient/actions/runs/52007882943) and [run 2](https://github.com/alexxuforu-droid/BestClient/actions/runs/52007896130). The [source checks](https://github.com/alexxuforu-droid/BestClient/actions/runs/52007909071) also exercise an independent QR encoder and a direct voice connection between two Edge sessions with synthetic audio.
+
+The eight files extracted from the installer matched the release build. Microsoft Defender reported no threats in the MSI or app directory at scan time. The installer remains unsigned.
+
+- Installation, upgrade from 9.0.0, startup failure rollback and retry, missing DLL repair, uninstall and reinstall used synthetic profile data. The tests compare all profile files across removal and reinstall. They also verify visible history, hidden IDs, a route checkpoint, a tool panel and a wiki page after reopening.
+- The separate account protection tests passed. Windows Server policy 1625 blocked MSI setup by both standard users, leaving non-admin installation unverified.
+- Two installed runs each exercised a native island click plus three manual and three timed launches with a stand-in player. Neither test detected a focus change across 1,486 combined observations. Both detected deliberate activation afterward.
+- Other checks include all six Orbit layouts, rejection of an invalid phone token, an altered Passport, a forged leadership claim, insufficient server capacity, route warnings, snooze and stay, synthetic MP4 audio mixing and a 720 × 1280 export. The editor tests use a supplied subtitle cue. Whisper inference and GPU hardware were outside the VM tests.
+
+### Idle resources
+
+Each pair ran on the same VM with a six-second warmup followed by 30 seconds of idle sampling. CPU uses one logical core as 100%. The memory peak is the highest once-per-second observation.
+
+| Run | Version | Idle CPU | Mean working set | Highest sample | Final private memory |
+|---|---|---:|---:|---:|---:|
+| 1 | 9.0.0 | 0.104% | 112.2 MiB | 112.5 MiB | 101.1 MiB |
+| 1 | 9.5.0 | 0.260% | 112.0 MiB | 112.5 MiB | 100.5 MiB |
+| 2 | 9.0.0 | 0.416% | 113.1 MiB | 113.3 MiB | 100.1 MiB |
+| 2 | 9.5.0 | 0.208% | 111.4 MiB | 111.9 MiB | 99.9 MiB |
+
+The means for 9.5 were 111.7 MiB and 0.234% of a core. The first CPU sample exceeded the 0.25% goal. Variation between runs exceeds the mean difference between builds.
+
+Use these as short idle samples. Active gameplay, authenticated friends, a real phone network, voice over the internet, physical microphone, GPU recording, multi-monitor positioning and actual server acceptance are unverified. See [specific limitations](../docs/ORBIT.md).
 
 ## Release checks for 9.0
 
