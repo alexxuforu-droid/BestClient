@@ -44,6 +44,21 @@ partial class PlayChecks{
   Require((int)Call("Penalty95",quiet)>(int)Call("Penalty95",ideal),"target population penalty");
   opt.orbit.low=opt.orbit.high=0;
   Call("Strike95");Call("Strike95");Require((long)Get("cool95")>0,"repeated failure cooldown");Set("cool95",0L);Set("strikes95",0);
+  var stops=Leg95.Parse("123/20,456/60");Set("legs95",stops);Set("routeOn95",true);Set("routeTime95",100000L);opt.orbit.remaining=5;
+  Call("Warn");Require(Get("warning")!=null,"five-second warning for cross-game route");
+  ((Button)Get("snooze")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  Require(Get("warning")==null&&opt.orbit.remaining==35,"route snooze adds 30 seconds");
+  opt.orbit.remaining=5;Call("Warn");
+  ((Button)Get("stayButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  Require(!(bool)Get("routeOn95")&&Get("warning")==null,"stay stops cross-game route");
+  var testPool=(List<Room>)Get("pool");
+  var seen=Make(1,1);((History)Get("history")).Reserve("123",seen.id);
+  var candidates=new List<Room>{seen,full,ideal};int calls=0;
+  Func<string,int,string,CancellationToken,Task<Hopline.Page>> fake=(game,direction,cursor,cancel)=>{calls++;return Task.FromResult(new Hopline.Page{data=candidates});};
+  Set("PreviewFreshPage",fake);
+  var race=((Task<Browser.FreshSelection>)Call("Race95","123",2,3,CancellationToken.None)).GetAwaiter().GetResult();
+  Require(calls==2&&race.Pick==ideal,"race checks both lists and excludes repeats and undersized lobbies");
+  Set("PreviewFreshPage",null);
   string password="VM-only sample passphrase";byte[] plain=Encoding.UTF8.GetBytes("private prefs"),sealedData=Passport95.Seal(plain,password,false);
   Require(!sealedData.SequenceEqual(plain)&&Passport95.Seal(sealedData,password,true).SequenceEqual(plain),"passport round trip");
   sealedData[35]^=1;bool rejected=false;try{Passport95.Seal(sealedData,password,true);}catch(InvalidDataException){rejected=true;}
@@ -54,6 +69,7 @@ partial class PlayChecks{
   File.WriteAllText(Path.Combine(temp,"matrix.txt"),address);
   foreach(string name in new[]{"Voice95","Remote95"}){
    var html=(string)typeof(Shell).GetField(name,BindingFlags.Static|BindingFlags.NonPublic).GetRawConstantValue();
+   File.WriteAllText(Path.Combine(temp,name+".html"),html);
    File.WriteAllText(Path.Combine(temp,name+".js"),Regex.Match(html,@"<script>([\s\S]+)</script>").Groups[1].Value);
   }
   var priorContext=SynchronizationContext.Current;SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(w.Dispatcher));

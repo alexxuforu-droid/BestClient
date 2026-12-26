@@ -133,7 +133,7 @@ namespace Hopline {
    bool connected=live.active&&live.accepted&&live.job!=null;
    bool joining=pending!=null||armed||retrying;
    bool replaying=recorder!=null,saving=replaying&&replay.Phase==ReplayPhase.Saving;
-   bool hopping=run.On&&!joining;
+   bool hopping=(run.On||routeOn95)&&!joining;
    string title=live.place==null&&place==null?"BestClient":NameOf(live.place??place);
    bool hasNotice=notice!=null&&Now<noticeUntil;
    var s=new IslandState{Kind=connected?IslandActivity.Connected:IslandActivity.Idle,Title=title,Subtitle=connected?"Session online":"Your session dock",Metric=connected?"LIVE":"",Accent=Tone,Width=SmallWidth,Height=42,Context="Servers",Detail=connected?"Session online":"Browse servers",Quick="",Secondary="",SecondaryColor="#A6B0B1",ActiveCount=(joining||hopping?1:0)+(replaying?1:0)+(clicking?1:0)};
@@ -143,7 +143,12 @@ namespace Hopline {
     s.Metric=retrying?RetryLeft+"s":pending!=null?Math.Max(0,(Now-requestTime)/1000)+"s":"";
     if(pending!=null&&live.serial>serial&&live.job==pending)s.Subtitle="Connecting to server";
     s.Accent="#FFD08E";s.Width=338;s.Height=52;s.Context="Servers";s.Detail=retrying?retryReason:pending!=null?"Waiting for confirmation":"Selecting the next server";
-    if(run.On&&AllowsIslandAction(4)){s.Quick="Stop";s.QuickEnabled=true;}
+    if((run.On||routeOn95)&&AllowsIslandAction(4)){s.Quick="Stop";s.QuickEnabled=true;}
+   }else if(hopping&&routeOn95){
+    s.Kind=IslandActivity.Hop;s.Title="Route   /   "+(orbit.leg+1)+" of "+legs95.Count;s.Subtitle=title;s.Metric=Duration(orbit.remaining);s.Accent=Tone;
+    s.Progress=Unit(orbit.remaining/(double)legs95[orbit.leg].seconds);s.Width=330;s.Height=54;s.Context="Stay";
+    s.Detail=orbit.leg+1<legs95.Count?"Next   ·   "+NameOf(legs95[orbit.leg+1].game):"Last stop";
+    if(AllowsIslandAction(4)){s.Quick="Stop";s.QuickEnabled=true;}
    }else if(hopping){
     s.Kind=IslandActivity.Hop;s.Title=halt9?"Paused":"Next hop";s.Subtitle=title;s.Metric=Duration(run.Left(Now));s.Accent=Tone;
     s.Progress=run.Seconds>0?Unit((double)(run.Due-Now)/(run.Seconds*1000d)):0;
@@ -254,6 +259,7 @@ namespace Hopline {
    switch(activity.Kind){
     case IslandActivity.Receipt:notice=null;break;
     case IslandActivity.Hop:
+     if(routeOn95){PauseRoute95();break;}
      if(activity.Context=="Stay"&&run.On&&live.accepted){Stay();break;}
      ShowMain(0);break;
     case IslandActivity.Replay:case IslandActivity.Saving:ShowMain(5);break;
@@ -272,7 +278,7 @@ namespace Hopline {
    if(activity.Quick=="Hop"){if(HeaderQuickAllowed(activity.Quick)&&activity.DirectPlace==place)IslandHop();ReadIsland();return;}
    if(activity.Quick=="Find"){if(HeaderQuickAllowed(activity.Quick))DirectFindGame();ReadIsland();return;}
    switch(activity.Kind){
-    case IslandActivity.Joining:case IslandActivity.Hop:if(run.On)StopButton();break;
+    case IslandActivity.Joining:case IslandActivity.Hop:if(routeOn95){if(Locked)Emergency();else PauseRoute95();}else if(run.On)StopButton();break;
     case IslandActivity.Macro:if(clicking)EndClicks("Clicks stopped.");break;
     case IslandActivity.Replay:if(recorder!=null&&buffered>0&&replay.Phase==ReplayPhase.Ready)SaveReplay();break;
    }

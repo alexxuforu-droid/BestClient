@@ -146,7 +146,7 @@ namespace Hopline {
          case "POST /Hop HTTP/1.1":DirectManualHop();break;
          case "POST /Stop HTTP/1.1":Emergency();break;
          case "POST /Clip HTTP/1.1":if(recorder!=null)SaveReplay();break;
-         case "POST /Snooze HTTP/1.1":if(ScheduledHop&&Now<run.Due){run.Due+=30000;DismissWarning();UpdateRun();SetCadence();}break;
+         case "POST /Snooze HTTP/1.1":if(RouteWarning95)ExtendRoute95();else if(ScheduledHop&&Now<run.Due){run.Due+=30000;DismissWarning();UpdateRun();SetCadence();}break;
          case "POST /Status HTTP/1.1":break;default:continue;
         }
         type="plain";content=(run.On?RunStatus():pending!=null?"Joining":"Manual")+"\n"+(info==null?"":info.Text)+"\n\nQueue\n"+String.Join("\n",queue.Take(5).Select(RoomLine9))+"\n\nSaved friends\n"+String.Join("\n",db.friends.Values.Take(30));

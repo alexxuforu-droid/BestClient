@@ -219,6 +219,10 @@ $options=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
 Assert-Test ($options.Theme -eq 2 -and $options.Seconds -eq 43 -and $options.Fav -contains '123' -and $options.desk.muted -eq 'sample' -and $options.GameGain -eq 76 -and $options.ClipLength -eq 22) 'Imported preferences'
 New-Visit $data 32
 Assert-Test (($options.Defaults -join ',') -eq '1,2,0,0,0') 'Legacy sort and seat requirement persisted'
+$options.orbit.route='123/300,456/600'
+$options.orbit.leg=1
+$options.orbit.remaining=279
+$options.orbit.data=[pscustomobject]@{'kit.123'='count|Rounds|5'; 'wiki.123.Guide'='Kept'}
 $options.Seconds=87
 $options.desk.laptop=2
 $options.MinimizeOnHop=$false
@@ -239,6 +243,7 @@ Assert-Test ((Get-Snapshot $data) -ceq $after) 'Every profile file identical aft
 Invoke-Desktop Reopened
 foreach($n in $history.Keys){Assert-Test ((Get-FileHash "$data\$n").Hash -eq $history[$n]) "Reopened $n unchanged"}
 $settings=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
+Assert-Test ($settings.orbit.remaining -eq 279 -and $settings.orbit.leg -eq 1 -and $settings.orbit.route -eq '123/300,456/600' -and $settings.orbit.data.'kit.123' -eq 'count|Rounds|5' -and $settings.orbit.data.'wiki.123.Guide' -eq 'Kept') 'Orbit route checkpoint, panel and wiki preserved'
 Assert-Test ($settings.desk.laptop -eq 2 -and $settings.MinimizeOnHop -eq $false) "Laptop mode and focus setting retained"
 Assert-Test ($settings.MinimumLobby.'123' -eq 2 -and $settings.ClearReason -eq 'Manual / 3 visits') 'Lobby limits and history diagnostics persisted'
 Assert-Test ($settings.Seconds -eq 87 -and ($settings.Fav -join ',') -eq '123,456' -and $settings.desk.muted -eq 'after migration' -and $settings.GameGain -eq 76 -and $settings.ClipLength -eq 22) 'New and migrated settings survive reopening'

@@ -42,8 +42,11 @@ namespace Hopline {
   string routeJob95;
   int Cool95{get{return (int)Math.Max(0,(cool95-Now+999)/1000);}}
   void Strike95(){if(++strikes95>=2)cool95=Now+Math.Min(120,15*(strikes95-1))*1000;}
+  bool RouteWarning95{get{return routeOn95&&!waiting95&&!Locked&&!closing&&orbit.leg+1<legs95.Count;}}
+  long RouteDue95{get{return routeTime95+orbit.remaining*1000L;}}
+  void ExtendRoute95(){orbit.remaining=Math.Min(86400,orbit.remaining+30);DismissWarning();Save();ReadIsland();}
   void PauseRoute95(){
-   if(!routeOn95)return;routeOn95=false;waiting95=false;legs95=null;Save();UnregisterStop();
+   if(!routeOn95)return;routeOn95=false;waiting95=false;legs95=null;DismissWarning();Save();UnregisterStop();
   }
   void RouteStart95(string text,bool resume){
    if(Locked||run.On||followRoom||autoDialog||routeOn95||preview)return;
@@ -56,7 +59,7 @@ namespace Hopline {
   async void NextLeg95(){
    if(orbit.leg>=legs95.Count){orbit.leg=orbit.remaining=0;PauseRoute95();Notify8("Route complete");return;}
    var leg=legs95[orbit.leg];waiting95=true;
-   if(orbit.remaining<1||orbit.remaining>leg.seconds)orbit.remaining=leg.seconds;
+   if(orbit.remaining<1||orbit.remaining>86400)orbit.remaining=leg.seconds;
    Save();routeTime95=Now;
    if(InGame&&live.place==leg.game){routeJob95=live.job;waiting95=false;return;}
    if(OfflineNow()||Browser.Wait>0||Cool95>0||Now-lastLaunch<3000){PauseRoute95();Notify8("Route paused. Resume when connected and ready.");return;}
@@ -78,8 +81,8 @@ namespace Hopline {
    if(elapsed>12){PauseRoute95();return;}
    int before=orbit.remaining;orbit.remaining=Math.Max(0,before-elapsed);routeTime95+=elapsed*1000;
    if(before/30!=orbit.remaining/30)Save();
-   if(before>5&&orbit.remaining<=5)Notify8("Route ends this stop in 5s   ·   "+StopLabel+" to stop");
-   if(orbit.remaining==0){orbit.leg++;NextLeg95();}
+   if(orbit.remaining<=5&&RouteWarning95)Warn();
+   if(orbit.remaining==0){DismissWarning();orbit.leg++;NextLeg95();}
   }
   async Task<Browser.FreshSelection> Race95(string g,int slots,int count,CancellationToken ct){
    using(var stop=CancellationTokenSource.CreateLinkedTokenSource(ct)){

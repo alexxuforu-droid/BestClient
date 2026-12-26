@@ -69,36 +69,37 @@ namespace Hopline {
   }
   bool ScheduledHop {get{return !halt9&&!unavailable&&run.On&&run.Anchor!=null&&!armed&&pending==null&&!retrying&&!closing;}}
   void Warn(){
-   int left=run.Left(Now);
-   if(!ScheduledHop||left<1||left>5){DismissWarning();return;}
+   bool touring=RouteWarning95;int left=touring?orbit.remaining:run.Left(Now);
+   if(!(touring||ScheduledHop)||left<1||left>5){DismissWarning();return;}
    if(warning==null){
     if(island==null)Island(true);
     if(island==null)return;
     notice=null;
-    int generation=run.Generation;long deadline=run.Due;
+    int generation=run.Generation;long deadline=touring?RouteDue95:run.Due;
     var active=warning=Box(Ghost,0,null);
-    Func<bool> valid=()=>warning==active&&generation==run.Generation&&deadline==run.Due&&ScheduledHop&&Now<deadline;
+    Func<bool> valid=()=>warning==active&&generation==run.Generation&&(touring?RouteWarning95&&deadline==RouteDue95:deadline==run.Due&&ScheduledHop)&&Now<deadline;
     const string amber="#FFAD36";
     snooze=Round(Row(Pict(11,"#201204"),Gap(Label("Snooze +30s",14,"#201204",true),6)),"Snooze this hop by 30 seconds",166,amber,delegate{
      if(!valid())return;
+     if(touring){ExtendRoute95();return;}
      run.Due+=30000;
      DismissWarning();UpdateRun();SetCadence();Note("Hop postponed by 30 seconds.  "+SessionHint);
     });
-    stayButton=Round(Row(Pict(12,Ink),Gap(Label("Stay",14,Ink,true),5)),"Stop auto hop and bookmark this server",112,"#28282A",delegate{if(valid())Stay();});
+    stayButton=Round(Row(Pict(12,Ink),Gap(Label("Stay",14,Ink,true),5)),"Stop auto hop and bookmark this server",112,"#28282A",delegate{if(valid()){if(touring)PauseRoute95();else Stay();}});
     progress=Box(amber,2,null);progress.Height=4;progress.HorizontalAlignment=HorizontalAlignment.Left;
     var track=Box("#382817",2,progress);track.Width=154;
     var actions=Row(snooze,Gap(stayButton,10));actions.HorizontalAlignment=HorizontalAlignment.Center;
     warningClock=Label("",18,amber,true);
-    var top=Pair(Row(Pict(11,amber),Gap(Label("Next hop",13,Ink,true),5)),warningClock);top.Width=154;
+    var top=Pair(Row(Pict(11,amber),Gap(Label(touring?"Next game":"Next hop",13,Ink,true),5)),warningClock);top.Width=154;
     var timer=Col(top,Gap(track,0,5));var line=Row(timer,Gap(actions,10));line.HorizontalAlignment=HorizontalAlignment.Center;active.Child=line;RegisterEdgeWarning(line,timer,actions);
     islandBody.Child=active;Transparent(island,false);shownSeconds=0;Morph(true,true);
 
    }
    if(left!=shownSeconds){
     shownSeconds=left;warningClock.Text=Duration(left);
-    double start=154*Math.Min(1,(run.Due-Now)/5000.0);
+    double start=154*Math.Min(1,((touring?RouteDue95:run.Due)-Now)/5000.0);
     progress.Width=start;
-    if(Animate)progress.BeginAnimation(WidthProperty,new System.Windows.Media.Animation.DoubleAnimation(start,0,TimeSpan.FromMilliseconds(Math.Max(1,run.Due-Now))));
+    if(Animate)progress.BeginAnimation(WidthProperty,new System.Windows.Media.Animation.DoubleAnimation(start,0,TimeSpan.FromMilliseconds(Math.Max(1,(touring?RouteDue95:run.Due)-Now))));
    }
   }
   void UpdateRun(){

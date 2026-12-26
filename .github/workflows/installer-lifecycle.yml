@@ -24,6 +24,10 @@ jobs:
           if($LASTEXITCODE){throw 'QR reference missing'}
           python ./tests/VerifyPair.py
           if($LASTEXITCODE){throw 'Matrix mismatch'}
+          npm install --prefix "$env:RUNNER_TEMP" --ignore-scripts --no-audit --no-fund playwright-core@1.55.1
+          if($LASTEXITCODE){throw 'Browser harness missing'}
+          node ./tests/Voice95.cjs
+          if($LASTEXITCODE){throw 'Voice handshake failed'}
           ./tests/VerifyFocus.ps1 -App (Join-Path $PWD 'dist\app')
         shell: pwsh
       - uses: actions/upload-artifact@v4

@@ -78,8 +78,20 @@ namespace Hopline {
   }
   void Workshop95(StackPanel b,CancellationToken ct){
    string g=Game95,key="kit."+g;var specs=Pad95(Read95(key,"count|Runs|10\ncheck|Daily quest\ntimer|Return|300\nformula|After tax|x*0.7\nnote|Next goal\ncopy|Copy greeting|Good game!"),138);
-   Section85(b,"Build a panel   /   "+NameOf(g),Wrap("One tool per line. Use count, check, timer, formula, note or copy. Separate type, label and optional target, seconds, formula or text with |. Count targets and timers trigger reminders."),specs,
-    Row(Go("Save panel",()=>{Put95(key,specs.Text);Again95();}),Do9("Float panel",()=>Float95("Tools "+g,Board95(key,specs.Text),440,510)),Do9("Calculator",Calc95)),Board95(key,specs.Text));
+   var label95=Entry85("Runs",null,148);var param95=Entry85("10",null,143);
+
+   int tool=0;var picker=new Border();Action<int> select=null;select=i=>{
+    tool=i;label95.Text=new[]{"Runs","Daily goal","Return","After tax","Next goal","Greeting"}[i];
+    param95.Text=new[]{"10","","300","x*0.7","","Good game!"}[i];picker.Child=Choices(new[]{"Counter","Checklist","Timer","Formula","Note","Copy"},i,select);
+   };select(0);
+   var livePreview=new Border{Child=Board95(key,specs.Text)};
+   var add=Row(Label85("Label",label95),Label85("Target, seconds, formula or text",param95),Do9("Add tool",()=>{
+    if(label95.Text.Trim()==""||label95.Text.Contains("|")||param95.Text.Contains("|")||specs.Text.Split('\n').Length>=24){Report9("Use a label, no | characters and at most 24 tools.");return;}
+    specs.Text=(specs.Text.Trim()+"\n"+new[]{"count","check","timer","formula","note","copy"}[tool]+"|"+label95.Text.Trim()+"|"+param95.Text).Trim();
+    livePreview.Child=Board95(key,specs.Text);
+   }),Do9("Clear draft",()=>{specs.Text="";livePreview.Child=null;}));
+   Section85(b,"Build a panel   /   "+NameOf(g),Wrap("Select a component and add it to your panel. Count targets and timers trigger reminders."),picker,add,new Expander{Header=T("Edit rows directly",13,Tone),Content=specs},
+    Row(Go("Save panel",()=>{Put95(key,specs.Text);Again95();}),Do9("Float panel",()=>Float95("Tools "+g,Board95(key,specs.Text),440,510)),Do9("Calculator",Calc95)),livePreview);
    var give=Entry85("3*200 + 50");var get=Entry85("1.2K");var trade=Wrap("");
    Section85(b,"Trade desk",Wrap("Enter quantities × prices as expressions. Use * for multiplication, K, M, B or T for large values."),Row(Label85("Give",give),Label85("Receive",get),Do9("Compare",()=>{try{decimal a=Math95.Eval(give.Text),d=Math95.Eval(get.Text)-a;trade.Text="Break-even "+a+"   ·   net "+d+(a>0?"   /   "+(d/a).ToString("P1"):"");}catch{trade.Text="Check both expressions.";}})),trade);
    var wallet=Entry85("500",null,96);var rate=Entry85("30",null,96);var goal=Entry85("10K",null,96);var upgrades=Pad95(Read95("sim."+g,"1000,25\n2000,60"),68);var forecast=Wrap("");

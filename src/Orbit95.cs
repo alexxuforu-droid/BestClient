@@ -90,6 +90,10 @@ namespace Hopline {
      if(i==2){var pad=Pad95(Read95("goal"),64);c.Children.Add(pad);c.Children.Add(Do9("Save objectives",()=>Put95("goal",pad.Text),140));}
      if(i==3)c.Children.Add(Wrap(String.Join("\n",queue.Take(5).Select(RoomLine9).DefaultIfEmpty("No queued servers"))));
      var bar=Pair(T(ids[i],16,Ink,true),Row(Do9("↑",()=>{int k=order.IndexOf(i);if(k>0){order.RemoveAt(k);order.Insert(k-1,i);Put95("order",String.Join(",",order));draw();}},42),Do9("Detach",()=>{var p=c.Parent as Panel;if(p!=null)p.Children.Remove(c);Float95(ids[i],c,400,245);},82)));
+     bar.ToolTip="Drag the header onto another panel to reorder";bar.AllowDrop=true;
+     bar.MouseMove+=(sender,e)=>{if(e.LeftButton==System.Windows.Input.MouseButtonState.Pressed)DragDrop.DoDragDrop(bar,new DataObject("BestClient.Card",i.ToString()),DragDropEffects.Move);};
+     bar.Drop+=(sender,e)=>{int source;if(!int.TryParse(e.Data.GetData("BestClient.Card") as string,out source)||source==i||!order.Contains(source))return;
+      int k=order.IndexOf(i);order.Remove(source);order.Insert(k,source);Put95("order",String.Join(",",order));draw();};
      blocks.Children.Add(Gap(Box(Card,12,Col(bar,c),12,Line),0,10));
     }
    };draw();stack.Children.Add(Do9("Refresh panels",draw,150));stack.Children.Add(blocks);
@@ -100,7 +104,7 @@ namespace Hopline {
   }
   void Home95(StackPanel b){
    string g=Game95;
-   Section85(b,"Mission control",Wrap("Move the dashboard to another screen. Reorder cards with ↑ or detach them into resizable windows."),Row(Go("Dashboard",Dash95),Do9("Calculator",Calc95),Do9("Save layout",()=>Layout95(false)),Do9("Recall layout",()=>Layout95(true))));
+   Section85(b,"Mission control",Wrap("Move the dashboard to another screen. Drag card headers to reorder or detach them into resizable windows."),Row(Go("Dashboard",Dash95),Do9("Calculator",Calc95),Do9("Save layout",()=>Layout95(false)),Do9("Recall layout",()=>Layout95(true))));
    if(g!="general")Section85(b,NameOf(g)+"   /   "+(orbit.presets.ContainsKey(g)?"Profile ready":"Use current setup"),Wrap("Remember replay defaults, audio gain, click intervals, island controls and whether the dashboard is open. Applies on connection. Recording and clicking never start automatically."),
     Row(Do9("Capture setup",()=>{orbit.presets[g]=Preset95.Take(opt,dashText95!=null);Save();Again95();}),Do9("Forget",()=>{orbit.presets.Remove(g);if(profile95==g)UndoProfile95();Save();Again95();}),Do9("Settings",()=>Nav(3))));
    LinkPanel95(b);PassportPanel95(b);

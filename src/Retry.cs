@@ -90,6 +90,7 @@ namespace Hopline {
   void SetCadence(){
    if(preview||closing)return;
    int ms=sleeping&&!run.On&&recorder==null&&room==null&&book.alarms.Count==0?(economy&&book.active==null&&!InGame?4000:2000):1000;
+   if(routeOn95)ms=1000;
    if(pending!=null)ms=400;
    else if(run.On&&!armed){
     long wait=(retrying?retryAt:run.Due)-Now;
