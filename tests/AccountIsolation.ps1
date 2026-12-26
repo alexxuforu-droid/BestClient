@@ -20,17 +20,17 @@ try{
  $env:APPDATA=Join-Path $env:USERPROFILE 'AppData\Roaming'
  $env:TEMP=$env:TMP=Join-Path $env:LOCALAPPDATA 'Temp'
  [void][IO.Directory]::CreateDirectory($env:TEMP)
- $homeDir=[Environment]::GetFolderPath('LocalApplicationData','Create')
+ $homeDir=$env:LOCALAPPDATA
  if($homeDir -notlike "*\$name\AppData\Local"){throw "Unexpected profile root $homeDir"}
  $app=Join-Path $homeDir 'BestClient Desktop\BestClient.exe'
- $link=Join-Path ([Environment]::GetFolderPath('Programs')) 'BestClient.lnk'
+ $link=Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\BestClient.lnk'
  $marker=Join-Path $homeDir 'BestClient\Profile\marker.txt'
  $product='{46CE6FB8-7A31-4DBB-9AC5-6BB3B832ABF6}'
  $wi=New-Object -ComObject WindowsInstaller.Installer
  $msi=Join-Path $PSScriptRoot 'BestClient.msi'
  if((Get-FileHash $msi).Hash -ne $hash){throw 'Package mismatch'}
  function Confirm-Install($present){
-  if((Test-Path $app) -ne $present -or (Test-Path $link) -ne $present -or ($wi.ProductState($product) -eq 5) -ne $present){throw "Unexpected installation state, expected $present"}
+  if((Test-Path $app) -ne $present -or (Test-Path $link) -ne $present -or ($wi.ProductState($product) -eq 5) -ne $present){throw "Expected $present, app $(Test-Path $app), link $(Test-Path $link), product $($wi.ProductState($product))"}
  }
  function Run-Msi($action){
   $p=Start-Process msiexec.exe -ArgumentList "$action ""$msi"" /qn /norestart" -WindowStyle Hidden -Wait -PassThru
