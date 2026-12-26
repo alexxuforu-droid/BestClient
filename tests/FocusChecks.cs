@@ -10,15 +10,21 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Hopline;
-using Microsoft.Win32;
+using System.Threading;
 class FocusChecks {
  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+ [DllImport("user32.dll")] static extern bool SetCursorPos(int x,int y);
+ [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(long xy);
+ [DllImport("user32.dll")] static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr extra);
  [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd,int message,IntPtr wp,IntPtr lp);
  [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint first,uint last,IntPtr module,Hook cb,uint process,uint thread,uint flags);
  [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
  delegate void Hook(IntPtr hook,uint evt,IntPtr hwnd,int obj,int child,uint tid,uint time);
  static Shell w;
- static Window island,other;
+ static Window island;
+ static Process other;
+ static bool started;
  static int steals,changes,observations;
  static bool measuring;
  static string root=AppDomain.CurrentDomain.BaseDirectory;
@@ -48,12 +54,14 @@ class FocusChecks {
   Check(island!=null&&island.IsVisible,"visible island");
   w.Activated+=delegate{if(measuring)steals++;};
   island.Activated+=delegate{if(measuring)steals++;};
-  other=new Window{Title="Foreground control",Width=350,Height=230,Top=260,Left=10,Content=new TextBox{Text="Keep input here"}};
-  other.Show();otherHandle=new WindowInteropHelper(other).Handle;
+  other=Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,"--control"){UseShellExecute=false});
+  for(int n=0;n<60&&otherHandle==IntPtr.Zero;n++){
+   await Task.Delay(100);other.Refresh();otherHandle=other.MainWindowHandle;
+  }
   var hook=SetWinEventHook(3,3,IntPtr.Zero,watch,0,0,0);
   Check(hook!=IntPtr.Zero,"foreground hook installed");
   try{
-   other.Activate();await Task.Delay(400);
+   SetForegroundWindow(otherHandle);await Task.Delay(400);
    Log("control="+otherHandle+" foreground="+GetForegroundWindow());
    Check(otherHandle!=IntPtr.Zero&&GetForegroundWindow()==otherHandle,"control owns foreground");
    var ih=new WindowInteropHelper(island).Handle;
@@ -64,6 +72,26 @@ class FocusChecks {
    Call("ReadIsland");
    Call("Morph",true,true);await Observe(500);
    Call("Morph",false,true);await Observe(500);
+   // Drive the displayed island using the detached server source only for this click.
+   var button=(Button)Get("quickButton");
+   var testRoom=new Room{id=Guid.NewGuid().ToString(),maxPlayers=25,playing=3,ping=30};
+   Func<string,int,string,CancellationToken,Task<Hopline.Page>> fake=(game,sort,cursor,ct)=>Task.FromResult(new Hopline.Page{data=new System.Collections.Generic.List<Room>{testRoom}});
+   Set("PreviewFreshPage",fake);
+   Set("preview",true);
+   Check(button.IsVisible&&button.IsEnabled&&button.ActualWidth>0,"visible enabled island button");
+   var point=button.PointToScreen(new Point(button.ActualWidth/2,button.ActualHeight/2));
+   int x=(int)point.X,y=(int)point.Y;
+   if(SetCursorPos(x,y)&&WindowFromPoint(((long)y<<32)|(uint)x)==ih){
+    mouse_event(2,0,0,0,UIntPtr.Zero);mouse_event(4,0,0,0,UIntPtr.Zero);
+    Log("Native pointer input");
+   }else{
+    Log("Desktop pointer unavailable. Exercising routed WPF button input.");
+    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   }
+   await Observe(600);
+   Check((string)Get("pending")==testRoom.id,"island click selected the fixture server without activation");
+   Set("preview",false);Set("pending",null);Set("PreviewFreshPage",null);Set("lastLaunch",-30000L);
+   Call("ReadIsland");await Observe(500);
    var sw=Stopwatch.StartNew();
    using(var process=Process.GetCurrentProcess()){
     var start=process.TotalProcessorTime;
@@ -91,12 +119,16 @@ class FocusChecks {
    }
    Check(steals==0&&changes==0,"zero app activations or foreground changes across "+observations+" foreground observations");
    // Negative control proves both observers can detect an activation.
-   w.WindowState=WindowState.Normal;w.Activate();await Task.Delay(400);
+   w.WindowState=WindowState.Normal;SetForegroundWindow(new WindowInteropHelper(w).Handle);w.Activate();await Task.Delay(400);
    Check(steals>0&&changes>0,"deliberate activation detected by both observers");
   }finally{measuring=false;UnhookWinEvent(hook);}
  }
  [STAThread] static int Main(string[] args){
   if(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")return 2;
+  if(args.Length==1&&args[0]=="--control"){
+   var control=new Window{Title="Foreground control",Width=350,Height=230,Top=260,Left=10,Content=new TextBox{Text="Keep input here"}};
+   control.ShowDialog();return 0;
+  }
   if(args.Length==1){
    Log("Stub received "+args[0]);
    Guid job;var parts=args[0].TrimEnd('/').Split('=');
@@ -107,10 +139,10 @@ class FocusChecks {
   var folder=Path.Combine(root,"profile");Directory.CreateDirectory(folder);
   w=new Shell(folder,false);
   w.ContentRendered+=async delegate{
-   if(other!=null)return;
+   if(started)return;started=true;
    try{await Exercise();app.Shutdown(0);}
    catch(Exception ex){Log(ex.ToString());app.Shutdown(1);}
   };
-  return app.Run(w);
+  try{return app.Run(w);}finally{if(other!=null&&!other.HasExited)other.CloseMainWindow();}
  }
 }
