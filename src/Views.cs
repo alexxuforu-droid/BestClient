@@ -25,7 +25,7 @@ public sealed partial class Shell {
  static T Gap<T>(T el,double l=0,double t=0,double r=0,double b=0) where T:FrameworkElement {el.Margin=new Thickness(l,t,r,b);return el;}
  static TextBlock T(string s,double size=14,string color=Ink,bool bold=false){
   if(contrast10&&color==Muted)color=Ink;
-  return new TextBlock{Text=s,FontFamily=bold?displayFace:bodyFace,FontSize=size,Foreground=B(color),VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.Normal,TextTrimming=TextTrimming.CharacterEllipsis};
+  return new TextBlock{Text=s,FontFamily=bold?displayFace:bodyFace,FontSize=size,Foreground=B(color),VerticalAlignment=VerticalAlignment.Center,FontWeight=bold&&size>=18?FontWeights.SemiBold:FontWeights.Normal,TextTrimming=TextTrimming.CharacterEllipsis};
  }
  static Border Box(string fill,double radius,UIElement child,double pad=0,string edge=null){
   var box=new Border{Child=child,CornerRadius=new CornerRadius(radius),Background=B(fill),Padding=new Thickness(pad)};

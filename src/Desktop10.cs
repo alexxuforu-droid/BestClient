@@ -83,8 +83,8 @@ namespace Hopline {
    p.fav=opt.Fav;p.recent=opt.Recent;p.filters=opt.Profiles;p.friends=db.friends;p.later=db.later;p.archive=db.archive;p.folders=db.folders;p.cart=db.cart;p.taste=db.taste;p.time=db.time;
    opt.Fav=n.fav;opt.Recent=n.recent;opt.Profiles=n.filters;db.friends=n.friends;db.later=n.later;db.archive=n.archive;db.folders=n.folders;db.cart=n.cart;db.taste=n.taste;db.time=n.time;db.user=n.user;
    client10.active=index;client10.accounts[index]=new Library10{name=n.name,user=n.user,accent=n.accent,store=n.store};
-   address10=secret10=filter10=kind10="";space10=null;modelUrl10=modelOwner10=null;snapshot10=null;team9.Clear();meetCount9=0;
-   tabs10.Clear();activeTab10=0;library10.Clear();query10.Clear();state10=null;Save();Switch(24);
+   address10=secret10=filter10="";space10=null;modelUrl10=modelOwner10=null;snapshot10=null;team9.Clear();meetCount9=0;
+   tabs10.Clear();activeTab10=0;library10.Clear();answers.Clear();focus10=compare=null;query10.Clear();state10=null;Save();Switch(24);
   }
    public class Release10{public string tag_name,name,digest,browser_download_url;public Release10[] assets;public long size;}
   const string Repo10="https://github.com/alexxuforu-droid/BestClient";
@@ -129,8 +129,8 @@ namespace Hopline {
    }
    var colors=new WrapPanel();foreach(var color in new[]{Accent,"#BDABFF","#FFAD94","#81F1C0"})colors.Children.Add(Gap(Btn(T(person10.accent==color?"✓":"",14,Side),72,30,color,color,()=>{person10.accent=color;Save();R10();}),0,0,10));
    Section85(body,"Appearance",colors,Row(A10("Home layout",()=>Switch(33)),A10("Atmosphere",()=>Nav(3)),A10("Normal",()=>{client10.scale=0;Scale10();Save();}),A10("Larger text",()=>{client10.scale=2;Scale10();Save();})));
-   Section85(body,"Accessibility",Row(Label85("Reduce motion",Toggle(client10.reduce,v=>{reduce10=client10.reduce=v;Save();})),Label85("High contrast",Toggle(client10.contrast,v=>{contrast10=client10.contrast=v;Save();})),Label85("Gold highlights",Toggle(client10.colors,v=>{client10.colors=v;Save();}))),Wrap("Changes apply on the next page. Text scaling adapts to window width."));
-   Section85(body,"Play",Row(Label85("Shift + Tab overlay",Toggle(Get10("overlay")!="off",v=>Put10("overlay",v?null:"off"))),Label85("Cache only browsing",Toggle(client10.offline,v=>{client10.offline=v;Save();state10=null;Chrome10();})),A10("Big Picture",Big10)),Wrap("F11 or Start exits Big Picture. D-pad navigates, A selects, B returns home. Offline browsing uses cached catalog data. Separate desktop tools may still connect."));
+   Section85(body,"Accessibility",Row(Field10("Reduce motion",Toggle(client10.reduce,v=>{reduce10=client10.reduce=v;Save();})),Field10("High contrast",Toggle(client10.contrast,v=>{contrast10=client10.contrast=v;Save();})),Field10("Gold highlights",Toggle(client10.colors,v=>{client10.colors=v;Save();}))),Wrap("Changes apply on the next page. Text scaling adapts to window width."));
+   Section85(body,"Play",Row(Field10("Shift + Tab overlay",Toggle(Get10("overlay")!="off",v=>Put10("overlay",v?null:"off"))),Field10("Cache only browsing",Toggle(client10.offline,v=>{client10.offline=v;Save();state10=null;Chrome10();})),A10("Big Picture",Big10)),Wrap("F11 or Start exits Big Picture. D-pad navigates, A selects, B returns home. Offline browsing uses cached catalog data. Separate desktop tools may still connect."));
    Section85(body,"Shortcuts",Wrap("Ctrl K search    ·    Ctrl T new tab    ·    Ctrl W close    ·    Ctrl Tab next"),new WrapPanel{Children={A10("Downloads",()=>Switch(27)),A10("History",()=>Nav(2)),A10("Orbit",()=>Nav(6)),A10("Groups",()=>Switch(5)),A10("Planner",()=>Switch(7)),A10("Accounts",()=>Switch(24))}});
   }
  }

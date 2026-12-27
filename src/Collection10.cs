@@ -25,11 +25,11 @@ namespace Hopline {
   async Task ItemPage10(StackPanel body,string q,CancellationToken ct){
    var info=await Try10("https://economy.roblox.com/v2/assets/"+q+"/details",ct);
    var price=info.priceInRobux;string name=info.name??("Item "+q);var image=Box(Side,15,null);image.Width=image.Height=150;
-   Pictures(new Dictionary<long,Border>{{long.Parse(q),image}},"assets",ct);
+   Pictures(new Dictionary<long,Border>{{long.Parse(q),image}},"market",ct);
    bool saved=Get10("wish."+q)!="";var target=Entry85(Get10("target."+q,"0"));
    Section85(body,name,image,Wrap(Short10(info.description,420)),T(price>0?price+" R$":"No listed price",20,Tint10),
     Row(A10("Roblox",()=>External("catalog/"+q)),A10(saved?"Remove":"Wishlist",()=>{Put10("wish."+q,saved?null:name);R10();}),A10("Wallet",()=>Switch(18)),A10("Wear in draft",()=>{Put10("draft",String.Join(",",Ids10(q+","+Get10("draft"))));Switch(16);})),
-    Row(Label85("Alert below R$",target),A10("Track",()=>{int n;if(int.TryParse(target.Text,out n)&&n>=0){Put10("target."+q,n.ToString());Put10("wish."+q,name);R10();}})));
+    Row(Field10("Alert below R$",target),A10("Track",()=>{int n;if(int.TryParse(target.Text,out n)&&n>=0){Put10("target."+q,n.ToString());Put10("wish."+q,name);R10();}})));
    if(price>0&&!preview&&!client10.offline){var history=Get10("prices."+q).Split('|').Where(x=>x!=""&&!x.StartsWith(DateTime.Today.ToString("yyyy-MM-dd"))).ToList();history.Add(DateTime.Today.ToString("yyyy-MM-dd")+"   "+price);Put10("prices."+q,String.Join("|",history.Skip(Math.Max(0,history.Count-30))));}
    body.Children.Add(Wrap(Get10("prices."+q).Replace("|","\n")));
    var sale=await Try10("https://economy.roblox.com/v1/assets/"+q+"/resale-data",ct);
@@ -50,8 +50,8 @@ namespace Hopline {
    var budget=Entry85(Get10("budget","0"));var csv=Pad95(Get10("ledger"),85);csv.MaxLength=25000;
    var costs=Costs10(csv.Text);long spent=costs.Where(x=>x.Key.StartsWith(DateTime.Now.ToString("yyyy-MM"))).Sum(x=>x.Value);
    long cap;long.TryParse(budget.Text,out cap);
-   Section85(b,spent+" R$ this month    /    "+(cap-spent)+" remaining",Wrap("Paste expenses as YYYY-MM-DD,category,amount. Saving replaces the local ledger."),csv,Row(Label85("Monthly R$",budget),A10("Save",()=>{try{Costs10(csv.Text);int n;if(!int.TryParse(budget.Text,out n)||n<0)throw new FormatException();Put10("budget",n.ToString());Put10("ledger",csv.Text);R10();}catch{Say10("Check the date, category and whole Robux amount on each row.");}}),A10("Transactions",()=>External("transactions"))),Wrap(String.Join("\n",costs.OrderByDescending(x=>x.Key).Take(18).Select(x=>x.Key+"    "+x.Value+" R$"))));
-   var add=Entry85("");b.Children.Add(Row(Label85("Asset ID",add),A10("Inspect",()=>{if(Id10(add.Text))Switch(31,add.Text);}),A10("Marketplace",()=>Switch(4))));
+   Section85(b,spent+" R$ this month    /    "+(cap-spent)+" remaining",Wrap("Paste expenses as YYYY-MM-DD,category,amount. Saving replaces the local ledger."),csv,Row(Field10("Monthly R$",budget),A10("Save",()=>{try{Costs10(csv.Text);int n;if(!int.TryParse(budget.Text,out n)||n<0)throw new FormatException();Put10("budget",n.ToString());Put10("ledger",csv.Text);R10();}catch{Say10("Check the date, category and whole Robux amount on each row.");}}),A10("Transactions",()=>External("transactions"))),Wrap(String.Join("\n",costs.OrderByDescending(x=>x.Key).Take(18).Select(x=>x.Key+"    "+x.Value+" R$"))));
+   var add=Entry85("");b.Children.Add(Row(Field10("Asset ID",add),A10("Inspect",()=>{if(Id10(add.Text))Switch(31,add.Text);}),A10("Marketplace",()=>Switch(4))));
    foreach(string prefix in new[]{"wish.","limited."}){
     bool wish=prefix=="wish.";var total=T("",16,Tint10);long sum=0;int unknown=0;Section85(b,wish?"Wishlist":"Limited portfolio   /   one of each",total);
     var list=person10.store.Where(x=>x.Key.StartsWith(prefix)).ToArray();var rows=list.Skip(offset).Take(10).ToArray();
@@ -72,13 +72,13 @@ namespace Hopline {
     await Avatar10(b,user,ct);ct.ThrowIfCancellationRequested();
     var name=Entry85("Look "+(1+person10.store.Keys.Count(x=>x.StartsWith("look."))));var ids=Entry85(Get10("draft"),null,380);
     Section85(b,"Outfit board",Wrap("Comma-separated asset IDs. Save combinations locally, then equip owned items in Roblox."),Row(ids,A10("Preview",()=>{Put10("draft",String.Join(",",Ids10(ids.Text)));R10();})),Row(name,A10("Save look",()=>{if(name.Text.Trim()!=""){Put10("look."+Short10(name.Text,30),String.Join(",",Ids10(ids.Text)));R10();}}),A10("Equip online",()=>External("my/avatar"))));
-    var panel=new WrapPanel();var pics=new Dictionary<long,Border>();foreach(string key in Ids10(Get10("draft")).Take(16)){var x=Box(Side,12,null);x.Width=x.Height=90;pics[long.Parse(key)]=x;panel.Children.Add(Btn(x,100,100,Ghost,key,()=>Switch(31,key)));}b.Children.Add(panel);if(pics.Count>0)Pictures(pics,"assets",ct);
+    var panel=new WrapPanel();var pics=new Dictionary<long,Border>();foreach(string key in Ids10(Get10("draft")).Take(16)){var x=Box(Side,12,null);x.Width=x.Height=90;pics[long.Parse(key)]=x;panel.Children.Add(Btn(x,100,100,Ghost,key,()=>Switch(31,key)));}b.Children.Add(panel);if(pics.Count>0)Pictures(pics,"market",ct);
     foreach(var x in person10.store.Where(x=>x.Key.StartsWith("look.")))b.Children.Add(GroupLine(T(x.Key.Substring(5)),Row(A10("Load",()=>{Put10("draft",x.Value);R10();}),A10("Delete",()=>{Put10(x.Key,null);R10();}))));return;
    }
    if(id==17){
     var who=Entry85(user);var type=new ComboBox{ItemsSource=new[]{"Hats","Shirts","Pants","Hair","Faces","Gear"},SelectedIndex=0,Width=125};var codes=new[]{8,11,12,41,18,19};
     int j;int.TryParse(Get10("assetType"),out j);type.SelectedIndex=Math.Max(0,Math.Min(j,5));
-    b.Children.Add(Row(Label85("Public user ID",who),type,A10("Load",()=>{if(Id10(who.Text)){Put10("assetType",type.SelectedIndex.ToString());Switch(17,who.Text);}}),A10("My inventory",()=>External("users/inventory"))));
+    b.Children.Add(Row(Field10("Public user ID",who),type,A10("Load",()=>{if(Id10(who.Text)){Put10("assetType",type.SelectedIndex.ToString());Switch(17,who.Text);}}),A10("My inventory",()=>External("users/inventory"))));
     if(!Id10(user))return;var data=await Try10("https://inventory.roblox.com/v2/users/"+user+"/inventory/"+codes[type.SelectedIndex]+"?limit=100&sortOrder=Desc",ct);
     var rows=(data.data??new Item[0]).Where(x=>Id10(x.assetId)).ToArray();if(rows.Length==0)b.Children.Add(Wrap("Empty, private or unavailable. Check visibility on Roblox."));
     foreach(var r in rows.Skip(offset).Take(12))b.Children.Add(GroupLine(T(r.assetName??r.assetId),Row(A10("View",()=>Switch(31,r.assetId)),A10("Add to look",()=>{Put10("draft",String.Join(",",Ids10(r.assetId+","+Get10("draft"))));Say10("Saved in Studio.");}))));
@@ -86,7 +86,7 @@ namespace Hopline {
    }
    if(id==20){
     var name=Entry85(Account10);var bio=Entry85(Get10("bio"),null,360);
-    Section85(b,Account10,Wrap(Get10("bio")),Row(Label85("Local name",name),Label85("Tagline",bio)),Row(A10("Save",()=>{person10.name=Short10(name.Text,24);Put10("bio",Short10(bio.Text,160));R10();}),A10("Accounts",()=>Switch(24)),A10("Customize",()=>Switch(33)),A10("Roblox",()=>{if(Id10(user))Switch(30,user);})));
+    Section85(b,Account10,Wrap(Get10("bio")),Row(Field10("Local name",name),Field10("Tagline",bio)),Row(A10("Save",()=>{person10.name=Short10(name.Text,24);Put10("bio",Short10(bio.Text,160));R10();}),A10("Accounts",()=>Switch(24)),A10("Customize",()=>Switch(33)),A10("Roblox",()=>{if(Id10(user))Switch(30,user);})));
     foreach(var k in opt.Fav.Take(6))b.Children.Add(A10(Short10(NameOf(k)),()=>Switch(11,k),340));return;
    }
    if(id==22){
@@ -97,11 +97,11 @@ namespace Hopline {
    }
    if(id==21){
     var label=Entry85("");var value=Entry85("");var target=Entry85("");
-    Section85(b,"Personal bests    /    higher wins",Row(Label85("Challenge",label),Label85("Score",value),Label85("Goal",target)),A10("Log attempt",()=>{int score,goal;string k="record."+Short10(label.Text.Trim(),48);if(k.Length<=7||!int.TryParse(value.Text,out score)||!int.TryParse(target.Text,out goal)||goal<1||score<0){Say10("Enter a name, score and positive goal.");return;}int old;int.TryParse(Get10(k).Split('|')[0],out old);Put10(k,Math.Max(score,old)+"|"+goal+"|"+DateTime.Now.ToString("g"));R10();}));
+    Section85(b,"Personal bests    /    higher wins",Row(Field10("Challenge",label),Field10("Score",value),Field10("Goal",target)),A10("Log attempt",()=>{int score,goal;string k="record."+Short10(label.Text.Trim(),48);if(k.Length<=7||!int.TryParse(value.Text,out score)||!int.TryParse(target.Text,out goal)||goal<1||score<0){Say10("Enter a name, score and positive goal.");return;}int old;int.TryParse(Get10(k).Split('|')[0],out old);Put10(k,Math.Max(score,old)+"|"+goal+"|"+DateTime.Now.ToString("g"));R10();}));
     foreach(var p in person10.store.Where(x=>x.Key.StartsWith("record."))){var a=p.Value.Split('|');int score,goal;if(a.Length!=3||!int.TryParse(a[0],out score)||!int.TryParse(a[1],out goal))continue;b.Children.Add(GroupLine(T(p.Key.Substring(7)+"   "+score+" / "+goal+"    "+a[2],14,score>=goal?Green:Ink),A10("Reset",()=>{Put10(p.Key,null);R10();})));}return;
    }
-   string game=id==29&&Id10(q)?q:place;var input=Entry85(game??"");var player=Entry85(user);
-   Section85(b,"Badge checklist",Row(Label85("Place ID",input),Label85("User ID",player),A10("Check",()=>{if(Id10(player.Text))Put10("badgeUser",player.Text);if(Id10(input.Text))Switch(29,input.Text);})));
+   string game=id==29&&Id10(q)?q:place;var input=Entry85(game??"");var player=Entry85(Get10("badgeUser",user));
+   Section85(b,"Badge checklist",Row(Field10("Place ID",input),Field10("User ID",player),A10("Check",()=>{if(Id10(player.Text))Put10("badgeUser",player.Text);if(Id10(input.Text))Switch(29,input.Text);})));
    user=Get10("badgeUser",user);
    foreach(var goal in person10.store.Where(x=>x.Key.StartsWith("badge.")))b.Children.Add(GroupLine(T(goal.Value),A10("Untrack",()=>{Put10(goal.Key,null);R10();})));
    if(!Id10(game))return;var g=await Try10("https://apis.roblox.com/universes/v1/places/"+game+"/universe",ct);

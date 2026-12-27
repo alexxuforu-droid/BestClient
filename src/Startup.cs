@@ -7,7 +7,7 @@ using System.Windows;
 namespace Hopline {
  // No WebView types here. Repair runs before the WPF shell is constructed.
  internal static class Startup {
-  const string Product="{AF2D73A6-185E-4E0C-8C70-92D4B4B33B85}";
+  const string Product="{A1107B6D-CB5D-4C6E-B015-25B4242A0478}";
   [DllImport("msi.dll",CharSet=CharSet.Unicode)]static extern int MsiQueryProductState(string product);
   [DllImport("msi.dll",CharSet=CharSet.Unicode)]static extern uint MsiReinstallFeature(string product,string feature,uint mode);
   [DllImport("msi.dll")]static extern int MsiSetInternalUI(int level,IntPtr owner);

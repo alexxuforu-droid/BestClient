@@ -34,7 +34,14 @@ partial class PlayChecks{
   foreach(string s in new[]{points+"f 1 2 5",points+"f 0 1 2","v NaN 0 0",points}){bool bad=false;try{Mesh10.Read(s);}catch{bad=true;}Require(bad,"malformed OBJ");}
   var ui=(FrameworkElement)w.Content;
   var games=new List<Item>();for(int i=0;i<8;i++)games.Add(new Item{name=new[]{"Summit Run","Night Shift","Wild Frontier","Deep Space","Rush","Velocity","Ascent","Islands"}[i],rootPlaceId=1200+i,universeId=300+i,genreL1="Adventure",playerCount=4300+i,totalUpVotes=350,totalDownVotes=35});
-  Set("library10",games);
+  Set("library10",games);var prev=opt.Recent;opt.Recent=games.Take(4).Select(x=>x.Key).ToList();
+  var party=new Post10{id=12,body="2|en",author="host"};
+  var posts=new[]{new Post10{parent=12,state="live",kind="attendance",author="guest",body="In"},new Post10{parent=12,state="pending",kind="attendance",author="guest2",body="In"},new Post10{parent=12,state="live",kind="progress",body="12"},new Post10{parent=12,state="live",kind="progress",body="8"}};
+  var statics=BindingFlags.Static|BindingFlags.NonPublic;
+  Require((int)typeof(Shell).GetMethod("Seats10",statics).Invoke(null,new object[]{party,posts})==1,"unapproved seats excluded");
+  var scoring=typeof(Shell).GetMethod("Score10",statics);
+  Require((long)scoring.Invoke(null,new object[]{posts,false})==20&&(long)scoring.Invoke(null,new object[]{posts,true})==12,"campaign and challenge totals");
+  Set("space10",new Space10{room="Friends",role="admin",user="host",posts=posts});
   foreach(int i in new[]{0,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33}){
    Call("Switch",i,(i==11||i==30||i==31)?"1200":"");int width=i==23?980:1360;
    ui.Measure(new Size(width,860));ui.Arrange(new Rect(0,0,width,860));ui.UpdateLayout();
@@ -47,6 +54,6 @@ partial class PlayChecks{
    }
   }
   Call("NewTab10",20,"");Call("PickTab10",0);Require((int)Get("section")==33,"tab restore");Call("DropTab10",1);
-  games.Clear();Call("Open95",0);
+  Set("space10",null);opt.Recent=prev;games.Clear();Call("Open95",0);
  }
 }

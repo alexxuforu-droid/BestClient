@@ -57,7 +57,7 @@ namespace Hopline {
      Entries10(body,rows.Take(4),new[]{"users","market","groups"}[i],ct);if(rows.Length==0)body.Children.Add(Wrap("No results available."));}return;
    }
    if(id==33){
-    Section85(body,"Home sections",Row(new[]{"Quick","Recent","Friends","Events","Picks","New"}.Select(x=>(FrameworkElement)Gap(Label85(x,Toggle(Get10(x.ToLowerInvariant())!="off",v=>Put10(x.ToLowerInvariant(),v?null:"off"))),0,0,28)).ToArray()));
+    Section85(body,"Home sections",Row(new[]{"Quick","Recent","Friends","Events","Picks","New"}.Select(x=>(FrameworkElement)Gap(Field10(x,Toggle(Get10(x.ToLowerInvariant())!="off",v=>Put10(x.ToLowerInvariant(),v?null:"off"))),0,0,28)).ToArray()));
     var prefs=Get10("interests").Split(',').Where(x=>x!="").ToList();var choices=new WrapPanel();
     foreach(string tag in new[]{"RPG","Horror","Survival","Roleplay","Simulator","Tycoon","Adventure","Anime","Strategy","Action","Obby","Racing","Fantasy","Puzzle","Trading","Sports"}){
      bool on=prefs.Contains(tag);choices.Children.Add(Gap(Btn((on?"✓  ":"")+tag,126,37,on?"#244976":Slate,tag,()=>{if(!prefs.Remove(tag))prefs.Add(tag);Put10("interests",String.Join(",",prefs));R10();}),0,0,8,8));}
@@ -71,7 +71,7 @@ namespace Hopline {
     var keyword=Entry85(q,null,172);var tags=Entry85(Get10("filter"),null,200);var year=Entry85(Get10("year"),null,70);
     Action filter=()=>{Put10("filter",tags.Text.Trim());Put10("year",year.Text.Trim());Switch(25,keyword.Text.Trim());};
     keyword.KeyDown+=(s,e)=>{if(e.Key==Key.Enter)filter();};
-    Section85(body,"Find your next game",Row(Label85("Search",keyword),Label85("Genre, mechanic or style",tags),Label85("Year",year),Gap(Go("Search",filter),10)),Row(A10("Top picks",()=>{Put10("gems",null);R10();}),A10("Hidden gems",()=>{Put10("gems","1");R10();}),A10("Game links",()=>Switch(26,q)),A10("Full filters",()=>Switch(1,q)),A10("Creators",()=>Switch(12)),A10("Tune",()=>Switch(33),74)));
+    Section85(body,"Find your next game",Row(Field10("Search",keyword),Field10("Genre, mechanic or style",tags),Field10("Year",year),Gap(Go("Search",filter),10)),Row(A10("Top picks",()=>{Put10("gems",null);R10();}),A10("Hidden gems",()=>{Put10("gems","1");R10();}),A10("Game links",()=>Switch(26,q)),A10("Full filters",()=>Switch(1,q)),A10("Creators",()=>Switch(12)),A10("Tune",()=>Switch(33),74)));
     List<Item> all=await Games10(q,ct);ct.ThrowIfCancellationRequested();
     if(id==26){World10(body,all);return;}
     bool gems=Get10("gems")=="1";var list=gems?all.Where(x=>x.totalUpVotes>=20&&x.Rating>=75&&x.playerCount<2000).OrderByDescending(Gem10).ToList():all.OrderByDescending(Interest10).ToList();

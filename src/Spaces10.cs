@@ -31,7 +31,7 @@ namespace Hopline {
  }
  public sealed partial class Shell{
   static readonly HttpClient gateway10=new HttpClient(new HttpClientHandler{UseCookies=false,AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(10),MaxResponseContentBufferSize=6000000};
-  Space10 space10;string address10="",secret10="",kind10="",filter10="";bool posting10;
+  Space10 space10;string address10="",secret10="",filter10="";bool posting10;
   static bool Endpoint10(string s){
    Uri u;return Uri.TryCreate(s,UriKind.Absolute,out u)&&u.UserInfo==""&&u.Query==""&&u.Fragment==""&&u.AbsolutePath=="/"&&(u.Scheme=="https"||u.Scheme=="http"&&u.Host=="127.0.0.1");
   }
@@ -84,6 +84,42 @@ namespace Hopline {
    if(MessageBox.Show(this,"Install "+row.title+" into "+key+"? This replaces the matching entry.","Review workshop content",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
    if(key=="theme"){person10.accent=value;Save();R10();}else Put95(key,value);Say10("Installed   /   "+key);
   }
+  static int Seats10(Post10 party,Post10[] posts){
+   int seats;if(!int.TryParse(party.body.Split('|')[0],out seats)||seats<1||seats>50)return 0;
+   return Math.Max(0,seats-posts.Where(p=>p.parent==party.id&&p.kind=="attendance"&&p.body=="In"&&p.state=="live"&&p.author!=party.author).Select(p=>p.author).Distinct().Count());
+  }
+  static long Score10(IEnumerable<Post10> rows,bool best){
+   var numbers=rows.Where(x=>x.state=="live"&&x.kind=="progress"&&Regex.IsMatch(x.body??"","^[0-9]{1,9}$")).Select(x=>long.Parse(x.body));
+   return best?numbers.DefaultIfEmpty().Max():numbers.Sum();
+  }
+  void Match10(StackPanel body,Space10 s){
+   var game=Entry85(Get10("looking",place??""),null,156);var style=Entry85(Get10("style"),null,165);var seats=Entry85("3",null,70);
+   Action save=()=>{Put10("looking",game.Text.Trim());Put10("style",Short10(style.Text.Trim(),48));};
+   var actions=new WrapPanel{Children={A10("Find party",()=>{save();R10();})}};
+   if(s.role!="reader")actions.Children.Add(A10("Host for 1h",()=>{
+    int n;if(!Id10(game.Text)||!int.TryParse(seats.Text,out n)||n<1||n>50){Say10("Enter a place ID and 1–50 openings.");return;}
+    save();PostSpace10(new Post10{kind="party",title=game.Text,body=n+"|"+Get10("style")});}));
+   Section85(body,"Party finder",Wrap("Match by place and play style within your Space. Seat counts use approved RSVPs, not reservations in Roblox."),Row(Field10("Place ID",game),Field10("Language or style",style),Field10("Openings",seats)),actions);
+   long cutoff=DateTimeOffset.UtcNow.ToUnixTimeSeconds()-3600;
+   var open=s.posts.Where(x=>x.state=="live"&&x.kind=="party"&&x.stamp>=cutoff&&Id10(x.title)&&(!Id10(game.Text)||x.title==game.Text)&&Has10(x.body,style.Text.Trim())).OrderByDescending(x=>x.stamp);
+   int found=0;
+   foreach(var x in open.Take(20)){
+    int left=Seats10(x,s.posts);bool inside=s.posts.Any(p=>p.parent==x.id&&p.state=="live"&&p.kind=="attendance"&&p.author==s.user&&p.body=="In");
+    if(left==0&&!inside)continue;
+    var row=new WrapPanel{Children={A10("Game",()=>Switch(11,x.title))}};
+    if(s.role!="reader"&&x.author!=s.user)row.Children.Add(A10(inside?"Leave":"Request",()=>PostSpace10(new Post10{kind="attendance",parent=x.id,title=x.title,body=inside?"Out":"In"})));
+    body.Children.Add(GroupLine(T(x.author+"    /    "+Short10(x.body,34)+"   ·   "+left+" open"),row));found++;
+   }
+   if(found==0)body.Children.Add(Wrap("No matching parties in the last hour."));
+   var title=Entry85("Team campaign");var target=Entry85("100",null,90);
+   if(s.role!="reader")Section85(body,"Shared goals",Row(Field10("Campaign",title),Field10("Target",target),A10("Create",()=>{if(Regex.IsMatch(target.Text,@"^[1-9][0-9]{0,8}$"))PostSpace10(new Post10{kind="goal",title=title.Text,body=target.Text});else Say10("Enter a positive target.");})));
+   foreach(var x in s.posts.Where(p=>p.state=="live"&&(p.kind=="goal"||p.kind=="challenge")).Take(6)){
+    bool best=x.kind=="challenge";var replies=s.posts.Where(p=>p.parent==x.id&&p.state=="live"&&p.kind=="progress").ToArray();
+    long goal;long.TryParse(x.body,out goal);long score=Score10(replies,best);var amount=Entry85("1",null,105);
+    var leaders=replies.GroupBy(p=>p.author).OrderByDescending(g=>Score10(g,best)).Take(5).Select(g=>g.Key+"  "+Score10(g,best));
+    Section85(body,Short10(x.title)+"   /   "+score+(goal>0?" of "+goal:""),new ProgressBar{Maximum=Math.Max(1,goal),Value=score,Height=6,Foreground=B(Tint10)},Wrap(String.Join("      ",leaders)),s.role=="reader"?(FrameworkElement)new Border():Row(amount,A10(best?"Submit best":"Contribute",()=>{if(Regex.IsMatch(amount.Text,"^[0-9]{1,9}$"))PostSpace10(new Post10{kind="progress",parent=x.id,title=x.title,body=amount.Text});else Say10("Use a whole score.");})));
+   }
+  }
   void Spaces10(StackPanel body,int page){
    bool workshop=page==15,events=page==13,play=page==28;
    string review=term.StartsWith("review.")?term.Substring(7):"";
@@ -106,7 +142,7 @@ namespace Hopline {
    if(Id10(review))Section85(body,NameOf(review),Wrap(Hours(review)+" locally tracked   /   unverified"),A10("Game",()=>Switch(11,review)));
    if(space10==null){
     var address=Entry85(address10,null,245);var token=new PasswordBox{Width=205,Height=33,MaxLength=150};
-    Section85(body,"Connect to a private Space",Wrap("Enter an HTTPS server and personal invite from someone you trust. Credentials stay in memory until disconnect. Use a private, age-appropriate group. No public matching or direct messages."),Row(Label85("Server",address),Label85("Personal invite",token),Go("Connect",()=>{
+    Section85(body,"Connect to a private Space",Wrap("Enter an HTTPS server and personal invite from someone you trust. Credentials stay in memory until disconnect. Use a private, age-appropriate group. No public matching or direct messages."),Row(Field10("Server",address),Field10("Personal invite",token),Go("Connect",()=>{
      if(!Endpoint10(address.Text)||token.Password.Length<20){Say10("Use an HTTPS origin and a personal invite.");return;}
      address10=address.Text;secret10=token.Password;token.Clear();_Send10("list",new Post10(),screen.Token);
     })),A10("Hosting guide",()=>OpenSite10("https://github.com/alexxuforu-droid/BestClient/tree/main/community")));
@@ -115,14 +151,15 @@ namespace Hopline {
    var s=space10;var list=s.posts;
    Section85(body,s.room+"   /   "+s.user+"   ·   "+s.role,Wrap(String.Join("    ·    ",s.members.Where(x=>x!=null).Take(40).Select(x=>x.name+" ("+x.role+")"))),
     Row(A10("Refresh",()=>_Send10("list",new Post10(),screen.Token)),A10("Disconnect",()=>{secret10="";space10=null;R10();}),A10("Activity",()=>Switch(14)),A10("Workshop",()=>Switch(15)),A10("Calendar",()=>Switch(13)),A10("Play",()=>Switch(28))));
+   if(play)Match10(body,s);
    string[] kinds=workshop?new[]{"panel","guide","theme","map"}:play?new[]{"party","bracket","result","goal","challenge"}:events?new[]{"event","release"}:Id10(review)?new[]{"review"}:new[]{"activity","game","review","challenge","guide","goal","outfit","profile","record"};
    var kind=new ComboBox{ItemsSource=kinds,SelectedIndex=0,Width=140};var title=Entry85(Id10(review)?review:"",null,260);var text=Pad95(Id10(review)?Hours(review)+" (local, unverified)\n":play?"Language / playstyle / seats / starting time":"",94);
    var tools=new WrapPanel();
    if(workshop)tools.Children.Add(A10("Use current",()=>{
     string t=kind.SelectedItem as string;text.Text=t=="theme"?Tint10:t=="guide"?Read95("wiki."+Game95+".Guide"):Read95((t=="map"?"map.":"kit.")+Game95);
    }));
-   if(s.role!="reader")Section85(body,"Share with this Space",Wrap("Title can be a place ID. Include date and zone for events. Reviews and results are self-reported. No passwords, private links or personal information."),Row(kind,Label85("Title or place ID",title)),text,Row(tools,Go("Submit",()=>PostSpace10(new Post10{kind=(string)kind.SelectedItem,title=title.Text.Trim(),body=text.Text}))));
-   var filter=Entry85(filter10,null,270);body.Children.Add(Row(filter,A10("Filter",()=>{filter10=filter.Text;R10();})));
+   if(s.role!="reader")Section85(body,"Share with this Space",Wrap("Title can be a place ID. Include date and zone for events. Reviews and results are self-reported. No passwords, private links or personal information."),Row(kind,Field10("Title or place ID",title)),text,Row(tools,Go("Submit",()=>PostSpace10(new Post10{kind=(string)kind.SelectedItem,title=title.Text.Trim(),body=text.Text}))));
+   var filter=Entry85(filter10,null,270);body.Children.Add(Row(filter,A10("Filter",()=>{offset=0;filter10=filter.Text;R10();})));
    var rows=list.Where(p=>(page==14&&review==""||kinds.Contains(p.kind))&&(review==""||p.title==review)&&Has10(p.author+" "+p.kind+" "+p.title+" "+p.body,filter10)).ToList();
    foreach(var p in rows.Skip(offset).Take(12)){
     var reply=Entry85("",null,170);var actions=new WrapPanel();

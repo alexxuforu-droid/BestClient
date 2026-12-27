@@ -64,6 +64,9 @@ public sealed partial class Shell {
   opt.Defaults=Filters();
   if(File.Exists(FileName))try{
    opt=LoadJson<Options>(FileName)??new Options();
+   if(opt.client==null||opt.client.accounts==null||opt.client.accounts.Length!=4||opt.client.accounts.Any(p=>p==null||p.store==null))opt.client=new Client10();
+   if(opt.client.active<0||opt.client.active>=4)opt.client.active=0;
+   opt.client.scale=Math.Max(0,Math.Min(2,opt.client.scale));
    if(opt.Seconds<1||opt.Seconds>86400)opt.Seconds=60;
    if(opt.MaxHops<0||opt.MaxHops>9999)opt.MaxHops=0;
    if(opt.JoinTimeout<5||opt.JoinTimeout>120)opt.JoinTimeout=15;

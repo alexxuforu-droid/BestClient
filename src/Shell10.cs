@@ -86,7 +86,7 @@ namespace Hopline {
   void ShowInput10(){if(input10==null)return;input10.Visibility=Visibility.Visible;search10.Visibility=Visibility.Collapsed;}
   void ShellLayout10(Border search,Button detect,Button mini,Button max,Button close,Button stop){
    query10=FieldText("");query10.BorderThickness=new Thickness(0);query10.Background=Brushes.Transparent;query10.FontSize=13;query10.MaxLength=110;
-   var hint=T("Search games, friends, items or commands",13,Muted);
+   var hint=T("Search games, friends or items",13,Muted);
    query10.TextChanged+=delegate{hint.Visibility=query10.Text==""?Visibility.Visible:Visibility.Hidden;};
    Action submit=()=>{string text=query10.Text.Trim();if(History.ValidJob(text)){Exact(place,text);return;}var id=History.Place(text);if(!String.IsNullOrEmpty(id)&&Id10(id)){Jump10(11,id);return;}Jump10(10,text);};
    query10.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){submit();e.Handled=true;}};
@@ -141,9 +141,19 @@ namespace Hopline {
   void Say10(string s){if(message10!=null){message10.Text=s;message10.Visibility=Visibility.Visible;}Note(s);}
   void R10(){if(view==7&&stage!=null)RefreshHub();}
   static Button Fill10(Button b){b.Template=ButtonStyle(14,false,true);return b;}
-  Button A10(string title,Action act,int width=114){return Gap(Act(title,act,width),0,0,7);}
+  Button A10(string title,Action act,int width=114){return Gap(Act(title,act,width),0,2,7,3);}
+  static Style railStyle10;
+  FrameworkElement Field10(string title,FrameworkElement child){return Gap(Label85(title,child),0,0,15,4);}
   async Task Scene10(CancellationToken ct){
    int id=section;string q=term;var b=new StackPanel();var sc=new ScrollViewer{Content=b,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+   if(railStyle10==null)railStyle10=(Style)System.Windows.Markup.XamlReader.Parse(@"<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='ScrollBar'>
+    <Setter Property='Width' Value='10'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ScrollBar'>
+    <Track Name='PART_Track' Orientation='Vertical' IsDirectionReversed='True'>
+    <Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageUpCommand' Opacity='0'/></Track.DecreaseRepeatButton>
+    <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Border Background='#354863' Margin='1,3,3,3' CornerRadius='3'/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+    <Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageDownCommand' Opacity='0'/></Track.IncreaseRepeatButton>
+    </Track></ControlTemplate></Setter.Value></Setter></Style>");
+   sc.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)]=railStyle10;
    stage.Child=sc;homeHeader=null;
    if(id!=0&&id!=11&&id!=22)b.Children.Add(Gap(Pair(T(titles10[id],32,Ink,true),Row(A10("New tab",()=>NewTab10(id,q),88),Small("\uE72C","Refresh",R10))),0,4,0,20));
    message10=Wrap("");message10.Foreground=B(Tint10);message10.Visibility=Visibility.Collapsed;b.Children.Add(message10);
