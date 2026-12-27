@@ -1,12 +1,12 @@
 # Windows installer
 
-Version 9.5.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
+Version 10.0.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
 
 ## Verify the published MSI
 
 In PowerShell, from the download directory, run the following command and compare against [SHA256SUMS.txt](../SHA256SUMS.txt).
 
-    Get-FileHash .\BestClient-9.5.0-x64.msi -Algorithm SHA256
+    Get-FileHash .\BestClient-10.0.0-x64.msi -Algorithm SHA256
 
 The other hashes describe the installed application files. A matching hash checks file integrity. The package is unsigned.
 
@@ -14,7 +14,7 @@ Microsoft Defender quarantined the earlier EXE setup as Trojan:Win32/Bearfoos.B!
 
 ## Guided upgrade
 
-Close BestClient 9.0.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v9.5.0/Update-Safely.ps1) is for the original installed 9.0.0 build only. Review it before running. Its SHA-256 is C748F93C21C74BA308199A1AAB8C942F7E3BA76CF50B53C88CD0CD623C7150EF. If your PowerShell policy permits, run it from its folder with the following command.
+Close BestClient 9.5.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v10.0.0/Update-Safely.ps1) is for the original installed 9.5.0 build only. Review it before running. Its SHA-256 is B1713B7C7681BAD9A58ABA0631BB1FF51806A2E60E0DF811C608FF76666209DE. If your PowerShell policy permits, run it from its folder with the following command.
 
     .\Update-Safely.ps1
 
@@ -33,7 +33,22 @@ Use Windows x64, Windows SDK 10 or 11, .NET Framework 4.8 and PowerShell. The pa
 
 The last step inspects MSI tables and performs administrative extraction in a fresh temporary directory. It compares all eight payloads with the app output. It does not install the application. WiX may report ICE91 for the intentionally per-user files. The locally built MSI and EXE have new build identifiers, so their hashes can differ from release artifacts.
 
-For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 9.5.0 build is unsigned.
+For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 10.0.0 build is unsigned.
+
+## Release checks for 10.0
+
+[Installed run 1](https://github.com/alexxuforu-droid/BestClient/actions/runs/52031299149) · [Installed run 2](https://github.com/alexxuforu-droid/BestClient/actions/runs/52031308977) · [Source checks](https://github.com/alexxuforu-droid/BestClient/actions/runs/52031319139)
+
+The disposable Windows runners used synthetic profiles and a stand-in player. Clean install, upgrade from 9.5.0, forced startup failure and rollback, DLL repair, uninstall and reinstall passed. Profile files matched byte for byte immediately after removal and reinstallation. Reopening retained 32 visible visits, 166 hidden IDs, the secondary profile, an outfit, budget, accessibility options and earlier settings. The account protection tests passed. Windows Server policy 1625 blocked installation as a standard user.
+
+The installed focus checks observed no app activation or foreground change across 1,492 samples during simulated hops. Both positive controls detected deliberate activation. Additional checks covered 25 page layouts, overlay dismissal, controller timer shutdown, malformed OBJ and budget inputs, profile and tab switching, private room permissions and moderation.
+
+| Version | Mean idle working set | Peak sample | Mean idle CPU, one core | Mean final private bytes |
+|---|---:|---:|---:|---:|
+| 9.5.0 | 112.9 MiB | 113.6 MiB | 0.234% | 100.9 MiB |
+| 10.0.0 | 117.4 MiB | 117.9 MiB | 0.260% | 84.3 MiB |
+
+Each upgrade VM sampled the old and new desktop process once per second for 30 seconds after warm-up. These short runs exclude gameplay, capture, signed-in browsing, controller hardware, physical audio devices and live multiplayer. Microsoft Defender reported no threats in the MSI or app directory at scan time. The eight extracted files matched the build. The installer is unsigned.
 
 ## Release checks for 9.5
 
