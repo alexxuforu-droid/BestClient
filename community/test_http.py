@@ -1,0 +1,79 @@
+"""Exercise the actual gateway over loopback on a disposable runner."""
+import gc
+import json
+import os
+import tempfile
+import threading
+import unittest
+from http.client import HTTPConnection
+from pathlib import Path
+import server
+
+
+class HTTPTests(unittest.TestCase):
+    def setUp(self):
+        base = tempfile.TemporaryDirectory()
+        self.addCleanup(base.cleanup)
+        self.addCleanup(gc.collect)
+        server.DB = os.path.join(base.name, "test.sqlite3")
+        server.setup()
+        self.http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Gateway)
+        self.thread = threading.Thread(target=self.http.serve_forever)
+        self.thread.start()
+        self.addCleanup(self.http.server_close)
+        self.addCleanup(self.http.shutdown)
+        self.owner = server.issue("a", "pilot", "member")
+        self.mod = server.issue("a", "admin", "admin")
+        self.guest = server.issue("a", "visitor", "reader")
+
+    def send(self, key, op, expected=200, **kw):
+        conn = HTTPConnection("127.0.0.1", self.http.server_port, timeout=5)
+        try:
+            raw = json.dumps(dict(op=op, **kw), ensure_ascii=False).encode()
+            conn.request("POST", "/v1/space", raw, {"Authorization":"Bearer " + key, "Content-Type":"application/json"})
+            response = conn.getresponse()
+            self.assertEqual(response.status, expected)
+            self.assertEqual(response.getheader("Cache-Control"), "no-store")
+            return json.loads(response.read())
+        finally:
+            conn.close()
+
+    def test_snapshot(self):
+        self.send("", "list", 403)
+        snapshot = json.dumps({"version":1,"game":"123","objective":"étoile","frame":"0"*365000})
+        self.send(self.owner, "push", payload=snapshot)
+        self.assertEqual(self.send(self.owner, "pull")["payload"], snapshot)
+        self.assertEqual(self.send(self.mod, "pull")["payload"], "")
+        self.send(self.guest, "erase")
+        self.assertEqual(self.send(self.owner, "pull")["payload"], snapshot)
+        self.send(self.owner, "push", 400, payload="a"*481000)
+        self.send(self.owner, "push", 400, payload="a"*601000)
+        self.assertEqual(self.send(self.owner, "pull")["payload"], snapshot)
+        new_key = server.issue("a", "pilot", "member")
+        self.send(self.owner, "pull", 403)
+        self.assertEqual(self.send(new_key, "pull")["payload"], "")
+        with server.db() as c:
+            self.assertEqual(c.execute("select count(*) from vault").fetchone()[0],0)
+        c.close()
+
+    def test_moderation(self):
+        for kind in ("collection","benchmark","night","room","availability","presence"):
+            row = self.send(self.owner,"post",kind=kind,title="123",body="Défi")[ "posts" ][0]
+            self.assertEqual(row["state"],"pending")
+            prior = self.send(self.guest,"list")["posts"]
+            self.assertFalse(any(x["id"]==row["id"] for x in prior))
+            self.send(self.mod,"approve",id=row["id"])
+            self.assertEqual(self.send(self.guest,"list")["posts"][0]["body"],"Défi")
+
+    def test_examples(self):
+        root=Path(__file__).resolve().parents[1] / "sdk"
+        for name in ("123.json","expedition.json"):
+            data=json.loads((root/name).read_text(encoding="utf-8"))
+            self.assertEqual(data["version"],1)
+            if name=="123.json":
+                self.assertEqual(data["place"],"123")
+                self.assertNotIn("tools",data)
+
+
+if __name__=="__main__":
+    unittest.main(verbosity=2)
