@@ -1,0 +1,170 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Diagnostics;
+using System.Globalization;
+using System.Web.Script.Serialization;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Windows.Media.Imaging;
+using Path=System.IO.Path;
+using System.Windows.Input;
+using System.Net.Http;
+using System.Windows.Media.Media3D;
+namespace Hopline {
+
+ public sealed partial class Shell{
+  FriendStatus[] snapshot10;DateTime snapshotTime10;
+  Item focus10;int slide10;
+  List<Item> library10=new List<Item>();
+  string CachePath10(string key){
+   if(key.Contains("get-sorts?"))key="home";
+   using(var sha=SHA256.Create())return Path.Combine(history.folder,"Cache10",BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-","")+".cache");
+  }
+  static readonly object cacheGate10=new object();
+  static int writes10;
+  static void CacheWrite10(string file,byte[] bytes){
+   if(bytes.Length==0||bytes.Length>2500000)return;
+   try{lock(cacheGate10){
+    string folder=Path.GetDirectoryName(file);Directory.CreateDirectory(folder);
+    if(File.Exists(file)&&File.GetLastWriteTimeUtc(file)>DateTime.UtcNow.AddMinutes(-20))return;
+    if(writes10++%8==0){
+     long total=0;foreach(var f in new DirectoryInfo(folder).GetFiles("*.cache").OrderByDescending(x=>x.LastWriteTimeUtc)){
+      total+=f.Length;if(total>42000000)f.Delete();
+     }
+    }
+    File.WriteAllBytes(file,bytes);
+   }}catch{}
+  }
+  async void Remember10(string url,string raw,CancellationToken ct){
+   if(preview||client10.offline||raw.Length>1600000||!new[]{"games.roblox.com/","badges.roblox.com/","thumbnails.roblox.com/","/places/","get-sorts?","catalog.roblox.com/"}.Any(url.Contains))return;
+   var file=CachePath10(url);try{await Task.Run(()=>CacheWrite10(file,Encoding.UTF8.GetBytes(raw)),ct);}catch{}
+  }
+  async Task<Item> Cached10(string key,CancellationToken ct){
+   var f=CachePath10(key);
+   if(!File.Exists(f))throw new IOException("No saved copy yet.");
+   return await Task.Run(()=>new JavaScriptSerializer{MaxJsonLength=6000000}.Deserialize<Item>(File.ReadAllText(f)),ct);
+  }
+  async Task<byte[]> ImageBytes10(string url,CancellationToken ct){
+   var f=CachePath10(url);bool cached=client10.offline||preview;
+   return await Task.Run(async ()=>{
+    if(File.Exists(f)&&new FileInfo(f).Length<=2500000)return File.ReadAllBytes(f);
+    if(cached)throw new IOException();
+    using(var response=await net.GetAsync(url,ct)){response.EnsureSuccessStatusCode();var data=await response.Content.ReadAsByteArrayAsync();CacheWrite10(f,data);return data;}
+   },ct);
+  }
+  async Task<List<Item>> Games10(string q,CancellationToken ct){
+   string url=q==""?"https://apis.roblox.com/explore-api/v1/get-sorts?sessionId="+visit:"https://apis.roblox.com/search-api/omni-search?searchQuery="+Enc(q)+"&sessionId="+visit;
+   if(preview)return library10.ToList();
+   Item data;
+   try{data=await Api(url,ct);}catch{ct.ThrowIfCancellationRequested();if(q!="")return library10.Where(x=>Has10(x.name,q)).ToList();data=null;}if(data==null)data=await Cached10(url,ct);
+   ct.ThrowIfCancellationRequested();
+   var games=(data.sorts??data.searchResults??new Item[0]).SelectMany(x=>x.games??x.contents??new Item[0]).Where(x=>x.rootPlaceId>0&&x.universeId>0&&!x.isSponsored&&!Hidden9(x)).GroupBy(x=>x.rootPlaceId).Select(x=>x.First()).Take(120).ToList();
+   if(q==""){library10=games;Feed9(games);}
+   return games;
+  }
+  Item Place10(string id){
+   return library10.FirstOrDefault(x=>x.Key==id)??new Item{rootPlaceId=long.Parse(id),name=NameOf(id)};
+  }
+  void Game10(Item x){focus10=x;Switch(11,x.Key);}
+  ContextMenu GameMenu10(Item item){
+   var menu=Menu10("Open in new tab",()=>NewTab10(11,item.Key));
+   Add10(menu,"View servers",()=>Servers(item,false));Add10(menu,"Copy invitation",()=>Copy("https://www.roblox.com/games/"+item.Key));
+   Add10(menu,opt.Fav.Contains(item.Key)?"Remove favorite":"Favorite",()=>Favorite(item.Key));Add10(menu,"Windows shortcut",()=>Shortcut10(item));return menu;
+  }
+  void Heading10(StackPanel body,string title,string action,Action run){
+   body.Children.Add(Gap(Pair(T(title,21,Ink,true),Btn(Row(T(action,13,Tint10,true),Gap(Glyph("\uE76C",11,Tint10),9)),135,32,Ghost,action,run)),0,18,0,10));
+  }
+  static double Gem10(Item i){
+   double votes=(double)i.totalDownVotes+i.totalUpVotes;
+   return (i.totalUpVotes+8)/(votes+12)*Math.Log(1+Math.Min(5000,Math.Max(0,i.playerCount)))/Math.Log(20+Math.Max(0,i.visits));
+  }
+  int Interest10(Item i){
+   return Score9(i)+Get10("interests").Split(',').Count(x=>x!=""&&Has10((i.name??"")+" "+i.genreL1+" "+i.description,x))*4;
+  }
+  void Shelf10(StackPanel body,IEnumerable<Item> entries,int count,CancellationToken ct){
+   var tiles=new Dictionary<long,Border>();var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=count};int n=0;
+   foreach(var row in entries.Take(count*4)){
+    Item g=row;var tile=Box("#1A2944",14,Logo(36));tile.Height=count==4?121:136;tile.ClipToBounds=true;
+    if(g.universeId>0)tiles[g.universeId]=tile;else tile.Background=new ImageBrush(art){Stretch=Stretch.UniformToFill,AlignmentX=AlignmentX.Right};
+    string meta=g.playerCount+g.playing>0?Stats(g):Hours(g.Key);
+    var content=Col(tile,Gap(T(g.name??NameOf(g.Key),14,Ink,true),1,9),Gap(T(meta,12,Muted),1,3));
+    var btn=Btn(content,0,tile.Height+54,Ghost,g.name??g.Key,()=>Game10(g),14);Fill10(btn);btn.ContextMenu=GameMenu10(g);
+    grid.Children.Add(Gap(btn,0,0,14,10));n++;
+   }
+   if(n==0){body.Children.Add(Wrap("No matching experiences."));return;}
+   body.Children.Add(Gap(grid,0,0,-14));Pictures(tiles,"games",ct);
+  }
+  async void Covers10(Border image,Item item,CancellationToken ct){
+   if(item==null||item.universeId<=0||preview)return;
+   try{
+    var t=await Api("https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds="+item.universeId+"&countPerUniverse=1&size=768x432&format=Png&isCircular=false",ct);
+    await ArtFor(image,t.data.First().thumbnails.First().imageUrl,768,ct);
+    if(Animate&&image.IsVisible)image.BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0,1,TimeSpan.FromMilliseconds(270)));
+   }catch{}
+  }
+  FrameworkElement Feature10(Item game,int index,int total,Action<int> change,CancellationToken ct){
+   bool empty=game==null;
+   var image=Box(Ghost,20,null);image.Background=new ImageBrush(art){Stretch=Stretch.UniformToFill,AlignmentX=AlignmentX.Right};
+   var shade=Box(Ghost,20,null);var gradient=new LinearGradientBrush{StartPoint=new Point(0,.5),EndPoint=new Point(1,.5)};
+   gradient.GradientStops.Add(new GradientStop(B("#F0040E27").Color,0));gradient.GradientStops.Add(new GradientStop(B("#BE05112C").Color,.33));gradient.GradientStops.Add(new GradientStop(B("#0006122C").Color,.77));shade.Background=gradient;
+   var title=T(empty?"Find your next\nworld.":game.name,empty?45:39,Ink,true);title.TextWrapping=TextWrapping.Wrap;title.MaxHeight=120;
+   var play=Btn(Row(Glyph("\uE768",17,Dark),Gap(T(empty?"Explore":"Play",15,Dark,true),9)),138,44,Accent,empty?"Explore games":"Play",()=>{if(empty)Switch(25);else Servers(game,true);},11);
+   var secondary=Btn(T(empty?"My library":section==11?"Servers":"View game",14,Ink,true),124,44,"#A72B416A","Details",()=>{if(empty)Switch(6);else if(section==11)Servers(game,false);else Game10(game);},11);
+   var eyebrow=Row(Dot(Tint10),Gap(T(empty?"BESTCLIENT    /    10":opt.Recent.Contains(game.Key)?"CONTINUE PLAYING":"IN THE SPOTLIGHT",11,Tint10,true),10));
+   var copy=Col(eyebrow,Gap(title,0,10,0,6),T(empty?"Your games, friends and servers in one place.":(game.playerCount>0?Stats(game):Hours(game.Key)),14,Frost),Gap(Row(play,Gap(secondary,10)),0,23));
+   shade.Child=GridOf(true,new double[]{-6,-4},Gap(copy,37,0,0,0),new Border());
+   var result=new Grid{Height=304};result.Children.Add(image);result.Children.Add(shade);
+   if(total>1){var row=Row(T((index+1).ToString("00")+"    /    "+total.ToString("00"),12,Ink,true),Gap(Small("\uE76B","Previous",()=>change(-1),Ink,"#A0091429"),16),Gap(Small("\uE76C","Next",()=>change(1),Ink,"#A0091429"),6));row.HorizontalAlignment=HorizontalAlignment.Right;row.VerticalAlignment=VerticalAlignment.Bottom;result.Children.Add(Gap(row,0,0,22,20));}
+   if(game!=null){result.ContextMenu=GameMenu10(game);Covers10(image,game,ct);}
+   return result;
+  }
+  FrameworkElement ShortcutCard10(string glyph,string title,string sub,string color,Action action){
+   var icon=Box("#240A1933",12,Glyph(glyph,22,color),12);
+   var card=Box("#101D34",15,GridOf(true,new double[]{55,-1,21},icon,Gap(Col(T(title,15,Ink,true),T(sub,12,Muted)),8),Glyph("\uE76C",11,color)),13,"#263854");
+   return Gap(Fill10(Btn(card,0,83,Ghost,title,action,15)),0,0,12);
+  }
+  async Task Home10(StackPanel b,CancellationToken ct){
+   var top=new Border();var feed=new StackPanel();
+   b.Children.Add(Gap(Pair(T("Home",29,Ink,true),Row(Btn(Row(Glyph("\uE713",14,Muted),Gap(T("Customize",13,Muted),9)),123,36,Ghost,"Customize Home",()=>Switch(33)),Small("\uE72C","Refresh",R10))),0,0,0,14));
+   b.Children.Add(top);
+   if(Get10("quick")!="off")b.Children.Add(Gap(GridOf(true,new double[]{-1,-1,-1},ShortcutCard10("\uE968","Server hop",place==null?"Choose a game":choices.Count+" available",Accent,()=>Nav(0)),ShortcutCard10("\uE716","Friends",snapshot10==null?"Check activity":snapshot10.Count(x=>x.userPresenceType>=1)+" online at "+snapshotTime10.ToString("t"),Green,()=>Switch(2)),ShortcutCard10("\uE916","Sessions","Orbit & Playbook",Gold,()=>Desk(8))),0,16,-12));
+   b.Children.Add(feed);
+   Action render=()=>{
+    var recent=opt.Recent.Where(Id10).Select(Place10).Take(5).ToList();
+    var ranked=library10.Where(x=>!Hidden9(x)).OrderByDescending(Interest10).ThenByDescending(Gem10).ToList();
+    var pool=recent.Concat(ranked).GroupBy(x=>x.Key).Select(x=>x.First()).Take(5).ToList();
+    Action<int> show=null;show=d=>{slide10=(slide10+d+pool.Count)%Math.Max(1,pool.Count);top.Child=Feature10(pool.ElementAtOrDefault(slide10),slide10,pool.Count,show,ct);};show(0);
+    feed.Children.Clear();int columns=ActualWidth>1250?5:4;
+    if(recent.Count>0&&Get10("recent")!="off"){Heading10(feed,"Jump back in","Recent",()=>Switch(32));Shelf10(feed,recent.Take(columns),columns,ct);}
+    if(Get10("friends")!="off"&&snapshot10!=null){
+     Heading10(feed,"Friends playing   ·   "+snapshotTime10.ToString("t"),"Refresh",()=>Switch(2));
+     foreach(var f in snapshot10.Where(x=>x.userPresenceType==2).Take(4))feed.Children.Add(GroupLine(T(f.name+"   /   "+f.Label(),14,Ink),A10("Join",()=>FollowPlayer(f.userId.ToString()))));
+    }
+    if(Get10("events")!="off"&&db.events.Count>0){Heading10(feed,"On your calendar","All events",()=>Switch(13));foreach(var e in db.events.Where(x=>String.CompareOrdinal(x,DateTime.Today.ToString("yyyy-MM-dd"))>=0).Take(3))feed.Children.Add(T(e,14,Ink));}
+    if(Get10("picks")!="off"&&ranked.Count>0){Heading10(feed,"Picked for you","Tune picks",()=>Switch(33));Shelf10(feed,ranked.Take(columns),columns,ct);}
+    if(ranked.Count==0){
+     Heading10(feed,"Your collection","Library",()=>Switch(6));
+     var cards=new Grid();var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=3};
+     string[] names={"Avatar studio","Achievements","Creator workshop"};int[] ids={16,19,15};
+     for(int i=0;i<3;i++){int j=i;var x=Box(Side,14,Gap(Col(Glyph(new[]{"\uE77B","\uE735","\uE790"}[j],32,Frost),Gap(T(names[j],16,Ink,true),0,13)),20),0,Line);
+      x.Background=Blend(new[]{"#353178","#123D62","#3C254E"}[j],"#101D34",42);grid.Children.Add(Gap(Fill10(Btn(x,0,128,Ghost,names[j],()=>Switch(ids[j]),13)),0,0,12));}feed.Children.Add(grid);
+    }
+    if(Get10("new")!="off"&&ranked.Any(x=>x.created!=null)){Heading10(feed,"Newest in this selection","Discover",()=>Switch(25));Shelf10(feed,ranked.Where(x=>x.created!=null).OrderByDescending(x=>x.created).Take(columns),columns,ct);}
+   };
+   if(library10.Count==0&&!preview&&File.Exists(CachePath10("home"))){
+    try{var cached=await Cached10("home",ct);ct.ThrowIfCancellationRequested();library10=(cached.sorts??new Item[0]).SelectMany(x=>x.games??x.contents??new Item[0]).Where(x=>x.rootPlaceId>0&&x.universeId>0&&!x.isSponsored).GroupBy(x=>x.Key).Select(x=>x.First()).Take(80).ToList();}catch{}}
+   ct.ThrowIfCancellationRequested();render();if(preview||client10.offline||sleeping)return;
+   try{await Games10("",ct);ct.ThrowIfCancellationRequested();render();}catch{}
+  }
+ }
+
+}

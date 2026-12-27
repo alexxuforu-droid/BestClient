@@ -19,6 +19,7 @@ namespace Hopline {
    return match.Success?match.Groups[1].Value:null;
   }
   bool CanFollow(){
+   if(client10.offline)return false;
    if(Locked||run.On||clicking||autoDialog||Now<panicUntil){Note("Stop automation or wait for the pending request first.");return false;}
    return !preview&&!closing;
   }
@@ -43,7 +44,7 @@ namespace Hopline {
    var leave=Act("Sign out",async delegate{
     var session=accountView;if(session==null||session.CoreWebView2==null)return;
     try{
-     team9.Clear();meetCount9=0;RestoreBrowser(host);state.Text="Signing out…";session.CoreWebView2.Stop();session.Visibility=Visibility.Hidden;
+     modelUrl10=modelOwner10=null;snapshot10=null;team9.Clear();meetCount9=0;RestoreBrowser(host);state.Text="Signing out…";session.CoreWebView2.Stop();session.Visibility=Visibility.Hidden;
      await session.CoreWebView2.Profile.ClearBrowsingDataAsync();
      if(accountView!=session)return;
      ReleaseAccount();host.Child=null;state.Text="Signed out on this PC";
@@ -62,12 +63,12 @@ namespace Hopline {
    },96);
    favorites.Visibility=Visibility.Collapsed;
    var liveButton=Act("Playing now",()=>OpenPlaying(host,state),114);
-   var actions=Row(Gap(join,0,0,8),Gap(favorites,0,0,8),Go("Friends",()=>open(FriendsPage),92),Gap(liveButton,7),
+   var actions=Row(Act("Link profile",()=>BindAccount10(state),102),Gap(join,0,0,8),Gap(favorites,0,0,8),Go("Friends",()=>open(FriendsPage),92),Gap(liveButton,7),
     Gap(Act("Find player",()=>{localList=true;Switch(2);},112),7),
     Gap(Small("\uE72C","Reload",()=>{if(accountView==null)RefreshHub();else if(accountView.CoreWebView2!=null){RestoreBrowser(host);accountView.Reload();}}),5),
     Gap(leave,7),Gap(Act("Close",()=>Switch(0),76),7));
    var origin=Col(T("www.roblox.com",14,Ink,true),state);
-   var panel=GridOf(false,new double[]{66,-1,35},Gap(Pair(origin,actions),24,0,24),host,
+   var panel=GridOf(false,new double[]{66,-1,35},Gap(Pair(origin,actions),12,0,12),host,
     Gap(T("Sign in here with Roblox. Select Playing now for live friend status. Open a profile for Join player. Player uses its current account.",12,Muted),22));
    stage.Child=panel;
    if(!preview||Environment.GetEnvironmentVariable("GUEST_TEST")=="1")Dispatcher.BeginInvoke(new Action(()=>{if(stage!=null&&stage.Child==panel)OpenAccount(host,state,join,favorites);}));
@@ -75,7 +76,7 @@ namespace Hopline {
   async void OpenAccount(Border host,TextBlock state,Button join,Button favorites){
    var browser=accountView=new WebView2();host.Child=browser;
    try{
-    string dir=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(config),"RobloxWeb");
+    string dir=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(config),"RobloxWeb"+(client10.active==0?"":"-"+client10.active));
 #if PREVIEW
     dir=System.IO.Path.GetFullPath(System.IO.Path.Combine("test-output","guest"+Guid.NewGuid().ToString("N")));
 #endif

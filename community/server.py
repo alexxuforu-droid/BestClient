@@ -1,0 +1,104 @@
+"""BestClient private Spaces gateway. Bind only to loopback behind HTTPS."""
+import argparse, hashlib, json, os, re, secrets, sqlite3, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+DB = os.environ.get("BESTCLIENT_DB", "spaces.sqlite3")
+KINDS = {"game","review","event","activity","challenge","guide","panel","theme",
+         "party","bracket","result","goal","progress","rating","attendance","record","outfit","map","profile","release","report"}
+def db():
+    conn = sqlite3.connect(DB, timeout=4)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def setup():
+    with db() as c:
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS member(hash TEXT PRIMARY KEY, room TEXT, name TEXT, role TEXT, UNIQUE(room,name));
+        CREATE TABLE IF NOT EXISTS post(id INTEGER PRIMARY KEY, room TEXT, author TEXT, kind TEXT, title TEXT, body TEXT, parent INTEGER, state TEXT, stamp INTEGER);
+        CREATE INDEX IF NOT EXISTS timeline ON post(room,id);
+        """)
+
+def digest(s):
+    return hashlib.sha256(s.encode()).hexdigest()
+
+def issue(room, name, role):
+    if not all(re.fullmatch(r"[a-zA-Z0-9 _-]{1,32}", s) for s in (room,name)):
+        raise ValueError("Room and member names must be 1–32 plain characters")
+    code = secrets.token_urlsafe(32)
+    with db() as c:
+        c.execute("INSERT OR REPLACE INTO member VALUES (?,?,?,?)",(digest(code),room,name,role))
+    return code
+
+def action(token, data):
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        user=c.execute("SELECT * FROM member WHERE hash=?",(digest(token),)).fetchone()
+        if not user: raise PermissionError()
+        room, name, role = user["room"],user["name"],user["role"]
+        mod = role == "admin"
+        op = data.get("op")
+        if op == "post":
+            if role == "reader": raise PermissionError()
+            kind, title, body = (data.get(k,"") for k in ("kind","title","body"))
+            if not all(isinstance(s,str) for s in (kind,title,body)) or kind not in KINDS or not 1<=len(title.strip())<=90 or len(body)>6000:
+                raise ValueError()
+            now=int(time.time())
+            if c.execute("SELECT count(*) FROM post WHERE room=? AND author=? AND stamp>?",(room,name,now-60)).fetchone()[0]>=20:
+                raise ValueError()
+            parent=int(data.get("parent",0))
+            if parent and not c.execute("SELECT 1 FROM post WHERE room=? AND id=? AND state='live'",(room,parent)).fetchone():
+                raise ValueError()
+            if kind in ("rating","attendance"):
+                if not parent or (kind=="rating" and body not in ("1","2","3","4","5")): raise ValueError()
+                c.execute("UPDATE post SET state='removed' WHERE room=? AND author=? AND kind=? AND parent=?",(room,name,kind,parent))
+            state="pending" if kind=="report" or not mod else "live"
+            c.execute("INSERT INTO post(room,author,kind,title,body,parent,state,stamp) VALUES(?,?,?,?,?,?,?,?)",
+                      (room,name,kind,title,body,parent,state,now))
+        elif op in ("approve","remove"):
+            post=c.execute("SELECT * FROM post WHERE id=? AND room=?",(int(data["id"]),room)).fetchone()
+            if not post or not (mod or op=="remove" and post["author"]==name): raise PermissionError()
+            if op=="approve" and (post["kind"]=="report" or post["state"]!="pending"): raise ValueError()
+            c.execute("UPDATE post SET state=? WHERE id=?",("live" if op=="approve" else "removed",post["id"]))
+        elif op != "list": raise ValueError()
+        rows=c.execute("""SELECT id,author,kind,title,body,parent,state,stamp FROM post WHERE room=? AND
+           (state='live' OR (state='pending' AND (author=? OR ?))) ORDER BY id DESC LIMIT 200""",(room,name,mod))
+        return {"room":room,"user":name,"role":role,"posts":[dict(p) for p in rows],
+                "members":[dict(m) for m in c.execute("SELECT name,role FROM member WHERE room=? LIMIT 100",(room,))]}
+
+class Gateway(BaseHTTPRequestHandler):
+    def log_message(self,*args): pass
+    def do_POST(self):
+        try:
+            self.connection.settimeout(8)
+            n=int(self.headers.get("Content-Length",0))
+            if not 0<n<=32000 or self.path!="/v1/space": raise ValueError()
+            auth=self.headers.get("Authorization","")
+            if not auth.startswith("Bearer "): raise PermissionError()
+            payload=action(auth[7:],json.loads(self.rfile.read(n)))
+            code=200
+        except PermissionError: code,payload=403,{}
+        except Exception: code,payload=400,{}
+        raw=json.dumps(payload,ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Length",str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("command",choices=["serve","issue","revoke"])
+    parser.add_argument("--room",default="friends")
+    parser.add_argument("--member")
+    parser.add_argument("--role",choices=["admin","member","reader"],default="member")
+    parser.add_argument("--port",type=int,default=8790)
+    args=parser.parse_args()
+    setup()
+    if args.command=="issue":
+        if not args.member: parser.error("Provide --member")
+        print(issue(args.room,args.member,args.role))
+    elif args.command=="revoke":
+        with db() as c: c.execute("DELETE FROM member WHERE room=? AND name=?",(args.room,args.member))
+    else:
+        ThreadingHTTPServer(("127.0.0.1",args.port),Gateway).serve_forever()

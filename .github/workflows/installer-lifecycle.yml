@@ -19,6 +19,8 @@ jobs:
           persist-credentials: false
       - run: |
           ./build.ps1
+          python ./community/test_server.py
+          if($LASTEXITCODE){throw "Spaces tests failed"}
           ./tests/VerifyPlay.ps1 -App (Join-Path $PWD 'dist\app')
           python -m pip install qrcode==8.2 --disable-pip-version-check
           if($LASTEXITCODE){throw 'QR reference missing'}

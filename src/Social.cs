@@ -35,10 +35,12 @@ namespace Hopline {
   }
   async void RefreshHub(){
    if(stage==null)return;
-   ResetDesk();ReleaseAccount();
+   ResetScene10();ResetDesk();ReleaseAccount();
    if(screen!=null){screen.Cancel();screen.Dispose();}
    screen=new CancellationTokenSource();var ct=screen.Token;var serial=++stamp;
 
+   Chrome10();
+   if((section==0||section>=10)&&selected==null){await Scene10(ct);return;}
    if(section==8&&selected==null){DeskPage(ct);return;}
    if(section==2&&!localList){homeHeader=null;Connections();return;}
    var body=new StackPanel();
@@ -74,7 +76,7 @@ namespace Hopline {
      else el.Visibility=tight?Visibility.Collapsed:Visibility.Visible;
     }
    };
-   var lower=GridOf(true,new double[]{-1,211},Gap(main,26,0,23),Box("#0D1627",0,railHost));
+   var lower=Gap(main,26,0,23);
    var top=new Border{Child=selected!=null?Banner(selected,ct):home?HomeScene():hero};
    homeHeader=home?top:null;
    if(selected!=null)head.Visibility=Visibility.Collapsed;
@@ -107,6 +109,7 @@ namespace Hopline {
   }
   async Task Social(StackPanel body,CancellationToken ct){
    int tab=section;string q=Enc(term);var tiles=new Dictionary<long,Border>();
+   if(tab==4)body.Children.Add(Gap(Row(A10("Wallet",()=>Switch(18)),A10("Inventory",()=>Switch(17)),A10("Outfits",()=>Switch(16))),0,0,0,10));
    if(tab==3){
     body.Children.Add(Gap(Row(Act("Edit avatar",()=>External("my/avatar"),132),Gap(Act("Inventory",()=>External("users/"+db.user+"/inventory"),120),8)),0,0,0,10));
     long user;if(!long.TryParse(term==""?db.user:term,out user)||user<1){body.Children.Add(T("Choose a player in Friends or enter a numeric user ID."));return;}
@@ -140,7 +143,7 @@ namespace Hopline {
     }
     Pictures(tiles,groups?"groups":"users",ct);tiles=new Dictionary<long,Border>();if(term=="")return;
    }else{
-    body.Children.Add(Gap(Pair(T("Wishlist    "+db.cart.Count+" items     ·     "+db.cart.Values.Sum()+" Robux",16,Tone,true),Act("Marketplace",()=>External("catalog"),140)),0,0,0,9));
+    body.Children.Add(Gap(Pair(T("Wishlist    "+db.cart.Count+" items     ·     "+db.cart.Values.Where(x=>x>0).Sum(x=>(long)x)+" Robux",16,Tone,true),Act("Marketplace",()=>External("catalog"),140)),0,0,0,9));
     foreach(var pair in db.cart.Take(12)){var k=pair.Key;body.Children.Add(Pair(Act("Item "+k+"    "+pair.Value+" R$",()=>External("catalog/"+k),220),Act("Remove",()=>{db.cart.Remove(k);Save();RefreshHub();})));}
    }
    string url=market?"https://catalog.roblox.com/v1/search/items/details?Category=11&Limit=30&Keyword=":groups?"https://groups.roblox.com/v1/groups/search?limit=10&keyword=":"https://users.roblox.com/v1/users/search?limit=10&keyword=";
@@ -151,8 +154,8 @@ namespace Hopline {
     string meta=market?(row.price.HasValue?row.price+" Robux":"Price unavailable"):groups?row.memberCount+" members":"@"+row.name;
     var left=GridOf(true,new double[]{70,-1},tile,Gap(Col(T(row.displayName??row.name,15,Ink,true),T(meta,13,Muted)),9));
     var controls=Row(Act(market?"Wishlist":groups?"Follow":"Add locally",()=>{
-     if(market)db.cart[id]=row.price??0;else saved[id]=row.displayName??row.name;Save();RefreshHub();
-    },110),Gap(Act(market?"View item":groups?"Open":"Profile",()=>External(market?"catalog/"+id:groups?"communities/"+id:"users/"+id+"/profile")),8));
+     if(market)db.cart[id]=row.price??-1;else saved[id]=row.displayName??row.name;Save();RefreshHub();
+    },110),Gap(Act(market?"View item":groups?"Open":"Profile",()=>Switch(market?31:groups?12:30,groups?"Group."+id:id)),8));
     if(tab==2)controls.Children.Add(Gap(Go("Join",()=>FollowPlayer(id),77),8));
     body.Children.Add(Gap(Box(Card,10,Pair(left,controls),10),0,6));
    }

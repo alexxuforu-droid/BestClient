@@ -10,6 +10,7 @@ using System.Web.Script.Serialization;
 using System.Threading;
 namespace Hopline {
 public class Options {
+ public Client10 client=new Client10();
  public Orbit95 orbit=new Orbit95();
  public Night9 night;
  public Pref9 plus=new Pref9();

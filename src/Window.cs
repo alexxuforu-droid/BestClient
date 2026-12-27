@@ -98,7 +98,7 @@ public sealed partial class Shell : Window {
         if(!preserveTab){if(view!=6)view=0;drawer=false;binding=-1;}
         opt.Theme=opt.Skins.ContainsKey(p)?opt.Skins[p]:0;
         preferred=place=p;Ratings95();input.Text=p;lastSession=live.job;Save();
-        if(!preview&&!routeSend95)Reload();else Render();
+        if(!preview&&!client10.offline&&!routeSend95)Reload();else Render();
     }
     async void Lookup(string p,CancellationToken cancel){
         if(names.ContainsKey(p)||Browser.Wait>0)return;
@@ -115,7 +115,7 @@ public sealed partial class Shell : Window {
 #if PREVIEW
         if(preview&&!testListing&&fixturePage==null)return false;
 #endif
-        if(closing||place==null)return false;
+        if(closing||client10.offline||place==null)return false;
         int seq=++sequence;
         network.Cancel();network.Dispose();network=new CancellationTokenSource();
         var token=network.Token;
@@ -198,6 +198,7 @@ public sealed partial class Shell : Window {
     }
     async void Request(Room requested){await TryJoin(requested);}
     async Task TryJoin(Room requested){
+        if(client10.offline){Note("Turn off offline mode before joining.");return;}
         if(Cool95>0){if(run.On)ArmRetry("Launch cooldown",Cool95);else Note("Launch cooldown   "+Cool95+"s");return;}
         if(OfflineNow()){Note("Waiting for Roblox to reconnect.");return;}
         if(followRoom){Note("Turn off squad following before hopping.");return;}
@@ -348,9 +349,10 @@ public sealed partial class Shell : Window {
 
     void Poll(){
         if(closing)return;
+        if(!preview)Pulse10();
         if(!preview&&previousFocus!=GetForegroundWindow())RegisterTools();
         if(armed){RefreshReplay();if(!preview){TickBook();ReadIsland();}return;}
-        try{PollOnce();if(!preview){SleepTick();TickDesk();Observe();TickBook();ReadIsland();if(!sleeping&&!competitive&&!pressure95){Metrics();Watch();}}}
+        try{PollOnce();if(!preview){SleepTick();TickDesk();Observe();TickBook();ReadIsland();if(!sleeping&&!competitive&&!pressure95&&!client10.offline){Metrics();Watch();}}}
         catch(Exception){
             if(run.On)StopAuto("Auto hop stopped. Could not verify the current session.",true);
             else Note("Could not update the player session.",true);
@@ -399,7 +401,7 @@ public sealed partial class Shell : Window {
             Render();
         }
         if(place==null&&live.active&&live.place!=null&&input.Text.Length==0){follow=true;SetPlace(live.place??logs.recentPlace,true);return;}
-        if(!preview&&!pressure95&&!competitive&&!sleeping&&!unavailable&&place!=null&&(IsActive||(live.active&&live.place==place))&&!busy&&pending==null&&Browser.Wait==0&&fetched!=DateTime.MinValue&&RefreshTime>0&&BufferAge>=RefreshTime&&Now>=earliestRefresh)Reload();
+        if(!preview&&!client10.offline&&!pressure95&&!competitive&&!sleeping&&!unavailable&&place!=null&&(IsActive||(live.active&&live.place==place))&&!busy&&pending==null&&Browser.Wait==0&&fetched!=DateTime.MinValue&&RefreshTime>0&&BufferAge>=RefreshTime&&Now>=earliestRefresh)Reload();
     }
     public Shell(string dir,bool demo){
         preview=demo;islandStylePath=IslandStyleLocation(dir,demo);islandStyleId=LoadIslandStyle(islandStylePath);config=Path.Combine(dir,"settings.txt");history=new History(dir);
@@ -426,7 +428,7 @@ public sealed partial class Shell : Window {
         SourceInitialized+=delegate{
             handle=new WindowInteropHelper(this).Handle;
             muteKey9=RegisterHotKey(handle,91,0x4003,0x55);
-            HwndSource.FromHwnd(handle).AddHook(delegate(IntPtr h,int msg,IntPtr id,IntPtr lp,ref bool done){
+            HwndSource.FromHwnd(handle).AddHook(delegate(IntPtr h,int msg,IntPtr id,IntPtr lp,ref bool done){if(msg==0x312&&id.ToInt32()==89){done=true;Overlay10();return IntPtr.Zero;}
                 if(msg==0x218&&id.ToInt32()==10){UpdatePower();SleepTick();}
                 if(msg==0x312&&id.ToInt32()==91){done=true;Mute9();return IntPtr.Zero;}
                 if(msg==0x312&&id.ToInt32()==62){done=true;Found();return IntPtr.Zero;}
@@ -441,7 +443,7 @@ public sealed partial class Shell : Window {
                 if(msg==0x312&&id.ToInt32()==55&&saveKey){done=true;SaveReplay();return IntPtr.Zero;}
                 if(msg==0x312&&id.ToInt32()==51&&keyOn){done=true;Request(null);}return IntPtr.Zero;
             });
-            SetKey();InitTools();Init85();huntKey=RegisterHotKey(handle,62,0x4003,70);markKey=RegisterHotKey(handle,63,0x4003,77);throughKey=RegisterHotKey(handle,60,0x4003,84);RegisterHotKey(handle,58,0x4002,32);RegisterHotKey(handle,59,0x4003,82);
+            Init10();SetKey();InitTools();Init85();huntKey=RegisterHotKey(handle,62,0x4003,70);markKey=RegisterHotKey(handle,63,0x4003,77);throughKey=RegisterHotKey(handle,60,0x4003,84);RegisterHotKey(handle,58,0x4002,32);RegisterHotKey(handle,59,0x4003,82);
         };
         Loaded+=delegate{
             if(Scan()){
@@ -451,7 +453,7 @@ public sealed partial class Shell : Window {
             }else Render();
             Nav(7);if(recovered)Note("Progress recovered. Open Sessions for details.");SetupTray();Island();timer.Tick+=delegate{Poll();};timer.Start();
         };
-        Closing+=delegate{closing=true;Stop95(true);Exit9();Shutdown85();LeaveRoom();CancelEdit();PlaySummary.Archive(book,DateTime.UtcNow.Ticks);book.running=false;Checkpoint();UnregisterHotKey(handle,62);UnregisterHotKey(handle,63);SetupTray();EndHub();if(markers!=null)markers.Close();if(throughKey)UnregisterHotKey(handle,60);if(island!=null)island.Close();if(panel!=null)panel.Close();if(palette!=null)palette.Close();UnregisterHotKey(handle,58);UnregisterHotKey(handle,59);EndChecks();DismissWarning();if(recorder!=null)StopReplay("Closing");DisposeTools();run.End();UnregisterStop();timer.Stop();network.Cancel();if(keyOn)UnregisterHotKey(handle,51);Save();};
+        Closing+=delegate{closing=true;Close10();Stop95(true);Exit9();Shutdown85();LeaveRoom();CancelEdit();PlaySummary.Archive(book,DateTime.UtcNow.Ticks);book.running=false;Checkpoint();UnregisterHotKey(handle,62);UnregisterHotKey(handle,63);SetupTray();EndHub();if(markers!=null)markers.Close();if(throughKey)UnregisterHotKey(handle,60);if(island!=null)island.Close();if(panel!=null)panel.Close();if(palette!=null)palette.Close();UnregisterHotKey(handle,58);UnregisterHotKey(handle,59);EndChecks();DismissWarning();if(recorder!=null)StopReplay("Closing");DisposeTools();run.End();UnregisterStop();timer.Stop();network.Cancel();if(keyOn)UnregisterHotKey(handle,51);Save();};
     }
 #if PREVIEW
     bool simulateLaunchFailure=false,testListing=false;

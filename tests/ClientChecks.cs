@@ -1,0 +1,52 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Diagnostics;
+using System.Globalization;
+using Hopline;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Windows.Media.Imaging;
+using Path=System.IO.Path;
+partial class PlayChecks{
+ static void ClientTests(string root){
+  var opt=(Options)Get("opt");var original=opt.Fav;
+  Call("Switch",24,"");Call("Profile10",1);
+  Require(opt.client.active==1&&opt.Fav!=original&&opt.Fav.Count==0,"profile isolates favorites");
+  opt.Fav.Add("101010");Call("Profile10",0);Require(opt.Fav==original,"profile restore");
+  Call("Profile10",1);Require(opt.Fav.Contains("101010"),"guest persists");Call("Profile10",0);
+  var costs=typeof(Shell).GetMethod("Costs10",BindingFlags.Static|BindingFlags.NonPublic);
+  var valid=(Dictionary<string,long>)costs.Invoke(null,new object[]{"2024-02-29,hats,50\n2024-02-01,hats,65"});
+  Require(valid.Values.Single()==115,"ledger group");
+  foreach(string s in new[]{"2025-02-29,hats,50","2026-01-01,a,-1","a,,","2025-01-01,b,1,3"}){
+   bool bad=false;try{costs.Invoke(null,new object[]{s});}catch(TargetInvocationException ex){bad=ex.InnerException is FormatException;}Require(bad,"invalid ledger");}
+  string points="v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n";
+  Require(Mesh10.Read(points+"f -4 -3 -2 -1").TriangleIndices.Count==6,"OBJ quad");
+  foreach(string s in new[]{points+"f 1 2 5",points+"f 0 1 2","v NaN 0 0",points}){bool bad=false;try{Mesh10.Read(s);}catch{bad=true;}Require(bad,"malformed OBJ");}
+  var ui=(FrameworkElement)w.Content;
+  var games=new List<Item>();for(int i=0;i<8;i++)games.Add(new Item{name=new[]{"Summit Run","Night Shift","Wild Frontier","Deep Space","Rush","Velocity","Ascent","Islands"}[i],rootPlaceId=1200+i,universeId=300+i,genreL1="Adventure",playerCount=4300+i,totalUpVotes=350,totalDownVotes=35});
+  Set("library10",games);
+  foreach(int i in new[]{0,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33}){
+   Call("Switch",i,(i==11||i==30||i==31)?"1200":"");int width=i==23?980:1360;
+   ui.Measure(new Size(width,860));ui.Arrange(new Rect(0,0,width,860));ui.UpdateLayout();
+   var scroll=((Border)Get("stage")).Child as ScrollViewer;
+   Require(scroll!=null&&scroll.ExtentHeight>0&&scroll.ViewportWidth>450,"Client route "+i);
+   if(new[]{0,11,23,25,26,28}.Contains(i)){
+    var picture=new RenderTargetBitmap(width,860,96,96,PixelFormats.Pbgra32);
+    picture.Render(ui);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(picture));
+    using(var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),"page9-client"+i+".png")))enc.Save(output);
+   }
+  }
+  Call("NewTab10",20,"");Call("PickTab10",0);Require((int)Get("section")==33,"tab restore");Call("DropTab10",1);
+  games.Clear();Call("Open95",0);
+ }
+}

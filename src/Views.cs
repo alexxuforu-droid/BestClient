@@ -24,6 +24,7 @@ public sealed partial class Shell {
  static Thickness M(double top,double bottom){return new Thickness(0,top,0,bottom);}
  static T Gap<T>(T el,double l=0,double t=0,double r=0,double b=0) where T:FrameworkElement {el.Margin=new Thickness(l,t,r,b);return el;}
  static TextBlock T(string s,double size=14,string color=Ink,bool bold=false){
+  if(contrast10&&color==Muted)color=Ink;
   return new TextBlock{Text=s,FontFamily=bold?displayFace:bodyFace,FontSize=size,Foreground=B(color),VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.Normal,TextTrimming=TextTrimming.CharacterEllipsis};
  }
  static Border Box(string fill,double radius,UIElement child,double pad=0,string edge=null){
@@ -166,7 +167,7 @@ public sealed partial class Shell {
   WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=0,GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0),ResizeBorderThickness=new Thickness(5)});
   UseLayoutRounding=true;TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
   var avail=SystemParameters.WorkArea;
-  Width=Math.Min(1160,avail.Width-20);Height=Math.Min(815,avail.Height-22);MinWidth=Math.Min(960,Width);MinHeight=Math.Min(610,Height);
+  Width=Math.Min(1360,avail.Width-20);Height=Math.Min(880,avail.Height-22);MinWidth=Math.Min(960,Width);MinHeight=Math.Min(610,Height);
   art=new BitmapImage();art.BeginInit();art.DecodePixelWidth=1280;art.CacheOption=BitmapCacheOption.OnLoad;
   art.StreamSource=Assembly.GetExecutingAssembly().GetManifestResourceStream("Orbit.png");art.EndInit();art.Freeze();
   web=new CheckBox{IsChecked=false};keep=new CheckBox{IsChecked=false};key=new CheckBox{IsChecked=true};
@@ -184,19 +185,15 @@ public sealed partial class Shell {
   var max=Small("\uE922","Maximize or restore",Maximize);
   var close=Small("\uE8BB","Close",Close);
   var stop=Btn(Row(Glyph("\uE71A",13,"#FF829F"),Gap(T("Stop all",13,"#FFABC0",true),7)),103,39,"#291A2D","Emergency stop all automation",Emergency);
-  var title=GridOf(true,new double[]{210,-1,136,127,112},Row(SpinButton(-1,"Server orbit",delegate{Nav(6);}),Gap(T("BestClient",21,Ink,true),7)),search,Gap(detect,10),stop,Row(mini,max,close));
-  title.Height=61;title.Background=B(Dark);title.Margin=new Thickness(26,0,10,0);Draggable(title);
-  sideBody=new Border{Height=46};Closed+=delegate{ReleaseDeck();};
-  pageBody=new Border{Margin=new Thickness(26,0,26,0)};
-  info=T("",12.5,Muted);
+  info=T("",12,Muted);sideBody=new Border();pageBody=new Border();
+  Closed+=delegate{ReleaseDeck();};
   System.Windows.Automation.AutomationProperties.SetName(input,"Roblox game link or place ID");
-  var bottom=Pair(info,Gap(Row(Btn(T("Sessions",13,Dark,true),100,31,Accent,"Sessions",()=>Desk(deskTab)),Gap(Act("Studio",Studio),6),Gap(Act("Ctrl + Space",Commands,110),6)),14));
-  bottom.Height=32;bottom.Margin=new Thickness(27,0,28,0);
-  shell=GridOf(false,new double[]{0,0,-1,0},title,sideBody,pageBody,bottom);
+  ShellLayout10(search,detect,mini,max,close,stop);
   overlay=new Border{Visibility=Visibility.Collapsed};smallBody=new Border{Visibility=Visibility.Collapsed};
   var root=new Grid();root.Children.Add(shell);root.Children.Add(overlay);root.Children.Add(smallBody);modal=new Border{Visibility=Visibility.Collapsed};root.Children.Add(modal);Content=Box(Dark,0,root,0,Line);
-  SizeChanged+=delegate{ResizeResults();};
+  SizeChanged+=delegate{ResizeResults();Size10();};
   PreviewKeyDown+=delegate(object s,KeyEventArgs e){
+   if(Keys10(e)){e.Handled=true;return;}
    if(e.Key==Key.Space&&Keyboard.Modifiers==ModifierKeys.Control){Commands();e.Handled=true;return;}
    if(e.Key==Key.Escape&&(clicking||run.On||armed||recorder!=null||pending!=null)){Emergency();e.Handled=true;return;}
    if(binding>=0){Rebind(e);return;}
@@ -206,7 +203,7 @@ public sealed partial class Shell {
    if(!compact&&!drawer&&Keyboard.Modifiers==ModifierKeys.Control&&e.Key>=Key.D1&&e.Key<=Key.D7){
     Nav(new[]{0,6,4,5,1,2,3}[(int)e.Key-(int)Key.D1]);e.Handled=true;return;
    }
-   if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.L&&!compact){input.Focus();input.SelectAll();e.Handled=true;}
+   if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.L&&!compact){ShowInput10();input.Focus();input.SelectAll();e.Handled=true;}
    if(e.Key==Key.F5&&!Locked&&!busy&&!preview){Reload();e.Handled=true;}
   };
  }
@@ -304,7 +301,7 @@ public sealed partial class Shell {
   if(compact){SmallView();return;}
   countdown=null;autoTime=autoCount=null;ReleaseDeck();
   int navState=view|(recorder!=null?16:0)|(clicking?32:0)|(live.active?64:0);
-  if(sideBody.Child==null||lastNav!=navState){sideBody.Child=Navigation();lastNav=navState;}
+  Chrome10();
   pageBody.Margin=view==0||view==7?new Thickness(0):new Thickness(32,12,32,0);
   if(view!=5){waveStrip=null;gameMeter=voiceMeter=null;clockFace=clipStatus=usage=null;meterClock.Stop();}
   if(view!=4){mouseStatus=countDisplay=null;}

@@ -14,11 +14,12 @@ using System.Web.Script.Serialization;
 namespace Hopline {
  public class Item {
   public long[] assetIds;public string id;public long universeId,rootPlaceId,targetId,visits;
+  public long productId,priceInRobux;public Item[] priceDataPoints;public double value;public string date;public string badgeId,obj,assetType,itemTypeName,assetId,assetName,serialNumber,thumbnailUrl;public int? recentAveragePrice;public Item awardingUniverse,statistics;public double winRatePercentage;
   public string type;public string name,displayName,description,imageUrl,genreL1,updated,created,itemType,creatorName,sortDisplayName;
   public int playerCount,playing,totalUpVotes,totalDownVotes,maxPlayers,memberCount;
   public int? price;public bool isSponsored;
   public Item creator,rootPlace;public string genre_l1,genre_l2,nextPageCursor;
-  public Item[] data,sorts,games,searchResults,contents,thumbnails;
+  public Item[] gamePasses,data,sorts,games,searchResults,contents,thumbnails;
   public string Key{get{return rootPlaceId.ToString();}}
   public int Rating{get{return (int)(100L*totalUpVotes/Math.Max(1,totalUpVotes+totalDownVotes));}}
  }
@@ -49,11 +50,14 @@ namespace Hopline {
   Border stage;CancellationTokenSource screen;
   static string Enc(string text){return Uri.EscapeDataString(text);}
   async Task<Item> Api(string url,CancellationToken ct){
+   ct.ThrowIfCancellationRequested();
+   if(client10.offline||preview)return await Cached10(url,ct);
    Tuple<DateTime,Item> pair;
    if(answers.TryGetValue(url,out pair)&&pair.Item1>DateTime.UtcNow)return pair.Item2;
    string raw;
    using(var response=await net.GetAsync(url,ct)){response.EnsureSuccessStatusCode();raw=await response.Content.ReadAsStringAsync();}
    
+   Remember10(url,raw,ct);
    var item=await Task.Run(()=>new JavaScriptSerializer{MaxJsonLength=6000000}.Deserialize<Item>(raw),ct);
    ct.ThrowIfCancellationRequested();if(item.sorts!=null&&item.searchResults==null)foreach(var sort in item.sorts)foreach(var game in sort.games??new Item[0])game.description=null;
    
@@ -69,7 +73,7 @@ namespace Hopline {
     try{
      if(economy&&sleeping)return;
      byte[] data;
-     using(var response=await net.GetAsync(uri,ct))data=await response.Content.ReadAsByteArrayAsync();
+     data=await ImageBytes10(url,ct);
      got=await Task.Run(()=>{using(var mem=new MemoryStream(data)){
       var img=new BitmapImage();img.BeginInit();img.CacheOption=BitmapCacheOption.OnLoad;img.DecodePixelWidth=size;img.StreamSource=mem;img.EndInit();img.Freeze();return img;}},ct);
      ct.ThrowIfCancellationRequested();if(economy&&sleeping)return;covers[key]=got;TrimCache();
@@ -78,7 +82,7 @@ namespace Hopline {
    tile.Background=new ImageBrush(got){Stretch=Stretch.UniformToFill};if(tile.Child is Image)tile.Child=null;
   }
   async void Pictures(Dictionary<long,Border> tiles,string kind,CancellationToken ct){
-   if(tiles.Count==0||economy&&sleeping)return;
+   if(preview||tiles.Count==0||economy&&sleeping)return;
    try{
     string route=kind=="users"?"users/avatar-headshot?userIds=":kind=="avatar"?"users/avatar?userIds=":kind=="groups"?"groups/icons?groupIds=":kind=="market"?"assets?assetIds=":"games/icons?universeIds=";
     var list=await Api("https://thumbnails.roblox.com/v1/"+route+String.Join(",",tiles.Keys)+"&size="+(kind=="avatar"?"420x420":"150x150")+"&format=Png&isCircular=false",ct);
@@ -89,10 +93,11 @@ namespace Hopline {
   void Switch(int i,string q=""){
    if(compact)Mini();
    if(i!=2)localList=false;
+   if(client10.offline&&i==2)localList=true;
    if(i!=section){genreFilter="";minimum=maximum=stars=0;}section=i;term=q;offset=0;selected=null;sortIndex=0;
    if(view!=7)Nav(7);else {if(stage==null)Paint();else RefreshHub();}
   }
-  void EndHub(){ResetDesk();ReleaseAccount();if(screen!=null){screen.Cancel();screen.Dispose();screen=null;}stamp++;stage=null;homeHeader=null;}
+  void EndHub(){ResetScene10();ResetDesk();ReleaseAccount();if(screen!=null){screen.Cancel();screen.Dispose();screen=null;}stamp++;stage=null;homeHeader=null;}
   static TextBlock Wrap(string value,int height=75){var t=T(value,13,Muted);t.TextWrapping=TextWrapping.Wrap;t.MaxHeight=height;return t;}
   Button Go(string title,Action a,int width=120){return Btn(T(title,13,Dark,true),width,36,Accent,title,a,7);}
   void ToggleList(List<string> list,string id){if(!list.Remove(id))list.Insert(0,id);Save();RefreshHub();}
@@ -103,7 +108,7 @@ namespace Hopline {
    SetPlace(i.Key);
    if(play&&!preview){Request(null);}
   }
-  void SelectGame(Item i){selected=i;RefreshHub();}
+  void SelectGame(Item i){if(i==null)return;Game10(i);}
   void PageButtons(StackPanel body,int length,int size){
    var back=Act("Previous",()=>{offset-=size;RefreshHub();});back.IsEnabled=offset>0;
    var next=Act("Next",()=>{offset+=size;RefreshHub();});next.IsEnabled=offset+size<length;

@@ -30,6 +30,7 @@ namespace Hopline {
    return Gap(Box(Card,10,GridOf(true,new double[]{-1,212,108},layer,Gap(T(NameOf(place),13,Muted),10,0,14),go),10,Line),0,0,0,10);
   }
   void Exact(string game,string raw){
+   if(client10.offline){Note("Offline mode is on.");return;}
    if(OfflineNow()){Note("Waiting for Roblox to reconnect.");return;}
    if(run.On||Locked||closing||autoDialog||Now<panicUntil)return;
    string id=raw.Trim().ToLowerInvariant();

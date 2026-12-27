@@ -10,7 +10,7 @@ namespace Hopline {
  public sealed partial class Shell {
   const int Quick=125,Standard=200,Drift=340;
   static bool effects=true;
-  static bool Animate{get{return !pressure95&&!cutMotion&&effects&&SystemParameters.ClientAreaAnimation;}}
+  static bool Animate{get{return !reduce10&&!pressure95&&!cutMotion&&effects&&SystemParameters.ClientAreaAnimation;}}
   // Only short, finite clocks. No permanent frame callback or polling loop.
   static DoubleAnimation Ease(double from,double to,int ms){
    return new DoubleAnimation(from,to,TimeSpan.FromMilliseconds(ms)){
@@ -31,8 +31,8 @@ namespace Hopline {
    target.BeginAnimation(OpacityProperty,Ease(.35,1,Quick));
   }
   static readonly Dictionary<int,ControlTemplate> templates=new Dictionary<int,ControlTemplate>();
-  static ControlTemplate ButtonStyle(int radius,bool left){
-   int id=2*radius+(left?1:0);ControlTemplate style;
+  static ControlTemplate ButtonStyle(int radius,bool left,bool fill10=false){
+   int id=2*radius+(left?1:0)+(fill10?1000000:0);ControlTemplate style;
    if(templates.TryGetValue(id,out style))return style;
    var border=new FrameworkElementFactory(typeof(Border));
    border.SetValue(Border.CornerRadiusProperty,new CornerRadius(radius));
@@ -40,8 +40,8 @@ namespace Hopline {
    border.SetValue(Border.BorderThicknessProperty,new TemplateBindingExtension(Control.BorderThicknessProperty));
    border.SetValue(Border.BackgroundProperty,new TemplateBindingExtension(Control.BackgroundProperty));
    var host=new FrameworkElementFactory(typeof(ContentPresenter));
-   host.SetValue(FrameworkElement.HorizontalAlignmentProperty,left?HorizontalAlignment.Left:HorizontalAlignment.Center);
-   host.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
+   host.SetValue(FrameworkElement.HorizontalAlignmentProperty,fill10?HorizontalAlignment.Stretch:left?HorizontalAlignment.Left:HorizontalAlignment.Center);
+   host.SetValue(FrameworkElement.VerticalAlignmentProperty,fill10?VerticalAlignment.Stretch:VerticalAlignment.Center);
    border.AppendChild(host);style=new ControlTemplate(typeof(Button)){VisualTree=border};
    templates.Add(id,style);return style;
   }

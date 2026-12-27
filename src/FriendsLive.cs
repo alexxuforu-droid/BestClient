@@ -94,6 +94,7 @@ namespace Hopline {
    if(version==friendVersion&&web==accountView){RestoreBrowser(host);state.Text="Sign in or retry later";}
   }
   void ShowPlaying(Border host,TextBlock state,FriendStatus[] people,CancellationToken ct,int version){
+   snapshot10=people.Take(40).ToArray();snapshotTime10=DateTime.Now;
    var fetchedAt=Now;
    people=people.OrderByDescending(x=>x.userPresenceType==2).ThenBy(x=>x.placeId).ThenBy(x=>x.gameId).ToArray();
    var groups=people.Where(x=>x.userPresenceType==2&&x.placeId>0).GroupBy(x=>x.placeId).ToDictionary(x=>x.Key,x=>x.Count());
