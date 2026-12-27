@@ -172,6 +172,7 @@ namespace Hopline {
    if(clicking&&s.Kind!=IslandActivity.Macro){s.Secondary+=(Has(s.Secondary)?"  ·  ":"")+delivered.ToString("N0")+" clicks";if(!replaying)s.SecondaryColor="#C4B4FF";}
    if(Has(s.Secondary)){s.Width=Math.Min(500,Math.Max(s.Width+103,365));s.Height=Math.Max(s.Height,53);}
    if(hasNotice&&s.ActiveCount>0&&s.Kind!=IslandActivity.Receipt){s.Event=notice;s.Height+=21;s.Width=Math.Min(500,Math.Max(s.Width,notice.Length*5.1+45));}
+   if(s.Kind==IslandActivity.Idle&&view==7&&section>=42){s.Title=titles10[section];s.Subtitle="Eclipse";s.Accent=Ice11;s.Detail=lines11.ElementAtOrDefault(section-42)??"Eclipse";s.Width=190;}
    if(!opt.CompactIsland&&(s.Kind==IslandActivity.Connected||s.Kind==IslandActivity.Idle))s.Width=s.Kind==IslandActivity.Idle?180:Math.Min(300,Math.Max(238,122+s.Title.Length*8.3));
    if(opt.CompactIsland&&s.Kind==IslandActivity.Connected)s.Width=Math.Min(276,Math.Max(174,114+s.Title.Length*8.2));
    if(opt.CompactIsland&&s.ActiveCount>0)s.Width=Math.Max(238,s.Width-(s.Kind==IslandActivity.Macro?10:18));

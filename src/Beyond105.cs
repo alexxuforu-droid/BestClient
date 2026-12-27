@@ -116,7 +116,7 @@ namespace Hopline {
    int i=id-34;
    string[] sub={"Your games, on your terms.","Follow a world through time.","Get the group together.","Find what happened on screen.","Measure a session.","Give the client your signature.","Take your setup with you.","Share the best angle."};
    var hero=Box(Side,19,null);hero.Background=Sky10(3+i%5);
-   var title=Col(T("BESTCLIENT     /     10.5                                     0"+(i+1)+"    —    08",11,"#ADEAFF",true),Gap(T(titles10[id],35,Ink,true),0,6),T(sub[i],15,Ink));
+   var title=Col(T("BESTCLIENT     /     11                                     0"+(i+1)+"    —    08",11,"#ADEAFF",true),Gap(T(titles10[id],35,Ink,true),0,6),T(sub[i],15,Ink));
    hero.Child=Box(Ghost,19,title,25);((Border)hero.Child).Background=Blend("#F007122B","#12091834",4);
    b.Children.Add(hero);if(!preview&&IsActive)Reveal(hero,0,8);
    var links=new WrapPanel();if(id!=34)for(int j=34;j<=41;j++){int k=j;links.Children.Add(Gap(Btn(T(titles10[k],12,k==id?Dark:Ink,true),k==38?108:92,33,k==id?Tint10:Slate,titles10[k],()=>Switch(k),10),0,0,6,6));}b.Children.Add(Gap(links,0,15,0,id==34?0:10));

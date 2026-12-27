@@ -88,7 +88,7 @@ namespace Hopline {
     }
    }finally{try{File.Delete(tmp);}catch{}}
   }
-  internal static string Produce85(string root,string[] parts,double[] times,double length,int mode,int mb,int budget,CancellationToken cancel){
+  internal static string Produce85(string root,string[] parts,double[] times,double length,int mode,int mb,int budget,CancellationToken cancel,bool cinema=false,int mix=0){
    cancel.ThrowIfCancellationRequested();var fmt=CultureInfo.InvariantCulture;
    if(parts==null||times==null||mode<0||mode>4||mode==3&&parts.Length!=2||((mode==0||mode==1||mode==2)&&parts.Length!=1)||parts.Length==0||length<.2||length>600||double.IsNaN(length)||parts.Length>10||times.Any(x=>x<0||x>86400||double.IsNaN(x))||parts.Length!=times.Length||mb<1||mb>500)throw new IOException("Check the range, size and clip selection.");
    Directory.CreateDirectory(root);
@@ -114,9 +114,9 @@ namespace Hopline {
       double duration=Math.Min(length,stats[i].Item2-times[i]);common=Math.Min(common,duration);
       if(duration<0.035)throw new IOException("Clip "+(i+1)+" starts after its last usable frame.");
       var dur=duration.ToString("0.######",fmt);
-      sb.Append("["+i+":v:0]setpts=PTS-STARTPTS,fps=30,scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v"+i+"];");
+      sb.Append("["+i+":v:0]setpts=PTS-STARTPTS,fps=30,scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p"+(cinema?",fade=t=in:st=0:d=0.15,fade=t=out:st="+Math.Max(0,duration-.15).ToString("0.###",fmt)+":d=0.15":"")+"[v"+i+"];");
       if(sound){
-       if(stats[i].Item1)sb.Append("["+i+":a:0]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration="+dur+"[a"+i+"];");
+       if(stats[i].Item1)sb.Append("["+i+":a:0]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"+(mix==1?",highpass=f=70,equalizer=f=2500:t=q:w=1:g=3,acompressor=threshold=0.2:ratio=3,loudnorm=I=-16:TP=-2:LRA=9,aresample=48000":"")+",apad,atrim=duration="+dur+"[a"+i+"];");
        else sb.Append("anullsrc=r=48000:cl=stereo,atrim=duration="+dur+",asetpts=PTS-STARTPTS[a"+i+"];");
       }
       inputs+="[v"+i+"]"+(sound?"[a"+i+"]":"");

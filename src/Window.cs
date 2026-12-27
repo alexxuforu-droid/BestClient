@@ -20,9 +20,9 @@ using Path=System.IO.Path;
 [assembly:AssemblyTitle("BestClient")]
 [assembly:AssemblyProduct("BestClient")]
 [assembly:AssemblyDescription("Windows companion for Roblox")]
-[assembly:AssemblyInformationalVersion("10.5.0")]
-[assembly:AssemblyVersion("10.5.0.0")]
-[assembly:AssemblyFileVersion("10.5.0.0")]
+[assembly:AssemblyInformationalVersion("11.0.0")]
+[assembly:AssemblyVersion("11.0.0.0")]
+[assembly:AssemblyFileVersion("11.0.0.0")]
 namespace Hopline {
 public sealed partial class Shell : Window {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint key);

@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>BestClient • Pocket</title>
+<style>body{background:#090a10;color:#e8eaff;font:16px system-ui;max-width:620px;margin:6vh auto;padding:18px}h1{font-size:38px}small{color:#7ceaff;letter-spacing:3px}input,button,article{font:inherit;color:white;border:1px solid #3c3657;border-radius:14px;background:#1a192a;padding:14px;margin:6px 0;max-width:100%;box-sizing:border-box}input,video{width:100%}button{background:#90e7ff;color:#131229;font-weight:650}article{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<small>BESTCLIENT / ECLIPSE</small><h1>Pocket</h1>
+<input type=password id=token placeholder="Your personal Space invite" autocomplete=off>
+<button id=refresh>Refresh Space</button> <button id=out>Disconnect</button><p id=statusline>Use a trusted private server. Nothing refreshes in the background.</p>
+<h2>Prepare your PC</h2><p>Choose a place in your saved cloud library. Pull the snapshot in Connect on your PC. This replaces the existing destination.</p>
+<input id=place inputmode=numeric placeholder="Place ID"><button id=load>Read library</button> <button id=save>Save destination</button><p id=library></p>
+<h2>Local clip</h2><input id=clip type=file accept=video/mp4><video controls id=player></video><h2>Activity</h2><section id=feed></section>
+<script>
+const el=id=>document.getElementById(id);let count=0;
+async function api(op,args={}){const r=await fetch('/v1/space',{method:'POST',headers:{Authorization:'Bearer '+el('token').value,'Content-Type':'application/json'},body:JSON.stringify({op,...args})});if(!r.ok)throw Error();return r.json()}
+function task(id,run){el(id).onclick=async()=>{el(id).disabled=true;try{await run()}catch{el('statusline').textContent='Unavailable. Check your invite and desktop snapshot.'}finally{el(id).disabled=false}}}
+task('refresh',async()=>{const r=await api('list');el('feed').replaceChildren();for(const p of r.posts){const a=document.createElement('article');a.textContent=p.author+' • '+p.kind+' • '+p.title+'\n'+p.body;el('feed').append(a)}const next=r.posts[0]?.id||0;el('statusline').textContent=r.room+' / '+r.user+(count&&count<next?' • New activity':' • Up to date');count=next})
+task('load',async()=>{const p=JSON.parse((await api('pull')).payload);el('library').textContent='Favorites • '+p.favorites.join(', ');el('place').value=p.game})
+task('save',async()=>{const game=el('place').value;if(!/^[1-9][0-9]{0,17}$/.test(game)||!confirm('Replace your remote place and clear its server and frame?'))return;const p=JSON.parse((await api('pull')).payload);p.game=game;p.job='';p.frame=null;p.favorites=[...new Set([game,...p.favorites])];if(p.favorites.length>250)throw Error();await api('push',{payload:JSON.stringify(p)});el('statusline').textContent='Ready to pull on PC'})
+el('out').onclick=()=>{el('token').value='';location.reload()};el('clip').onchange=()=>{const f=el('clip').files[0];if(f)el('player').src=URL.createObjectURL(f)}
+</script>

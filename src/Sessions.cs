@@ -142,7 +142,7 @@ namespace Hopline {
    SquadTick();KitTick();if(!competitive)RadarTick();
   }
   long priorityUntil;
-  void Notify8(string message){if(Quiet9)return;priorityUntil=Now+5000;Note(message);Flash(message);if(trayIcon!=null)try{trayIcon.ShowBalloonTip(4500,"BestClient",message,System.Windows.Forms.ToolTipIcon.Info);}catch{}}
+  void Notify8(string message){if(Quiet9)return;if(Defer11(message))return;priorityUntil=Now+5000;Note(message);Flash(message);if(trayIcon!=null)try{trayIcon.ShowBalloonTip(4500,"BestClient",message,System.Windows.Forms.ToolTipIcon.Info);}catch{}}
   void Found(){
    var h=book.active;if(h==null||pausedHunt)return;
    if(!InGame||live.place!=h.place||Locked){Note("Wait for a confirmed connection to the hunt game.");return;}

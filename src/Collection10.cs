@@ -112,6 +112,8 @@ namespace Hopline {
    if(g.universeId<1)return;var items=await Try10("https://badges.roblox.com/v1/universes/"+g.universeId+"/badges?limit=100&sortOrder=Asc",ct);
    var badges=(items.data??new Item[0]).Where(x=>Id10(x.id)).ToArray();var earned=new HashSet<string>();int checkedCount=0;
    if(Id10(user))for(int i=0;i<badges.Length;i+=10){var batch=badges.Skip(i).Take(10);var keys=await Try10("https://badges.roblox.com/v1/users/"+user+"/badges/awarded-dates?badgeIds="+String.Join(",",batch.Select(x=>x.id)),ct);if(keys.data==null||keys.unavailable10)break;checkedCount+=batch.Count();foreach(var a in keys.data)earned.Add(a.badgeId);}
+   ct.ThrowIfCancellationRequested();
+   if(checkedCount>0&&user==person10.user&&Id10(game))Put10("checks11."+user+"."+game,String.Join(",",badges.Take(checkedCount).Select(x=>(earned.Contains(x.id)?"+":"-")+x.id)));
    b.Children.Add(T(earned.Count+" earned   /   "+checkedCount+" checked   ·   "+badges.Length+" loaded",18,Tint10));
    foreach(var badge in badges.Skip(offset).Take(15)){string k="badge."+badge.id;b.Children.Add(GroupLine(T(Short10(badge.name)+(earned.Contains(badge.id)?"    ✓":""),14,earned.Contains(badge.id)?Green:Ink),A10(Get10(k)==""?"Track":"Untrack",()=>{Put10(k,Get10(k)==""?badge.name:null);R10();})));}
    PageButtons(b,badges.Length,15);

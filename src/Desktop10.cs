@@ -28,7 +28,9 @@ namespace Hopline {
   void PadTick10(){
    if(!big10||!IsActive)return;
    try{PadState10 state;if(XInputGetState(0,out state)!=0){held10=0;return;}
-    int edge=state.buttons&~held10;held10=state.buttons;if(edge==0)return;
+    int buttons=state.buttons|Stick11(state.lx,state.ly,Get10("dead11")==""?20:Count11("dead11"),Get10("curve11")=="1");
+    int edge=buttons&~held10;held10=buttons;
+    if(Get10("swap11")=="1")edge=(edge&~12288)|((edge&8192)>>1)|((edge&4096)<<1);if(edge==0)return;
     var el=Keyboard.FocusedElement as UIElement??this;var btn=el as Button;
     if((edge&16)!=0)Big10();else if((edge&8192)!=0)Switch(0);
     else if((edge&4096)!=0&&btn!=null&&btn.IsEnabled)btn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -37,15 +39,15 @@ namespace Hopline {
   }
   void Scale10(){double n=Math.Min(big10?1.38:1+client10.scale*.10,Math.Max(1,ActualWidth/1030));shell.LayoutTransform=n<=1?Transform.Identity:new ScaleTransform(n,n);Size10();}
   void Init10(){
-   Init105();
+   Init105();Init11();
    contrast10=client10.contrast;reduce10=client10.reduce;Scale10();
    Deactivated+=delegate{StopPreview105();};
    pad10=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(80)};pad10.Tick+=delegate{PadTick10();};
    Activated+=delegate{if(big10)pad10.Start();};Deactivated+=delegate{pad10.Stop();};SizeChanged+=delegate{Scale10();};
   }
-  void Close10(){Cleanup105();if(registered10)UnregisterHotKey(handle,89);if(overlay10!=null)overlay10.Close();if(pad10!=null)pad10.Stop();}
+  void Close10(){Release11();Cleanup105();if(registered10)UnregisterHotKey(handle,89);if(overlay10!=null)overlay10.Close();if(pad10!=null)pad10.Stop();}
   void Pulse10(){
-   Tick105();bool game=InGame;
+   Tick105();Tick11();bool game=InGame;
    if(player10!=null){string s=game?"Playing   ·   "+Short10(NameOf(live.place),25):client10.offline?"Offline browsing":"Player offline";if(player10.Text!=s)player10.Text=s;}
    bool bind=game&&Get10("overlay")!="off"&&GetForegroundWindow()==Player85();
    if(bind&&!registered10)registered10=RegisterHotKey(handle,89,0x4004,9);
@@ -84,7 +86,7 @@ namespace Hopline {
   void Profile10(int index){
    if(index==client10.active||index<0||index>=4)return;
    if(InGame||run.On||Locked||clicking||recorder!=null||room!=null||posting10||sync105||render105!=null||Active95||active85){Say10("Leave the game and stop active tools before switching.");return;}
-   Cleanup105();ReleaseAccount();var p=person10;var n=client10.accounts[index];
+   Release11();Cleanup105();ReleaseAccount();var p=person10;var n=client10.accounts[index];
    p.fav=opt.Fav;p.recent=opt.Recent;p.filters=opt.Profiles;p.friends=db.friends;p.later=db.later;p.archive=db.archive;p.folders=db.folders;p.cart=db.cart;p.taste=db.taste;p.time=db.time;
    opt.Fav=n.fav;opt.Recent=n.recent;opt.Profiles=n.filters;db.friends=n.friends;db.later=n.later;db.archive=n.archive;db.folders=n.folders;db.cart=n.cart;db.taste=n.taste;db.time=n.time;db.user=n.user;
    client10.active=index;client10.accounts[index]=new Library10{name=n.name,user=n.user,accent=n.accent,store=n.store};
@@ -100,7 +102,7 @@ namespace Hopline {
    if(preview||client10.offline)return;string temp=null;
    try{using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct))using(var http=new HttpClient{MaxResponseContentBufferSize=2000000}){
     timeout.CancelAfter(TimeSpan.FromMinutes(2));ct=timeout.Token;
-    http.DefaultRequestHeaders.UserAgent.ParseAdd("BestClient/10.5");state.Text="Checking latest release…";
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("BestClient/11.0");state.Text="Checking latest release…";
     var result=await http.GetAsync("https://api.github.com/repos/alexxuforu-droid/BestClient/releases/latest",ct);result.EnsureSuccessStatusCode();
     var release=new JavaScriptSerializer().Deserialize<Release10>(await result.Content.ReadAsStringAsync());
     var file=release.assets.First(x=>ValidRelease10(release,x));string dir=Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(config),"Packages")).FullName;
@@ -125,7 +127,7 @@ namespace Hopline {
    if(id==27){
     var state=Wrap("Download only. The installer is unsigned and will never run automatically.");var button=A10("Get latest MSI",()=>{},150);
     button.Click+=async delegate{button.IsEnabled=false;try{await Download10(state,ct);}finally{button.IsEnabled=true;}};
-    Section85(body,"BestClient 10.5",state,Row(button,A10("Releases",()=>OpenSite10(Repo10+"/releases")),A10("Update guide",()=>OpenSite10(Repo10+"/tree/main/installer"))));
+    Section85(body,"BestClient 11.0",state,Row(button,A10("Releases",()=>OpenSite10(Repo10+"/releases")),A10("Update guide",()=>OpenSite10(Repo10+"/tree/main/installer"))));
     string player="Desktop Player not found in the default folder";
     try{var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Roblox","Versions");
      var exe=Directory.GetDirectories(dir,"version-*").Select(x=>Path.Combine(x,"RobloxPlayerBeta.exe")).Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();if(exe!=null)player="Player   "+FileVersionInfo.GetVersionInfo(exe).FileVersion+"\n"+exe;

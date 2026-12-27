@@ -30,17 +30,15 @@ namespace Hopline {
    using(var sha=SHA256.Create())return Path.Combine(history.folder,"Cache10",BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-","")+".cache");
   }
   static readonly object cacheGate10=new object();
-  static int writes10;
-  static void CacheWrite10(string file,byte[] bytes){
+
+  void CacheWrite10(string file,byte[] bytes){
    if(bytes.Length==0||bytes.Length>2500000)return;
    try{lock(cacheGate10){
     string folder=Path.GetDirectoryName(file);Directory.CreateDirectory(folder);
     if(File.Exists(file)&&File.GetLastWriteTimeUtc(file)>DateTime.UtcNow.AddMinutes(-20))return;
-    if(writes10++%4==0){
-     long total=0;foreach(var f in new DirectoryInfo(folder).GetFiles("*.cache").OrderByDescending(x=>x.LastWriteTimeUtc)){
-      total+=f.Length;if(total>32000000)f.Delete();
-     }
-    }
+    long limit=disk11*1048576L;
+    if(bytes.Length>limit)return;
+    Prune11(folder,limit-bytes.Length,file);
     File.WriteAllBytes(file,bytes);
    }}catch{}
   }
@@ -128,7 +126,7 @@ namespace Hopline {
     grid.Children.Add(Gap(btn,0,0,14,10));n++;
    }
    if(n==0){body.Children.Add(Wrap("No matching experiences."));return;}
-   body.Children.Add(Gap(grid,0,0,-14));Pictures(tiles,"games",ct);
+   body.Children.Add(Gap(grid,0,0,-14));if(section!=0||Get10("autocovers11")=="1")Pictures(tiles,"games",ct);
   }
   async void Covers10(Border image,Item item,CancellationToken ct){
    if(item==null||item.universeId<=0||preview)return;
@@ -146,7 +144,7 @@ namespace Hopline {
    var title=T(empty?"Find your next\nworld.":game.name,empty?45:39,Ink,true);title.TextWrapping=TextWrapping.Wrap;title.MaxHeight=120;
    var play=Btn(Row(Glyph("\uE768",17,Dark),Gap(T(empty?"Explore":"Play",15,Dark,true),9)),138,44,Accent,empty?"Explore games":"Play",()=>{if(empty)Switch(25);else Servers(game,true);},11);
    var secondary=Btn(T(empty?"My library":section==11?"Servers":"View game",14,Ink,true),124,44,"#A72B416A","Details",()=>{if(empty)Switch(6);else if(section==11)Servers(game,false);else Game10(game);},11);
-   var eyebrow=Row(Dot(Tint10),Gap(T(empty?"BESTCLIENT    /    10.5":opt.Recent.Contains(game.Key)?"CONTINUE PLAYING":"IN THE SPOTLIGHT",11,Tint10,true),10));
+   var eyebrow=Row(Dot(Tint10),Gap(T(empty?"BESTCLIENT    /    11":opt.Recent.Contains(game.Key)?"CONTINUE PLAYING":"IN THE SPOTLIGHT",11,Tint10,true),10));
    var copy=Col(eyebrow,Gap(title,0,10,0,6),T(empty?"Your games, friends and servers in one place.":(game.playerCount>0?Stats(game):Hours(game.Key)),14,Frost),Gap(Row(play,Gap(secondary,10)),0,23));
    copy.VerticalAlignment=VerticalAlignment.Center;shade.Child=GridOf(true,new double[]{-6,-4},Gap(copy,37,0,0,0),new Border());
    var result=new Grid{Height=304};result.Children.Add(image);result.Children.Add(shade);

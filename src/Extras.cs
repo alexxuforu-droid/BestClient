@@ -102,7 +102,7 @@ namespace Hopline {
    long n=Now;if(n-playedAt<1000)return;
    int elapsed=(int)((n-playedAt)/1000);playedAt+=elapsed*1000;
    if(elapsed>15||!live.active||!live.accepted||live.place==null)return;
-   int prior;db.time.TryGetValue(live.place,out prior);db.time[live.place]=prior+elapsed;
+   int prior;db.time.TryGetValue(live.place,out prior);db.time[live.place]=prior+elapsed;Log11(live.place,elapsed);
    if(n-savedAt>=60000){savedAt=n;Save();}
   }
   string FilterHint(){

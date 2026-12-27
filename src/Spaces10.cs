@@ -26,7 +26,7 @@ namespace Hopline {
  }
  public class Member10{public string name,role;}
  public class Space10{
-  public string room,user,role;
+  public string room,user,role;public string[] flags=new string[0];
   public Post10[] posts=new Post10[0];public Member10[] members=new Member10[0];
  }
  public sealed partial class Shell{
@@ -42,7 +42,7 @@ namespace Hopline {
     using(var request=new HttpRequestMessage(HttpMethod.Post,a.TrimEnd('/')+"/v1/space")){
      var json=new JavaScriptSerializer{MaxJsonLength=6000000};
      request.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",k);
-     request.Content=new StringContent(json.Serialize(new {op=op,id=post.id,kind=post.kind,title=post.title,body=post.body,parent=post.parent}),Encoding.UTF8,"application/json");
+     request.Content=new StringContent(json.Serialize(new {op=op,flags=op=="privacy"?post.body.Split(new[]{','},StringSplitOptions.RemoveEmptyEntries):null,id=post.id,kind=post.kind,title=post.title,body=post.body,parent=post.parent}),Encoding.UTF8,"application/json");
      using(var r=await gateway10.SendAsync(request,ct)){
       r.EnsureSuccessStatusCode();string raw=await r.Content.ReadAsStringAsync();
       var data=await Task.Run(()=>json.Deserialize<Space10>(raw),ct);ct.ThrowIfCancellationRequested();

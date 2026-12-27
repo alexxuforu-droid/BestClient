@@ -65,6 +65,29 @@ class HTTPTests(unittest.TestCase):
             self.send(self.mod,"approve",id=row["id"])
             self.assertEqual(self.send(self.guest,"list")["posts"][0]["body"],"Défi")
 
+    def test_consent(self):
+        a,b,d=[server.issue("a",x,"adult") for x in ("A","B","D")]
+        def publish(expected):
+            return self.send(a,"post",expected,kind="message",title="B",body="hello")
+        publish(403)
+        self.send(a,"privacy",flags=["messages"])
+        publish(403)
+        self.send(b,"privacy",flags=["messages"])
+        row=publish(200)["posts"][0]
+        self.assertFalse(self.send(b,"list")["posts"])
+        self.send(self.mod,"approve",id=row["id"])
+        self.assertEqual(self.send(b,"list")["posts"][0]["body"],"hello")
+        self.assertFalse(self.send(d,"list")["posts"])
+        self.send(b,"privacy",flags=[])
+        self.assertFalse(self.send(b,"list")["posts"])
+        publish(403)
+        self.send(self.owner,"post",403,kind="rank",title="A",body="Admin")
+        self.send(a,"privacy",flags=["content"])
+        self.send(a,"post",kind="commend",title="B",body="Helpful")
+        self.send(a,"post",400,kind="commend",title="B",body="Reliable")
+        self.send(a,"post",400,kind="commend",title="A",body="Reliable")
+        self.send(a,"aggregate",403)
+        self.assertFalse(self.send(self.mod,"aggregate")["counts"])
     def test_examples(self):
         root=Path(__file__).resolve().parents[1] / "sdk"
         for name in ("123.json","expedition.json"):

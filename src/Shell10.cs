@@ -55,7 +55,7 @@ namespace Hopline {
   TextBlock message10,player10;
   bool narrow10,big10;
   string state10;
-  static readonly string[] titles10={"Home","Discover","Friends","Avatar","Marketplace","Groups","Library","Planner","Sessions","","Search","Experience","Creators","Calendar","Spaces","Workshop","Avatar studio","Inventory","Wallet","Achievements","Profile","Records","Wrapped","Setup","Accounts","Find games","Game links","Downloads","Play together","Progress","Player","Item","Recent","Customize","Beyond","Channels","Game night","Lens","Performance","Studio","Connect","Creator"};
+  static readonly string[] titles10={"Home","Discover","Friends","Avatar","Marketplace","Groups","Library","Planner","Sessions","","Search","Experience","Creators","Calendar","Spaces","Workshop","Avatar studio","Inventory","Wallet","Achievements","Profile","Records","Wrapped","Setup","Accounts","Find games","Game links","Downloads","Play together","Progress","Player","Item","Recent","Customize","Beyond","Channels","Game night","Lens","Performance","Studio","Connect","Creator","Star map","Gameplay","Game DNA","People","Guilds","Controls","Training","Journey","Market data","Cinema","Console","Creator insights","Eclipse"};
   static readonly int[] lanes10={0,25,6,-1,34,2,14,28,13,16,17,4,19,15,-6,-5,8};
   static readonly string[] labels10={"Home","Discover","Library","Servers","Beyond","Friends","Spaces","Play together","Events","Avatar","Inventory","Marketplace","Achievements","Workshop","Recordings","Tools","Sessions"};
   static readonly string[] icons10={"\uE80F","\uE707","\uE8F1","\uE968","\uE81C","\uE716","\uE902","\uE7EE","\uE787","\uE77B","\uE7B8","\uE719","\uE735","\uE790","\uE714","\uE90F","\uE916"};
@@ -91,11 +91,11 @@ namespace Hopline {
    Action submit=()=>{string text=query10.Text.Trim();if(History.ValidJob(text)){Exact(place,text);return;}var id=History.Place(text);if(!String.IsNullOrEmpty(id)&&Id10(id)){Jump10(11,id);return;}Jump10(10,text);};
    query10.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){submit();e.Handled=true;}};
    System.Windows.Automation.AutomationProperties.SetName(query10,"Universal search");
-   search10=Box("#101C31",11,GridOf(true,new double[]{40,-1,49},Small("\uE721","Search",submit,Ink),new Grid{Children={hint,query10}},T("Ctrl K",11,Muted)),0,"#253550");
+   search10=Box("#161824",11,GridOf(true,new double[]{40,-1,49},Small("\uE721","Search",submit,Ink),new Grid{Children={hint,query10}},T("Ctrl K",11,Muted)),0,"#2B2E40");
    input10=Box(Ghost,0,GridOf(true,new double[]{-1,130},search,Gap(detect,6)));
    search10.Height=input10.Height=40;input10.Visibility=Visibility.Collapsed;
    var flip=Small("\uE71B","Game link or server ID   Ctrl L",()=>{if(input10.IsVisible){input10.Visibility=Visibility.Collapsed;search10.Visibility=Visibility.Visible;}else{ShowInput10();input.Focus();}});
-   var brand=Btn(Row(Logo(30),Gap(T("BestClient",19,Ink,true),10)),170,46,Ghost,"BestClient Home",()=>Switch(0));
+   var brand=Btn(Row(Seal11(),Gap(T("BestClient",19,Ink,true),11)),170,46,Ghost,"BestClient Home",()=>Switch(0));
    var fold=Small("\uE700","Collapse navigation",()=>{client10.fold=!client10.fold;Save();Size10();});
    var tab=Small("\uE8FD","Tabs   Ctrl T",()=>{tabsOpen10=!tabsOpen10;Tabs10();});
    var pad=Small("\uE7FC","Big Picture",Big10);
@@ -107,8 +107,8 @@ namespace Hopline {
    title.Height=66;title.Margin=new Thickness(14,0,11,0);Draggable(title);
    player10=T("Player offline",12,Muted);player10.MaxWidth=245;
    var status=GridOf(true,new double[]{0,-1,0},Row(Glyph("\uE7FC",15,Accent),Gap(player10,9)),Gap(info,20,0,6),Row(Small("\uE945","Mini mode",Mini),Small("\uE756","Command palette",Commands),Small("\uE74E","Downloads",()=>Jump10(27))));
-   status.Height=38;bar10=Box("#0A1121",0,Gap(status,24,0,17));tabHost10=new Border{Visibility=Visibility.Collapsed};
-   sideBody.Background=B("#0A1223");
+   status.Height=38;bar10=Box("#0D0E16",0,Gap(status,24,0,17));tabHost10=new Border{Visibility=Visibility.Collapsed};
+   sideBody.Background=B("#0E0F17");
    shell=GridOf(false,new double[]{66,-1,38},title,GridOf(true,new double[]{0,-1},sideBody,GridOf(false,new double[]{0,-1},tabHost10,pageBody)),bar10);
   }
   void Size10(){
@@ -124,20 +124,21 @@ namespace Hopline {
    state10=sig;Tabs10();RefreshPrimaryHop();
    int w=narrow10?66:197;sideBody.Width=w;
    var nav=new StackPanel();
+   nav.Children.Add(Gap(Btn(narrow10?(FrameworkElement)Glyph("\uE7C1",17,Accent):Row(Glyph("\uE7C1",16,Accent),Gap(T("Eclipse",14,Ink,true),12),Gap(T("11",10,"#C1AFFD",true),38)),w-18,40,Route10>=42?"#443D71":"#221F3A","Eclipse",()=>Switch(54),11),0,3,0,6));
    string[] group={"PLAY","SOCIAL","COLLECTION","CREATE"};
    var order=NavOrder105();for(int j=0;j<lanes10.Length;j++){
-    int i=order[j],id=lanes10[i];bool on=id==Route10||id==25&&Route10==1||id==16&&Route10==3||id==34&&Route10>=34;
-    if(j==0||j==5||j==9||j==13)nav.Children.Add(narrow10?(FrameworkElement)Gap(Rule(),13,9,13,9):Gap(T(group[j==0?0:j==5?1:j==9?2:3],10,"#8296BA",true),16,i==0?8:17,0,6));
-    var line=Row(Glyph(icons10[i],16,on?Tint10:Muted));if(!narrow10)line.Children.Add(Gap(T(labels10[i],13,on?Ink:"#BDCAE2",on),13));
-    var btn=Btn(Gap(line,14),w-18,34,on?"#192F4E":Ghost,labels10[i],()=>Jump10(id),Radius105,true);
+    int i=order[j],id=lanes10[i];bool on=id==Route10||id==25&&Route10==1||id==16&&Route10==3||id==34&&Route10>=34&&Route10<42;
+    if(j==0||j==5||j==9||j==13)nav.Children.Add(narrow10?(FrameworkElement)Gap(Rule(),13,9,13,9):Gap(T(group[j==0?0:j==5?1:j==9?2:3],10,"#9496AC",true),16,i==0?8:17,0,6));
+    var line=Row(Glyph(icons10[i],16,on?Tint10:Muted));if(!narrow10)line.Children.Add(Gap(T(labels10[i],13,on?Ink:"#C2C5D5",on),13));
+    var btn=Btn(Gap(line,14),w-18,34,on?"#222738":Ghost,labels10[i],()=>Jump10(id),Radius105,true);
     btn.ContextMenu=Menu10("Open in new tab",()=>NewTab10(id,""));nav.Children.Add(Gap(btn,0,1));
    }
    var foot=Row(Glyph("\uE77B",19,Tint10));if(!narrow10)foot.Children.Add(Gap(Col(T(Short10(Account10,16),13,Ink,true),T(client10.offline?"Offline":"Accounts",11,Muted)),10));
-   sideBody.Child=GridOf(false,new double[]{-1,62},new ScrollViewer{Content=Gap(nav,8,2,8,7),VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled},Gap(Btn(Gap(foot,12),w-18,49,"#12213B","Accounts",()=>Switch(24),11,true),8,5));
+   sideBody.Child=GridOf(false,new double[]{-1,62},new ScrollViewer{Content=Gap(nav,8,2,8,7),VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled},Gap(Btn(Gap(foot,12),w-18,49,"#1A1D2D","Accounts",()=>Switch(24),11,true),8,5));
   }
   static ContextMenu Menu10(string title,Action run){var menu=new ContextMenu();Add10(menu,title,run);return menu;}
   static void Add10(ContextMenu menu,string title,Action run){var i=new MenuItem{Header=title};i.Click+=delegate{run();};menu.Items.Add(i);}
-  void ResetScene10(){message10=null;}
+  void ResetScene10(){Release11();message10=null;}
   void Say10(string s){if(message10!=null){message10.Text=s;message10.Visibility=Visibility.Visible;}Note(s);}
   void R10(){if(view==7&&stage!=null)RefreshHub();}
   static Button Fill10(Button b){b.Template=ButtonStyle(14,false,true);return b;}
@@ -159,7 +160,7 @@ namespace Hopline {
    message10=Wrap("");message10.Foreground=B(Tint10);message10.Visibility=Visibility.Collapsed;b.Children.Add(message10);
    b.Margin=new Thickness(26,12,25,28);
    try{
-    if(id>=34)Beyond105(b,id,ct);else if(id==0)await Home10(b,ct);
+    if(id>=42)await Page11(b,id,q,ct);else if(id>=34)Beyond105(b,id,ct);else if(id==0)Home11(b,ct);
     else if(id==10||id==11||id==12||id==25||id==26||id==30||id==31||id==32||id==33)await Explore10(b,id,q,ct);
     else if(id==13||id==14||id==15||id==28)Spaces10(b,id);
     else if(id==23||id==24||id==27)Desktop10(b,id,ct);

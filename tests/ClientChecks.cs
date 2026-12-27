@@ -60,21 +60,31 @@ partial class PlayChecks{
    bool rejected=false;try{fx("Frames105",new object[]{invalid.Split('\n')});}catch(TargetInvocationException ex){rejected=ex.InnerException is FormatException;}
    Require(rejected,"reject short or malformed trace");}
   Require(((string)fx("NetSummary105",new object[]{new List<long>{10,20,10},4})).Contains("1/4"),"network loss count");
+  Require((double)fx("Chance11",new object[]{50d,2})==.75 && (double)fx("Chance11",new object[]{Double.NaN,7})<0,"independent chance and invalid odds");
+  Require((double)fx("Median11",new object[]{new double[]{9,1,3,7,0}})==5,"ignore invalid prices and interpolate");
+  Require((double)fx("Sens11",new object[]{2d,30d,40d})==1.5,"calibration direction");
+  Require((int)fx("Stick11",new object[]{-32768,0,20,true})==4 && (int)fx("Stick11",new object[]{6000,0,20,false})==0,"negative endpoint and analog drift");
+  foreach(string url in new[]{"https://youtube.com@evil.example","https://youtube.com.fake.com","http://twitch.tv","file:///c:/test"})Require(!(bool)fx("Channel11",new object[]{url}),"reject spoofed channels");
+  Require((bool)fx("Channel11",new object[]{"https://www.youtube.com/watch?v=demo"}),"valid channel");
+  var sample=new byte[128];for(int idx=64;idx<128;idx++)sample[idx]=255;
+  Require(((int[])fx("Motion11",new object[]{sample}))[0]==255,"black to white motion");
+  var cuts11=(double[])fx("Cuts11",new object[]{new int[]{0,0,0,200,100,99,0,90,4,0,0}});
+  Require(cuts11.Contains(2d)&&cuts11.Contains(6d)&&!cuts11.Contains(3d),"cuts avoid overlapping peaks");
   var scoring=typeof(Shell).GetMethod("Score10",statics);
   Require((long)scoring.Invoke(null,new object[]{posts,false})==20&&(long)scoring.Invoke(null,new object[]{posts,true})==12,"campaign and challenge totals");
   Set("space10",new Space10{room="Friends",role="admin",user="host",posts=posts});
-  foreach(int i in new[]{0,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41}){
+  foreach(int i in new[]{0,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54}){
    Call("Switch",i,(i==11||i==30||i==31)?"1200":"");int width=i==23?980:1360;
    ui.Measure(new Size(width,860));ui.Arrange(new Rect(0,0,width,860));ui.UpdateLayout();
    var scroll=((Border)Get("stage")).Child as ScrollViewer;
    Require(scroll!=null&&scroll.ExtentHeight>0&&scroll.ViewportWidth>450,"Client route "+i);
-   if(new[]{0,11,23,25,26,28,34,35,36,37,38,39,40,41}.Contains(i)){
+   if(new[]{0,11,23,25,26,28,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54}.Contains(i)){
     var picture=new RenderTargetBitmap(width,860,96,96,PixelFormats.Pbgra32);
     picture.Render(ui);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(picture));
     using(var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),"page9-client"+i+".png")))enc.Save(output);
    }
   }
-  Call("NewTab10",20,"");Call("PickTab10",0);Require((int)Get("section")==41,"tab restore");Call("DropTab10",1);
+  Call("NewTab10",20,"");Call("PickTab10",0);Require((int)Get("section")==54,"tab restore");Call("DropTab10",1);
   Set("space10",null);opt.Recent=prev;games.Clear();Call("Open95",0);
  }
 }

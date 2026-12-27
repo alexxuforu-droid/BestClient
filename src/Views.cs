@@ -15,7 +15,7 @@ using System.Windows.Shapes;
 using System.Windows.Shell;
 namespace Hopline {
 public sealed partial class Shell {
- const string Dark="#090F1E",Side="#0C1426",Card="#121E34",Line="#22324E",Ink="#F3F7FF",Muted="#A9BAD3",Accent="#8DDFFF",Gold="#AFBCFF",Error="#FF9DB6",Green="#5DE6BB",Ghost="#00000000";
+ const string Dark="#090A10",Side="#10121B",Card="#161925",Line="#2B2E40",Ink="#FAFAFF",Muted="#A9B0C7",Accent="#8DDFFF",Gold="#FFCA8B",Error="#FF9DB6",Green="#5DE6BB",Ghost="#00000000";
  static readonly Dictionary<string,SolidColorBrush> brushes=new Dictionary<string,SolidColorBrush>();
  static SolidColorBrush B(string s){
   SolidColorBrush b;if(brushes.TryGetValue(s,out b))return b;
@@ -83,7 +83,12 @@ public sealed partial class Shell {
  static Border Rule(){return new Border{Background=B(Line),Height=1};}
  static TextBlock Section(string s){return T(s,13,Muted,true);}
  static Border Chip(string label,string fg,string bg){var c=Box(bg,6,T(label,12,fg,true));c.Padding=new Thickness(8,3,8,3);c.VerticalAlignment=VerticalAlignment.Center;return c;}
- Grid shell;Border pageBody,sideBody,overlay,smallBody;BitmapImage art;
+ Grid shell;Border pageBody,sideBody,overlay,smallBody;BitmapImage legacy11;
+ BitmapImage art{get{if(legacy11==null){
+  var img=new BitmapImage();img.BeginInit();img.DecodePixelWidth=980;img.CacheOption=BitmapCacheOption.OnLoad;
+  using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("Orbit.png")){img.StreamSource=s;img.EndInit();}img.Freeze();legacy11=img;}
+  return legacy11;
+ }}
  Button hop,globalHopButton;TextBlock clockLabel;
   FrameworkElement globalHopStatus;Grid globalHopSlot,globalHopBar;
   readonly List<Button> globalNavTabs=new List<Button>();
@@ -168,8 +173,7 @@ public sealed partial class Shell {
   UseLayoutRounding=true;TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
   var avail=SystemParameters.WorkArea;
   Width=Math.Min(1360,avail.Width-20);Height=Math.Min(880,avail.Height-22);MinWidth=Math.Min(960,Width);MinHeight=Math.Min(610,Height);
-  art=new BitmapImage();art.BeginInit();art.DecodePixelWidth=1280;art.CacheOption=BitmapCacheOption.OnLoad;
-  art.StreamSource=Assembly.GetExecutingAssembly().GetManifestResourceStream("Orbit.png");art.EndInit();art.Freeze();
+
   web=new CheckBox{IsChecked=false};keep=new CheckBox{IsChecked=false};key=new CheckBox{IsChecked=true};
   input=new TextBox{FontFamily=displayFace,VerticalContentAlignment=VerticalAlignment.Center,FontSize=13.5,MaxLength=500,Background=Brushes.Transparent,Foreground=B(Ink),CaretBrush=B(Accent),BorderThickness=new Thickness(0)};
   var prompt=T("Game link, place ID or server ID",13,Muted);
