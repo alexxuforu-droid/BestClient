@@ -85,6 +85,10 @@ partial class PlayChecks {
    var analyze=clip.GetMethod("Analyze9",BindingFlags.Static|BindingFlags.NonPublic);
    var raw=(byte[])analyze.Invoke(null,new object[]{path,true,CancellationToken.None});
    Require(MediaPlan9.Peaks(raw).Max()>0,"audio extraction from synthetic video");
+   var produce=clip.GetMethod("Produce85",BindingFlags.NonPublic|BindingFlags.Static);
+   var movie=(string)produce.Invoke(null,new object[]{root,new[]{path,path},new[]{0d,1d},1d,4,50,2,CancellationToken.None,true,1});
+   var audio11=(byte[])analyze.Invoke(null,new object[]{movie,true,CancellationToken.None});
+   Require(audio11.Length>3200&&MediaPlan9.Peaks(audio11).Max()>0&&File.Exists(path),"two shots retain sound after EQ and normalization");
    var edit=clip.GetMethod("Edit",BindingFlags.NonPublic|BindingFlags.Static);
    var target=(string)edit.Invoke(null,new object[]{path,root,0d,2d,0,50,50,100,100,false,1,CancellationToken.None,new[]{0,0,5000,10000},2});
    var frame=(byte[])analyze.Invoke(null,new object[]{target,false,CancellationToken.None});

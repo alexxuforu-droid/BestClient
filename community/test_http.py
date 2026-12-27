@@ -88,6 +88,18 @@ class HTTPTests(unittest.TestCase):
         self.send(a,"post",400,kind="commend",title="A",body="Reliable")
         self.send(a,"aggregate",403)
         self.assertFalse(self.send(self.mod,"aggregate")["counts"])
+    def test_counts_require_distinct_members(self):
+        members=[server.issue("a","Player"+str(i),"member") for i in range(5)]
+        for idx,key in enumerate(members):
+            self.send(key,"privacy",flags=["content"])
+            row=self.send(key,"post",kind="stat",title="1234",body="search")["posts"][0]
+            self.send(self.mod,"approve",id=row["id"])
+            if idx<4:
+                self.assertEqual(self.send(self.mod,"aggregate")["counts"],[])
+        self.assertEqual(self.send(self.mod,"aggregate")["counts"],[dict(title="1234",body="search",players=5)])
+        self.send(members[-1],"privacy",flags=[])
+        self.assertEqual(self.send(self.mod,"aggregate")["counts"],[])
+
     def test_examples(self):
         root=Path(__file__).resolve().parents[1] / "sdk"
         for name in ("123.json","expedition.json"):

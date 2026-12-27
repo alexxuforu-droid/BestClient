@@ -21,7 +21,7 @@ using System.Net.Http;
 using System.Windows.Media.Media3D;
 namespace Hopline {
  public sealed partial class Shell{
-  static MeshGeometry3D globe11;
+  static MeshGeometry3D globe11;BitmapSource atlasFrozen11;
   static MeshGeometry3D Sphere11(){
    if(globe11!=null)return globe11;var m=new MeshGeometry3D();const int n=36;
    for(int y=0;y<=18;y++)for(int x=0;x<=n;x++){
@@ -56,10 +56,10 @@ namespace Hopline {
    var row=new WrapPanel();var colors=new[]{Ice11,Violet11,Amber11,Green,"#FB8EA2"};
    var settle=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(340)};
    Action freeze=()=>{settle.Stop();if(ct.IsCancellationRequested||stage.ActualWidth<5||stage.ActualWidth>3000||!stage.IsVisible)return;
-    var pic=new RenderTargetBitmap((int)stage.ActualWidth,402,96,96,PixelFormats.Pbgra32);pic.Render(scene);pic.Freeze();frozen.Source=pic;scene.Visibility=Visibility.Hidden;};
+    var pic=new RenderTargetBitmap((int)stage.ActualWidth,402,96,96,PixelFormats.Pbgra32);pic.Render(scene);pic.Freeze();frozen.Source=atlasFrozen11=pic;scene.Visibility=Visibility.Hidden;};
    settle.Tick+=delegate{freeze();};
    Action<int> show=delta=>{
-    index=(index+pages.Count+delta)%pages.Count;scene.Visibility=Visibility.Visible;frozen.Source=null;bodies.Children.Clear();
+    index=(index+pages.Count+delta)%pages.Count;scene.Visibility=Visibility.Visible;frozen.Source=atlasFrozen11=null;bodies.Children.Clear();
     for(int j=-2;j<=2;j++){
      int pos=(index+pages.Count+j)%pages.Count;double x=j*2.18,y=j*.39,z=-Math.Abs(j)*1.5;
      bodies.Children.Add(Planet11(colors[pos%colors.Length],j==0?1.27:.66,x,y,z));
@@ -77,7 +77,7 @@ namespace Hopline {
    b.Children.Add(Gap(Pair(Col(fraction,Gap(title,0,5)),Row(A10("Previous",()=>show(-1)),A10("Next",()=>show(1)),Go("Open",()=>open(pages[index])))),0,15,0,14));
    b.Children.Add(Wrap("Drag or scroll to fly between games. Click the center to open. Ringed stations lead to tools and communities."));
    for(int j=0;j<pages.Count;j++){int n=j;string key=pages[j];row.Children.Add(A10(Short10(Id10(key)?NameOf(key):key,20),()=>show(n-index),156));}
-   b.Children.Add(row);dispose11=()=>{settle.Stop();scene.Children.Clear();frozen.Source=null;};
+   b.Children.Add(row);dispose11=()=>{settle.Stop();scene.Children.Clear();frozen.Source=atlasFrozen11=null;};
   }
  }
 }

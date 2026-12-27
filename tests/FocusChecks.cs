@@ -61,6 +61,10 @@ class FocusChecks {
   w.WindowState=WindowState.Normal;w.Activate();
   await Task.Delay(1200);
   ((DispatcherTimer)Get("timer")).Stop();
+   Call("Switch",42,"");await Task.Delay(950);
+   Check(Get("dispose11")!=null&&Get("atlasFrozen11")!=null,"real 3D atlas becomes a static image");
+   Call("Switch",0,"");await Task.Delay(200);
+   Check(Get("dispose11")==null&&Get("atlasFrozen11")==null,"atlas scene released on navigation");
    Call("Widget105");Check(((Window)Get("widget105")).IsVisible,"desktop widget visible");
    Call("Widget105");Check(Get("widget105")==null,"desktop widget releases");
    Call("Arcade105");Check(((Window)Get("game105")).IsVisible,"loading game opens on request");

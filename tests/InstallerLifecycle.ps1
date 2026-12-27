@@ -149,8 +149,8 @@ function Invoke-Desktop($step){
   Write-Host ("MINIMIZED $step mean {0:N2} peak {1:N2} private {2:N2} MiB CPU {3:N3}%" -f $minstats.Average,$minstats.Maximum,($p.PrivateMemorySize64/1MB),$mincpu)
   Assert-Test ([LifecycleWindow]::IsIconic($hwnd)) "$step stayed minimized"
   if($step -eq 'First'){
-   Assert-Test ($stats.Maximum -lt 120 -and $minstats.Maximum -lt 50) "10.5 working set targets"
-   if($cpu -ge .3 -or $mincpu -ge .3){Write-Warning '10.5 one-core CPU target missed'}
+   Assert-Test ($stats.Maximum -lt 120 -and $minstats.Maximum -lt 50) "11.0 working set targets"
+   if($cpu -ge .2 -or $mincpu -ge .1){Write-Warning '11.0 one-core CPU target missed'}
   }
   [void][LifecycleWindow]::ShowWindowAsync($hwnd,9)
   Start-Sleep -Seconds 2

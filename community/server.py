@@ -54,7 +54,7 @@ def action(token, data):
             if "presence" not in values:
                 c.execute("UPDATE post SET state='removed' WHERE room=? AND author=? AND kind in ('status','match','broadcast')",(room,name))
             if "content" not in values:
-                c.execute("UPDATE post SET state='removed' WHERE room=? AND author=? AND kind in ('library','badges','commend','reviewguide','trade','guild','application','playtest','tv','entry','stat','rank','attendance11','assignment')",(room,name))
+                c.execute("UPDATE post SET state='removed' WHERE room=? AND author=? AND kind in ('library','badges','commend','reviewguide','trade','guild','application','playtest','tv','entry','stat','rank','attendance11','assignment','verified')",(room,name))
             op="list"
         if op=="aggregate":
             if not mod: raise PermissionError()
