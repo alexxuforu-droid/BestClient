@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'community/*.py'
+      - 'community/mobile.html'
       - 'sdk/*.json'
       - '.github/workflows/spaces.yml'
   workflow_dispatch:

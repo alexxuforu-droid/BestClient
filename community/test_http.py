@@ -1,5 +1,7 @@
 """Exercise the actual gateway over loopback on a disposable runner."""
 import gc
+import subprocess
+import shutil
 import json
 import os
 import tempfile
@@ -37,6 +39,60 @@ class HTTPTests(unittest.TestCase):
             return json.loads(response.read())
         finally:
             conn.close()
+
+    def test_pocket(self):
+        conn = HTTPConnection("127.0.0.1", self.http.server_port, timeout=5)
+        try:
+            conn.request("GET", "/mobile")
+            r=conn.getresponse()
+            self.assertEqual(r.status,200)
+            self.assertEqual(r.getheader("Cache-Control"),"no-store")
+            self.assertIn("connect-src 'self'", r.getheader("Content-Security-Policy"))
+            self.assertEqual(r.read(), Path(server.__file__).with_name("mobile.html").read_bytes())
+        finally:
+            conn.close()
+        browser=shutil.which("chrome") or shutil.which("google-chrome") or os.path.join(os.environ.get("ProgramFiles",""),"Google","Chrome","Application","chrome.exe")
+        if not os.path.isfile(browser):
+            if os.environ.get("GITHUB_ACTIONS"): self.fail("Chrome missing on runner")
+            self.skipTest("Requires Chrome")
+        self.send(self.owner,"push",payload=json.dumps(dict(game="123",job="old",favorites=["123"],frame="old")))
+        self.send(self.mod,"post",kind="tv",title="Film",body="demo",expected=403)
+        self.send(self.mod,"privacy",flags=["content"])
+        self.send(self.mod,"post",kind="tv",title="Film",body="demo")
+        # A same-origin disposable harness exercises the production HTML with a test driver appended.
+        class Harness(server.Gateway):
+            def do_GET(handler):
+                if handler.path!="/test":return super().do_GET()
+                page=Path(server.__file__).with_name("mobile.html").read_bytes()+"""<script>
+                window.onload=async()=>{
+                    const w=window, e=id=>w.document.getElementById(id)
+                    e("token").value=TOKEN
+                    await e("refresh").onclick()
+                    if(!e("feed").textContent.includes("Film"))throw Error()
+                    await e("load").onclick()
+                    if(e("place").value!=="123")throw Error()
+                    e("place").value="456"
+                    w.confirm=()=>false
+                    await e("save").onclick()
+                    await e("load").onclick()
+                    if(e("place").value!=="123")throw Error()
+                    e("place").value="456"
+                    w.confirm=()=>true
+                    await e("save").onclick()
+                    document.body.dataset.result="done"
+                }</script>""".replace("TOKEN",json.dumps(self.owner)).encode()
+                handler.send_response(200)
+                handler.send_header("Content-Type","text/html")
+                handler.send_header("Content-Length",str(len(page)))
+                handler.end_headers()
+                handler.wfile.write(page)
+        self.http.RequestHandlerClass=Harness
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+            output=subprocess.run([browser,"--headless","--disable-gpu","--no-first-run","--disable-background-networking","--user-data-dir="+profile,
+                "--virtual-time-budget=8000","--dump-dom","http://127.0.0.1:%s/test"%self.http.server_port],capture_output=True,timeout=45,check=True)
+            self.assertTrue(b'data-result="done"' in output.stdout,"Pocket browser sequence incomplete")
+        data=json.loads(self.send(self.owner,"pull")["payload"])
+        self.assertEqual(data,dict(game="456",job="",frame=None,favorites=["456","123"]))
 
     def test_snapshot(self):
         self.send("", "list", 403)
