@@ -76,7 +76,8 @@ namespace Hopline {
    try{var f=Path.Combine(history.folder,"voice95.html");ProfileUpgrade.WriteSafe(f,Voice95,false);Process.Start(new ProcessStartInfo(f){UseShellExecute=true});}catch{Report9("Could not open your browser.");}
   }
   const string Voice95=@"<!doctype html><meta charset=utf-8><title>BestClient · Voice</title><style>body{background:#071226;color:#eef6ff;font:17px system-ui;max-width:680px;margin:6vh auto}button,textarea{background:#172d4a;color:white;border:1px solid #375678;border-radius:12px;padding:14px;font:inherit;margin:5px}textarea{width:93%}button:active{background:#337baa}</style>
-<h1>Private voice</h1><p>Both adults open this page. Start your mic, then one creates an offer. Send the output privately. The other pastes it in Input and creates an answer. Paste the answer back on the first PC and connect. Repeat for each peer. Direct networking only. Some networks block direct connections.</p>
+<h1>Watch together</h1><p>Share a single window only with consenting peers. Sharing includes future peers until stopped. Check for private details before sharing. End sharing here, not with F7.</p>
+<button id=share onclick='shareWindow()'>Share window</button><button onclick='stopShare()'>Stop sharing</button><button onclick='react(this.textContent)'>★</button><button onclick='react(this.textContent)'>GG</button><button onclick='react(this.textContent)'>♥</button><p>Both adults open this page. Start your mic, then one creates an offer. Send the output privately. The other pastes it in Input and creates an answer. Paste the answer back on the first PC and connect. Repeat for each peer. Direct networking only. Some networks block direct connections.</p>
 <button id=start>Enable mic</button><button id=talk>Hold to talk</button><button onclick='location.reload()'>End call</button><p id=statusline>Mic off</p>
 <textarea id=remote placeholder='Input'></textarea><button id=offer>Create offer</button><button id=answer>Create answer</button><button id=apply>Connect</button><textarea readonly id=localtext placeholder='Output'></textarea><div id=peers></div>
 <script>
@@ -84,7 +85,27 @@ let mic,pending;const say=s=>statusline.textContent=s;
 function mute(){if(mic)mic.getAudioTracks()[0].enabled=false}
 start.onclick=async()=>{try{if(!mic){mic=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true}});mute()}say('Ready · muted')}catch{say('Microphone unavailable')}};
 talk.onpointerdown=e=>{talk.setPointerCapture(e.pointerId);if(mic)mic.getAudioTracks()[0].enabled=true};talk.onlostpointercapture=window.onblur=window.onpointerup=mute;
-let count=0;function peer(){if(!mic||count>=6)throw Error('Enable mic first. Six peers maximum.');const p=new RTCPeerConnection(),row=document.createElement('p'),audio=document.createElement('audio'),vol=document.createElement('input'),label=document.createElement('span');count++;vol.type='range';vol.value=100;vol.oninput=()=>audio.volume=vol.value/100;row.append('Peer '+count+' ',label,vol,audio);peers.append(row);p.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>audio.controls=true)};p.onconnectionstatechange=()=>label.textContent=p.connectionState;mic.getTracks().forEach(t=>p.addTrack(t,mic));return p}
+let count=0;const screens=[],channels=[];let capture;
+function watch105(p,row){
+ const video=document.createElement('video');video.style.width='100%';video.autoplay=true;video.muted=true;video.playsInline=true;video.controls=true;
+ const pip=document.createElement('button');pip.textContent='Picture in picture';pip.onclick=async()=>{try{await video.requestPictureInPicture()}catch{say('Wait for a shared window or enable picture in picture')}};
+ row.append(video,pip);
+ const sender=p.addTransceiver('video',{direction:'sendrecv'}).sender;screens.push(sender);
+ if(capture)sender.replaceTrack(capture.getVideoTracks()[0]).catch(()=>say('Share again'));
+ const bind=c=>{channels.push(c);c.onmessage=e=>{if(['★','GG','♥'].includes(e.data))say('Peer reacted  '+e.data)}};
+ p.ondatachannel=e=>bind(e.channel);bind(p.createDataChannel('reactions'));
+ p.ontrack=e=>{if(e.track.kind==='video')video.srcObject=new MediaStream([e.track]);else{const a=row.querySelector('audio');a.srcObject=new MediaStream([e.track]);a.play().catch(()=>a.controls=true)}};
+}
+function stopShare(){const old=capture;capture=null;for(const s of screens)s.replaceTrack(null).catch(()=>{});if(old)old.getTracks().forEach(t=>t.stop());say('Sharing stopped')}
+async function shareWindow(){
+ try{const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'window',width:{ideal:1280},frameRate:{max:24}},audio:false});
+ const track=stream.getVideoTracks()[0];if(track.getSettings().displaySurface!=='window'){stream.getTracks().forEach(t=>t.stop());say('Choose a single window');return}
+ stopShare();capture=stream;track.onended=()=>{if(stream===capture)stopShare()};
+ await Promise.all(screens.map(s=>s.replaceTrack(track)));say('Sharing window with all connected peers · '+track.label)
+ }catch{stopShare();say('Screen sharing canceled or unavailable')}
+}
+function react(v){for(const c of channels)if(c.readyState==='open')c.send(v)}
+function peer(){if(!mic||count>=6)throw Error('Enable mic first. Six peers maximum.');const p=new RTCPeerConnection(),row=document.createElement('p'),audio=document.createElement('audio'),vol=document.createElement('input'),label=document.createElement('span');count++;vol.type='range';vol.value=100;vol.oninput=()=>audio.volume=vol.value/100;row.append('Peer '+count+' ',label,vol,audio);peers.append(row);p.onconnectionstatechange=()=>label.textContent=p.connectionState;mic.getTracks().forEach(t=>p.addTrack(t,mic));watch105(p,row);return p}
 async function signal(reply){try{let p=peer();localtext.value='';if(reply)await p.setRemoteDescription(JSON.parse(remote.value));else pending=p;p.onicecandidate=e=>{if(!e.candidate)localtext.value=JSON.stringify(p.localDescription)};await p.setLocalDescription(reply?await p.createAnswer():await p.createOffer());say('Share output privately once ready.')}catch(e){say(e.message)}}
 offer.onclick=()=>signal(false);answer.onclick=()=>signal(true);apply.onclick=async()=>{try{await pending.setRemoteDescription(JSON.parse(remote.value));pending=null;say('Connecting')}catch{say('Check the answer and original offer')}};</script>";
  }

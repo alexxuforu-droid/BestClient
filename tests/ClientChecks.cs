@@ -39,21 +39,35 @@ partial class PlayChecks{
   var posts=new[]{new Post10{parent=12,state="live",kind="attendance",author="guest",body="In"},new Post10{parent=12,state="pending",kind="attendance",author="guest2",body="In"},new Post10{parent=12,state="live",kind="progress",body="12"},new Post10{parent=12,state="live",kind="progress",body="8"}};
   var statics=BindingFlags.Static|BindingFlags.NonPublic;
   Require((int)typeof(Shell).GetMethod("Seats10",statics).Invoke(null,new object[]{party,posts})==1,"unapproved seats excluded");
+  Func<string,object[],object> fx=(key,args)=>typeof(Shell).GetMethod(key,statics).Invoke(null,args);
+  var csv=new[]{"Application,MsBetweenPresents","Other.exe,888"}.Concat(Enumerable.Repeat("RobloxPlayerBeta.exe,10",99)).Concat(new[]{"RobloxPlayerBeta.exe,110"});
+  var frame=(double[])fx("Frames105",new object[]{csv});
+  Require(frame[5]==100&&frame[4]==1&&Math.Abs(frame[0]-1000.0/11)<.001&&Math.Abs(frame[1]-1000.0/110)<.001,"frame times exclude other processes and capture stall");
+  Require((int)fx("Duration105",new object[]{"1:05:12"})==3912&&(int)fx("Duration105",new object[]{"9:99"})==0,"countdown parse and invalid seconds");
+  string diff=(string)fx("Delta105",new object[]{"Coins 1,000\nGems 8","coins 1200\nBow 1"});
+  Require(diff.Contains("+200")&&diff.Contains("-8")&&diff.Contains("+1"),"added, removed and changed inventory");
+  Require((int)fx("MatchRate105",new object[]{"RPG,Asia","rpg,asia,casual"})==66,"compatibility normalized");
+  Require(((string)fx("Plan105",new object[]{"a,b,c","123,456",20,5})).Contains("+25 min"),"game night includes breaks");
+  var addon=new Shell.Addon105{version=1,name="Example",place="*",tools="count|Score|5"};
+  Require((bool)fx("AddonValid105",new object[]{addon}),"valid extension");
+  addon.tools="launch|bad";Require(!(bool)fx("AddonValid105",new object[]{addon}),"unknown extension action denied");
+  var pack=(Shell.Pack105)Call("Capture105",false);pack.data["trailer.10"]="unwanted";
+  Require(!(bool)fx("Safe105",new object[]{pack}),"transfer rejects paths");
   var scoring=typeof(Shell).GetMethod("Score10",statics);
   Require((long)scoring.Invoke(null,new object[]{posts,false})==20&&(long)scoring.Invoke(null,new object[]{posts,true})==12,"campaign and challenge totals");
   Set("space10",new Space10{room="Friends",role="admin",user="host",posts=posts});
-  foreach(int i in new[]{0,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33}){
+  foreach(int i in new[]{0,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41}){
    Call("Switch",i,(i==11||i==30||i==31)?"1200":"");int width=i==23?980:1360;
    ui.Measure(new Size(width,860));ui.Arrange(new Rect(0,0,width,860));ui.UpdateLayout();
    var scroll=((Border)Get("stage")).Child as ScrollViewer;
    Require(scroll!=null&&scroll.ExtentHeight>0&&scroll.ViewportWidth>450,"Client route "+i);
-   if(new[]{0,11,23,25,26,28}.Contains(i)){
+   if(new[]{0,11,23,25,26,28,34,35,36,37,38,39,40,41}.Contains(i)){
     var picture=new RenderTargetBitmap(width,860,96,96,PixelFormats.Pbgra32);
     picture.Render(ui);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(picture));
     using(var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),"page9-client"+i+".png")))enc.Save(output);
    }
   }
-  Call("NewTab10",20,"");Call("PickTab10",0);Require((int)Get("section")==33,"tab restore");Call("DropTab10",1);
+  Call("NewTab10",20,"");Call("PickTab10",0);Require((int)Get("section")==41,"tab restore");Call("DropTab10",1);
   Set("space10",null);opt.Recent=prev;games.Clear();Call("Open95",0);
  }
 }

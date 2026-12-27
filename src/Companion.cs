@@ -39,7 +39,7 @@ namespace Hopline {
   if(!live.active||!live.accepted||live.job==null||lastId==live.job)return;
   if(lastId!=null){previous=lastId;previousGame=lastGame;}
   else if(opt.ResumeId!=live.job){previous=opt.ResumeId;previousGame=opt.ResumeGame;}
-  lastId=live.job;lastGame=live.place;opt.ResumeId=lastId;opt.ResumeGame=lastGame;Save();
+  lastId=live.job;lastGame=live.place;Arrived105();opt.ResumeId=lastId;opt.ResumeGame=lastGame;Save();
  }
  void Rewind(){
   if(previous==null){Note("No previous connection this session.");return;}

@@ -88,8 +88,8 @@ namespace Hopline {
    if(id==11&&Id10(q)){
     var g=focus10!=null&&focus10.Key==q?focus10:Place10(q);var banner=new Border{Child=Feature10(g,0,1,null,ct)};body.Children.Add(banner);
     if(!preview)try{var r=await ResolveGame(q,ct);ct.ThrowIfCancellationRequested();r.rootPlaceId=long.Parse(q);g=r;focus10=r;names[q]=r.name;banner.Child=Feature10(g,0,1,null,ct);}catch{ct.ThrowIfCancellationRequested();body.Children.Add(Wrap("No live details. Showing the saved entry."));}
-    var creator=g.creator;var k=creator==null?null:creator.type+"."+creator.id;
-    var tools=new WrapPanel{Children={A10("Servers",()=>Servers(g,false)),A10("Invite",()=>Copy("https://www.roblox.com/games/"+q)),A10("Progress",()=>Switch(29,q)),A10("Reviews",()=>Switch(14,"review."+q)),A10("New tab",()=>NewTab10(11,q)),A10("Shortcut",()=>Shortcut10(g))}};
+    Snapshot105(g);var creator=g.creator;var k=creator==null?null:creator.type+"."+creator.id;
+    var tools=new WrapPanel{Children={A10("Servers",()=>Servers(g,false)),A10("Invite",()=>Copy("https://www.roblox.com/games/"+q)),A10("Progress",()=>Switch(29,q)),A10("Channel",()=>Switch(35,q)),A10("Reviews",()=>Switch(14,"review."+q)),A10("New tab",()=>NewTab10(11,q)),A10("Shortcut",()=>Shortcut10(g))}};
     body.Children.Add(Gap(tools,0,14,0,10));
     if(k!=null)body.Children.Add(GroupLine(T("By "+creator.name+"    ·    "+Date10(g.created)+"    ·    "+g.maxPlayers+" per server",15,Ink),A10("Creator",()=>Switch(12,k))));
     if(g.universeId<=0){body.Children.Add(A10("Roblox",()=>External("games/"+q)));return;}

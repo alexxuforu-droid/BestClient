@@ -25,6 +25,21 @@ async function verify() {
       await to.click('#'+action)
     }
     await a.waitForFunction(()=>document.querySelector('#peers span').textContent==='connected')
+    await a.waitForFunction(()=>channels.some(c=>c.readyState==='open'))
+    await a.evaluate(()=>react('GG'))
+    await b.waitForFunction(()=>statusline.textContent.includes('GG'))
+    await a.evaluate(async()=>{
+      const canvas=document.createElement('canvas')
+      canvas.width=320;canvas.height=180
+      const ctx=canvas.getContext('2d')
+      capture=canvas.captureStream(10)
+      await screens[0].replaceTrack(capture.getVideoTracks()[0])
+      window.redraw=setInterval(()=>{ctx.fillStyle='red';ctx.fillRect(0,0,320,180)},100)
+    })
+    await b.waitForFunction(()=>document.querySelector('video').videoWidth>0)
+    await a.evaluate(()=>{clearInterval(redraw);stopShare()})
+    await a.waitForFunction(()=>screens[0].track===null)
+    console.log("PASS peer video, reactions and stop sharing with synthetic stream")
     await a.locator('#talk').hover()
     await a.mouse.down()
     assert.equal(await a.evaluate(()=>mic.getAudioTracks()[0].enabled),true)

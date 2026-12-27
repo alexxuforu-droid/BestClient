@@ -78,7 +78,7 @@ namespace Hopline {
   ContextMenu GameMenu10(Item item){
    var menu=Menu10("Open in new tab",()=>NewTab10(11,item.Key));
    Add10(menu,"View servers",()=>Servers(item,false));Add10(menu,"Copy invitation",()=>Copy("https://www.roblox.com/games/"+item.Key));
-   Add10(menu,opt.Fav.Contains(item.Key)?"Remove favorite":"Favorite",()=>Favorite(item.Key));Add10(menu,"Windows shortcut",()=>Shortcut10(item));return menu;
+   Add10(menu,"Game channel",()=>Switch(35,item.Key));Add10(menu,"Attach hover clip",()=>Attach105(item.Key));Add10(menu,opt.Fav.Contains(item.Key)?"Remove favorite":"Favorite",()=>Favorite(item.Key));Add10(menu,"Windows shortcut",()=>Shortcut10(item));return menu;
   }
   void Heading10(StackPanel body,string title,string action,Action run){
    body.Children.Add(Gap(Pair(T(title,21,Ink,true),Btn(Row(T(action,13,Tint10,true),Gap(Glyph("\uE76C",11,Tint10),9)),135,32,Ghost,action,run)),0,18,0,10));
@@ -124,7 +124,7 @@ namespace Hopline {
     tile.Background=Sky10(g.rootPlaceId);if(g.universeId>0)tiles[g.universeId]=tile;
     string meta=g.playerCount+g.playing>0?Stats(g):Hours(g.Key);
     var content=Col(tile,Gap(T(g.name??NameOf(g.Key),14,Ink,true),1,9),Gap(T(meta,12,Muted),1,3));
-    var btn=Btn(content,0,tile.Height+54,Ghost,g.name??g.Key,()=>Game10(g),14);Fill10(btn);btn.ContextMenu=GameMenu10(g);
+    var btn=Btn(content,0,tile.Height+54,Ghost,g.name??g.Key,()=>Game10(g),14);Fill10(btn);btn.ContextMenu=GameMenu10(g);Preview105(btn,tile,g.Key,ct);
     grid.Children.Add(Gap(btn,0,0,14,10));n++;
    }
    if(n==0){body.Children.Add(Wrap("No matching experiences."));return;}
@@ -161,7 +161,7 @@ namespace Hopline {
   }
   async Task Home10(StackPanel b,CancellationToken ct){
    var top=new Border();var feed=new StackPanel();
-   b.Children.Add(Gap(Pair(T("Home",29,Ink,true),Row(Btn(Row(Glyph("\uE713",14,Muted),Gap(T("Customize",13,Muted),9)),123,36,Ghost,"Customize Home",()=>Switch(33)),Small("\uE72C","Refresh",R10))),0,0,0,14));
+   b.Children.Add(Gap(Pair(T("Home",29,Ink,true),Row(A10("Beyond   ↗",()=>Switch(34)),Btn(Row(Glyph("\uE713",14,Muted),Gap(T("Customize",13,Muted),9)),123,36,Ghost,"Customize Home",()=>Switch(33)),Small("\uE72C","Refresh",R10))),0,0,0,14));
    b.Children.Add(top);
    if(Get10("quick")!="off")b.Children.Add(Gap(GridOf(true,new double[]{-1,-1,-1},ShortcutCard10("\uE968","Server hop",place==null?"Choose a game":choices.Count+" available",Accent,()=>Nav(0)),ShortcutCard10("\uE716","Friends",snapshot10==null?"Check activity":snapshot10.Count(x=>x.userPresenceType>=1)+" online at "+snapshotTime10.ToString("t"),Green,()=>Switch(2)),ShortcutCard10("\uE916","Sessions","Orbit & Playbook",Gold,()=>Desk(8))),0,16,-12));
    b.Children.Add(feed);
@@ -170,7 +170,7 @@ namespace Hopline {
     var ranked=library10.Where(x=>!Hidden9(x)).OrderByDescending(Interest10).ThenByDescending(Gem10).ToList();
     var pool=(Get10("recent")=="off"?Enumerable.Empty<Item>():recent).Concat(ranked).GroupBy(x=>x.Key).Select(x=>x.First()).Take(5).ToList();
     Action<int> show=null;show=d=>{slide10=(slide10+d+pool.Count)%Math.Max(1,pool.Count);top.Child=Feature10(pool.ElementAtOrDefault(slide10),slide10,pool.Count,show,ct);};show(0);
-    feed.Children.Clear();int columns=ActualWidth>1250?5:4;
+    feed.Children.Clear();Editorial105(feed,ranked,ct);int columns=ActualWidth>1250?5:4;
     if(recent.Count>0&&Get10("recent")!="off"){Heading10(feed,"Jump back in","Recent",()=>Switch(32));Shelf10(feed,recent.Take(columns),columns,ct);}
     if(Get10("friends")!="off"&&snapshot10!=null){
      Heading10(feed,"Friends playing   ·   "+snapshotTime10.ToString("t"),"Refresh",()=>Switch(2));

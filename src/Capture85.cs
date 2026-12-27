@@ -59,7 +59,7 @@ namespace Hopline {
      if(!pad.IsMouseCaptured)return;pad.ReleaseMouseCapture();
      if(rect.ActualWidth>3&&rect.ActualHeight>3){
       var v=String.Join(",",new[]{(int)(Canvas.GetLeft(rect)*100/pad.ActualWidth),(int)(Canvas.GetTop(rect)*100/pad.ActualHeight),Math.Max(1,(int)(rect.Width*100/pad.ActualWidth)),Math.Max(1,(int)(rect.Height*100/pad.ActualHeight))});
-      if(Region85(v)!=null){if(type==0)f.area=v;else if(type==1)f.counter=v;else f.zones=(f.zones+";"+v).Trim(';');Store85();Redraw(type==2?4:6);}
+      if(Region85(v)!=null){if(type==105){Put10("area105",v);R10();w.Close();return;}if(type==0)f.area=v;else if(type==1)f.counter=v;else f.zones=(f.zones+";"+v).Trim(';');Store85();Redraw(type==2?4:6);}
      }w.Close();
     };
     w.Closed+=delegate{selector85=null;};w.Show();MoveWindow(new System.Windows.Interop.WindowInteropHelper(w).Handle,a.X,a.Y,a.Width,a.Height,true);

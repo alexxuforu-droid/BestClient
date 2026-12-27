@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DB = os.environ.get("BESTCLIENT_DB", "spaces.sqlite3")
 KINDS = {"game","review","event","activity","challenge","guide","panel","theme",
-         "party","bracket","result","goal","progress","rating","attendance","record","outfit","map","profile","release","report"}
+         "party","bracket","result","goal","progress","rating","attendance","record","outfit","map","profile","release","report","benchmark","collection","availability","room","presence","night"}
 def db():
     conn = sqlite3.connect(DB, timeout=4)
     conn.row_factory = sqlite3.Row
@@ -15,6 +15,7 @@ def setup():
         c.executescript("""
         CREATE TABLE IF NOT EXISTS member(hash TEXT PRIMARY KEY, room TEXT, name TEXT, role TEXT, UNIQUE(room,name));
         CREATE TABLE IF NOT EXISTS post(id INTEGER PRIMARY KEY, room TEXT, author TEXT, kind TEXT, title TEXT, body TEXT, parent INTEGER, state TEXT, stamp INTEGER);
+        CREATE TABLE IF NOT EXISTS vault(owner TEXT PRIMARY KEY, payload TEXT);
         CREATE INDEX IF NOT EXISTS timeline ON post(room,id);
         """)
 
@@ -37,6 +38,18 @@ def action(token, data):
         room, name, role = user["room"],user["name"],user["role"]
         mod = role == "admin"
         op = data.get("op")
+        if op in ("pull","push","erase"):
+            owner=user["hash"]
+            if op=="erase":
+                c.execute("DELETE FROM vault WHERE owner=?",(owner,))
+                return {}
+            if op=="push":
+                payload=data["payload"]
+                if not isinstance(payload,str) or len(payload.encode())>480000: raise ValueError()
+                c.execute("INSERT OR REPLACE INTO vault VALUES(?,?)",(owner,payload))
+                return {}
+            record=c.execute("SELECT payload FROM vault WHERE owner=?",(owner,)).fetchone()
+            return {"payload":record[0] if record else ""}
         if op == "post":
             if role == "reader": raise PermissionError()
             kind, title, body = (data.get(k,"") for k in ("kind","title","body"))
@@ -71,7 +84,7 @@ class Gateway(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(8)
             n=int(self.headers.get("Content-Length",0))
-            if not 0<n<=32000 or self.path!="/v1/space": raise ValueError()
+            if not 0<n<=600000 or self.path!="/v1/space": raise ValueError()
             auth=self.headers.get("Authorization","")
             if not auth.startswith("Bearer "): raise PermissionError()
             payload=action(auth[7:],json.loads(self.rfile.read(n)))

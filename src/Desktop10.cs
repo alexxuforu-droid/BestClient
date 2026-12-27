@@ -37,13 +37,15 @@ namespace Hopline {
   }
   void Scale10(){double n=Math.Min(big10?1.38:1+client10.scale*.10,Math.Max(1,ActualWidth/1030));shell.LayoutTransform=n<=1?Transform.Identity:new ScaleTransform(n,n);Size10();}
   void Init10(){
+   Init105();
    contrast10=client10.contrast;reduce10=client10.reduce;Scale10();
+   Deactivated+=delegate{StopPreview105();};
    pad10=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(80)};pad10.Tick+=delegate{PadTick10();};
    Activated+=delegate{if(big10)pad10.Start();};Deactivated+=delegate{pad10.Stop();};SizeChanged+=delegate{Scale10();};
   }
-  void Close10(){if(registered10)UnregisterHotKey(handle,89);if(overlay10!=null)overlay10.Close();if(pad10!=null)pad10.Stop();}
+  void Close10(){Cleanup105();if(registered10)UnregisterHotKey(handle,89);if(overlay10!=null)overlay10.Close();if(pad10!=null)pad10.Stop();}
   void Pulse10(){
-   bool game=InGame;
+   Tick105();bool game=InGame;
    if(player10!=null){string s=game?"Playing   ·   "+Short10(NameOf(live.place),25):client10.offline?"Offline browsing":"Player offline";if(player10.Text!=s)player10.Text=s;}
    bool bind=game&&Get10("overlay")!="off"&&GetForegroundWindow()==Player85();
    if(bind&&!registered10)registered10=RegisterHotKey(handle,89,0x4004,9);
@@ -82,7 +84,7 @@ namespace Hopline {
   void Profile10(int index){
    if(index==client10.active||index<0||index>=4)return;
    if(InGame||run.On||Locked||clicking||recorder!=null||room!=null||posting10||Active95||active85){Say10("Leave the game and stop active tools before switching.");return;}
-   ReleaseAccount();var p=person10;var n=client10.accounts[index];
+   Cleanup105();ReleaseAccount();var p=person10;var n=client10.accounts[index];
    p.fav=opt.Fav;p.recent=opt.Recent;p.filters=opt.Profiles;p.friends=db.friends;p.later=db.later;p.archive=db.archive;p.folders=db.folders;p.cart=db.cart;p.taste=db.taste;p.time=db.time;
    opt.Fav=n.fav;opt.Recent=n.recent;opt.Profiles=n.filters;db.friends=n.friends;db.later=n.later;db.archive=n.archive;db.folders=n.folders;db.cart=n.cart;db.taste=n.taste;db.time=n.time;db.user=n.user;
    client10.active=index;client10.accounts[index]=new Library10{name=n.name,user=n.user,accent=n.accent,store=n.store};

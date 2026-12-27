@@ -48,16 +48,16 @@ namespace Hopline {
   static bool Has10(string s,string q){return (s??"").IndexOf(q??"",StringComparison.OrdinalIgnoreCase)>=0;}
   static string Short10(string s,int limit=42){return s==null?"":s.Length<=limit?s:s.Substring(0,limit-1)+"…";}
   string Account10{get{return String.IsNullOrWhiteSpace(person10.name)?"Profile "+(client10.active+1):person10.name;}}
-  string Tint10{get{return client10.colors?"#FFDB78":new[]{Accent,"#BDABFF","#FFAD94","#81F1C0"}.Contains(person10.accent)?person10.accent:Accent;}}
+  string Tint10{get{return autoTone105!=null&&!client10.colors?autoTone105:client10.colors?"#FFDB78":new[]{Accent,"#BDABFF","#FFAD94","#81F1C0"}.Contains(person10.accent)?person10.accent:Accent;}}
   static bool reduce10,contrast10;
   Border search10,input10,tabHost10,bar10,account10;
   TextBox query10;
   TextBlock message10,player10;
   bool narrow10,big10;
   string state10;
-  static readonly string[] titles10={"Home","Discover","Friends","Avatar","Marketplace","Groups","Library","Planner","Sessions","","Search","Experience","Creators","Calendar","Spaces","Workshop","Avatar studio","Inventory","Wallet","Achievements","Profile","Records","Wrapped","Setup","Accounts","Find games","Game links","Downloads","Play together","Progress","Player","Item","Recent","Customize"};
-  static readonly int[] lanes10={0,25,6,-1,32,2,14,28,13,16,17,4,19,15,-6,-5,8};
-  static readonly string[] labels10={"Home","Discover","Library","Servers","Recent","Friends","Spaces","Play together","Events","Avatar","Inventory","Marketplace","Achievements","Workshop","Recordings","Tools","Sessions"};
+  static readonly string[] titles10={"Home","Discover","Friends","Avatar","Marketplace","Groups","Library","Planner","Sessions","","Search","Experience","Creators","Calendar","Spaces","Workshop","Avatar studio","Inventory","Wallet","Achievements","Profile","Records","Wrapped","Setup","Accounts","Find games","Game links","Downloads","Play together","Progress","Player","Item","Recent","Customize","Beyond","Channels","Game night","Lens","Performance","Studio","Connect","Creator"};
+  static readonly int[] lanes10={0,25,6,-1,34,2,14,28,13,16,17,4,19,15,-6,-5,8};
+  static readonly string[] labels10={"Home","Discover","Library","Servers","Beyond","Friends","Spaces","Play together","Events","Avatar","Inventory","Marketplace","Achievements","Workshop","Recordings","Tools","Sessions"};
   static readonly string[] icons10={"\uE80F","\uE707","\uE8F1","\uE968","\uE81C","\uE716","\uE902","\uE7EE","\uE787","\uE77B","\uE7B8","\uE719","\uE735","\uE790","\uE714","\uE90F","\uE916"};
   int Route10{get{return view==7?section:-(view+1);}}
   string Title10{get{return view==7?(section>=0&&section<titles10.Length?titles10[section]:"Home"):new[]{"Servers","Library","History","Settings","Tools","Recordings","Server orbit"}[view];}}
@@ -125,11 +125,11 @@ namespace Hopline {
    int w=narrow10?66:197;sideBody.Width=w;
    var nav=new StackPanel();
    string[] group={"PLAY","SOCIAL","COLLECTION","CREATE"};
-   for(int j=0;j<lanes10.Length;j++){
-    int i=j,id=lanes10[i];bool on=id==Route10||id==25&&Route10==1||id==16&&Route10==3;
-    if(i==0||i==5||i==9||i==13)nav.Children.Add(narrow10?(FrameworkElement)Gap(Rule(),13,9,13,9):Gap(T(group[i==0?0:i==5?1:i==9?2:3],10,"#8296BA",true),16,i==0?8:17,0,6));
+   var order=NavOrder105();for(int j=0;j<lanes10.Length;j++){
+    int i=order[j],id=lanes10[i];bool on=id==Route10||id==25&&Route10==1||id==16&&Route10==3||id==34&&Route10>=34;
+    if(j==0||j==5||j==9||j==13)nav.Children.Add(narrow10?(FrameworkElement)Gap(Rule(),13,9,13,9):Gap(T(group[j==0?0:j==5?1:j==9?2:3],10,"#8296BA",true),16,i==0?8:17,0,6));
     var line=Row(Glyph(icons10[i],16,on?Tint10:Muted));if(!narrow10)line.Children.Add(Gap(T(labels10[i],13,on?Ink:"#BDCAE2",on),13));
-    var btn=Btn(Gap(line,14),w-18,34,on?"#192F4E":Ghost,labels10[i],()=>Jump10(id),9,true);
+    var btn=Btn(Gap(line,14),w-18,34,on?"#192F4E":Ghost,labels10[i],()=>Jump10(id),Radius105,true);
     btn.ContextMenu=Menu10("Open in new tab",()=>NewTab10(id,""));nav.Children.Add(Gap(btn,0,1));
    }
    var foot=Row(Glyph("\uE77B",19,Tint10));if(!narrow10)foot.Children.Add(Gap(Col(T(Short10(Account10,16),13,Ink,true),T(client10.offline?"Offline":"Accounts",11,Muted)),10));
@@ -155,11 +155,11 @@ namespace Hopline {
     </Track></ControlTemplate></Setter.Value></Setter></Style>");
    sc.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)]=railStyle10;
    stage.Child=sc;homeHeader=null;
-   if(id!=0&&id!=11&&id!=22)b.Children.Add(Gap(Pair(T(titles10[id],32,Ink,true),Row(A10("New tab",()=>NewTab10(id,q),88),Small("\uE72C","Refresh",R10))),0,4,0,20));
+   if(id<34&&id!=0&&id!=11&&id!=22)b.Children.Add(Gap(Pair(T(titles10[id],32,Ink,true),Row(A10("New tab",()=>NewTab10(id,q),88),Small("\uE72C","Refresh",R10))),0,4,0,20));
    message10=Wrap("");message10.Foreground=B(Tint10);message10.Visibility=Visibility.Collapsed;b.Children.Add(message10);
    b.Margin=new Thickness(26,12,25,28);
    try{
-    if(id==0)await Home10(b,ct);
+    if(id>=34)Beyond105(b,id,ct);else if(id==0)await Home10(b,ct);
     else if(id==10||id==11||id==12||id==25||id==26||id==30||id==31||id==32||id==33)await Explore10(b,id,q,ct);
     else if(id==13||id==14||id==15||id==28)Spaces10(b,id);
     else if(id==23||id==24||id==27)Desktop10(b,id,ct);

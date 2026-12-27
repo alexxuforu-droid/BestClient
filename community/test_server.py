@@ -23,6 +23,13 @@ with tempfile.TemporaryDirectory() as root:
     check.assertRaises(ValueError,run,outsider,"post",kind="rating",title="hi",parent=row["id"],body="4")
     run(author,"post",kind="report",title="hi",parent=row["id"],body="reason")
     check.assertEqual(len(run(guest)),1)
+    server.action(author,dict(op="push",payload="test"))
+    check.assertEqual(server.action(author,dict(op="pull"))["payload"],"test")
+    for key in [guest,admin,outsider]:
+        check.assertEqual(server.action(key,dict(op="pull"))["payload"],"")
+    check.assertRaises(ValueError,server.action,author,dict(op="push",payload="a"*480001))
+    server.action(author,dict(op="erase"))
+    check.assertFalse(server.action(author,dict(op="pull"))["payload"])
     server.issue("a","player","member")
     check.assertRaises(PermissionError,run,author)
     run(admin,"remove",id=row["id"])
