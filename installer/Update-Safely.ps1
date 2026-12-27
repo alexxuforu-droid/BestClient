@@ -1,4 +1,4 @@
-# Guided 9.0.0 -> 9.5.0 update. Both original MSI packages are checked before changing the installation.
+# Guided 9.5.0 -> 10.0.0 update. Both original MSI packages are checked before changing the installation.
 [CmdletBinding()]
 param()
 function Get-BestPackage([string]$Version,[string]$Expected){
@@ -34,25 +34,25 @@ function Test-BestDesktop([string]$Path){
 function Update-BestClient {
  $ErrorActionPreference='Stop'
  $exe=Join-Path $env:LOCALAPPDATA 'BestClient Desktop\BestClient.exe'
- $prior='92F133764BDD339E5F6E104BBB30E3BDA6A8678A88AFB2A0B6592B06DF95935A'
- $next='9C4E56697133342728901329E96C7C1070441CAEB454281AEFBB75358F73446B'
- if((Get-FileHash $exe).Hash -ne '15EE782299251D5457AB712B707A76EEA451D7A63B1E80252066AA21378495B6'){throw 'This upgrade requires the original 9.0.0 installation.'}
- $previous=Get-BestPackage '9.0.0' $prior
- $current=Get-BestPackage '9.5.0' $next
+ $prior='9C4E56697133342728901329E96C7C1070441CAEB454281AEFBB75358F73446B'
+ $next='89AB8B0BCFEB99D2E5F55E8076773BEF11F8804F24F6503E2AE64FF271D7EE51'
+ if((Get-FileHash $exe).Hash -ne '9BFC947EF8C050D6AD5F9F6AC5361DF4461AF6463F9C117BA14965094F688340'){throw 'This upgrade requires the original 9.5.0 installation.'}
+ $previous=Get-BestPackage '9.5.0' $prior
+ $current=Get-BestPackage '10.0.0' $next
  if(Get-Process BestClient -ErrorAction SilentlyContinue){throw 'Close BestClient first'}
  Write-Host 'Both installers verified. Updating BestClient...'
  Invoke-BestMsi '/i' $current $next
  try{
-  if((Get-Item $exe).VersionInfo.FileVersion -ne '9.5.0.0'){throw 'Unexpected installed version'}
+  if((Get-Item $exe).VersionInfo.FileVersion -ne '10.0.0.0'){throw 'Unexpected installed version'}
   Test-BestDesktop $exe
  }catch{
   $problem=$_.Exception.Message
-  Write-Warning "Health check failed. Restoring 9.0.0. $problem"
+  Write-Warning "Health check failed. Restoring 9.5.0. $problem"
   Invoke-BestMsi '/x' $current $next
   Invoke-BestMsi '/i' $previous $prior
-  if((Get-FileHash $exe).Hash -ne '15EE782299251D5457AB712B707A76EEA451D7A63B1E80252066AA21378495B6'){throw 'Rollback verification failed'}
-  throw 'Upgrade stopped. Version 9.0.0 restored.'
+  if((Get-FileHash $exe).Hash -ne '9BFC947EF8C050D6AD5F9F6AC5361DF4461AF6463F9C117BA14965094F688340'){throw 'Rollback verification failed'}
+  throw 'Upgrade stopped. Version 9.5.0 restored.'
  }
- Write-Host 'BestClient 9.5.0 installed. Desktop check passed.'
+ Write-Host 'BestClient 10.0.0 installed. Desktop check passed.'
 }
 if($MyInvocation.InvocationName -ne '.'){Update-BestClient}

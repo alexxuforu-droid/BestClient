@@ -230,6 +230,10 @@ $options.MinimumLobby=[pscustomobject]@{'123'=2}
 $options.ClearReason='Manual / 3 visits'
 $options.Fav+=@('456')
 $options.desk.muted='after migration'
+$options.client.accounts[1].name='Guest'
+$options.client.accounts[1].fav=@('321')
+$options.client.accounts[1].store=[pscustomobject]@{'budget'='45';'look.Blue'='11,12'}
+$options.client.reduce=$true
 $options | ConvertTo-Json -Depth 50 -Compress |Set-Content "$data\hopline2.json"
 'Prism'|Set-Content "$data\island-style.txt"
 Invoke-Desktop Changed
@@ -243,6 +247,7 @@ Assert-Test ((Get-Snapshot $data) -ceq $after) 'Every profile file identical aft
 Invoke-Desktop Reopened
 foreach($n in $history.Keys){Assert-Test ((Get-FileHash "$data\$n").Hash -eq $history[$n]) "Reopened $n unchanged"}
 $settings=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
+Assert-Test ($settings.client.accounts[1].name -eq 'Guest' -and $settings.client.accounts[1].fav[0] -eq '321' -and $settings.client.accounts[1].store.'look.Blue' -eq '11,12' -and $settings.client.accounts[1].store.budget -eq '45' -and $settings.client.reduce) 'Secondary profile, outfit, budget and accessibility retained'
 Assert-Test ($settings.orbit.remaining -eq 279 -and $settings.orbit.leg -eq 1 -and $settings.orbit.route -eq '123/300,456/600' -and $settings.orbit.data.'kit.123' -eq 'count|Rounds|5' -and $settings.orbit.data.'wiki.123.Guide' -eq 'Kept') 'Orbit route checkpoint, panel and wiki preserved'
 Assert-Test ($settings.desk.laptop -eq 2 -and $settings.MinimizeOnHop -eq $false) "Laptop mode and focus setting retained"
 Assert-Test ($settings.MinimumLobby.'123' -eq 2 -and $settings.ClearReason -eq 'Manual / 3 visits') 'Lobby limits and history diagnostics persisted'

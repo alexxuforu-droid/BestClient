@@ -23,7 +23,7 @@ namespace Hopline {
 
  public sealed partial class Shell{
   async Task<Item> Try10(string url,CancellationToken ct){
-   try{return await Api(url,ct);}catch{ct.ThrowIfCancellationRequested();return new Item{data=new Item[0]};}
+   try{return await Api(url,ct);}catch{ct.ThrowIfCancellationRequested();return new Item{data=new Item[0],unavailable10=true};}
   }
   static string Date10(string v){return (v??"").Split('T')[0];}
   static string Text10(Item i){return i.name+" "+i.genreL1+" "+i.genre_l1+" "+i.description+" "+(i.creator==null?i.creatorName:i.creator.name);}
@@ -46,7 +46,7 @@ namespace Hopline {
     foreach(var item in new Dictionary<string,Action>{{"Server hop",DirectManualHop},{"Stop all",Emergency},{"Save clip",SaveReplay},{"Calculator",Calc95},{"Settings",()=>Nav(3)},{"History",()=>Nav(2)},{"Tools",()=>Nav(4)},{"Commands",Commands}})if(Has10(item.Key,q))cmd.Children.Add(A10(item.Key,item.Value,135));
     body.Children.Add(cmd);if(q=="")return;
     foreach(var f in db.friends.Where(x=>Has10(x.Value,q)).Take(6))body.Children.Add(GroupLine(T(f.Value),A10("Friend",()=>Switch(30,f.Key))));
-    foreach(var s in person10.store.Where(x=>(x.Key.StartsWith("badge.")||x.Key.StartsWith("record."))&&Has10(x.Value,q)).Take(8))body.Children.Add(GroupLine(T(Short10(s.Value,62)),A10("Open",()=>Switch(s.Key.StartsWith("badge.")?19:21))));
+    foreach(var s in person10.store.Where(x=>(x.Key.StartsWith("badge.")||x.Key.StartsWith("record."))&&Has10(x.Key+" "+x.Value,q)).Take(8))body.Children.Add(GroupLine(T(Short10(s.Key.StartsWith("record.")?s.Key.Substring(7):s.Value,62)),A10("Open",()=>Switch(s.Key.StartsWith("badge.")?19:21))));
     foreach(var p in opt.Fav.Concat(opt.Recent).Distinct().Where(x=>Has10(NameOf(x),q)).Take(6))body.Children.Add(GroupLine(T(NameOf(p)),A10("Open",()=>Switch(11,p))));
     var games=Games10(q,ct);string[] urls={"https://users.roblox.com/v1/users/search?limit=10&keyword=","https://catalog.roblox.com/v1/search/items/details?Category=11&Limit=30&Keyword=","https://groups.roblox.com/v1/groups/search?limit=10&keyword="};
     var jobs=urls.Select(x=>Try10(x+Enc(q),ct)).ToArray();

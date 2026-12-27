@@ -108,7 +108,9 @@ namespace Hopline {
     for(int layer=0;layer<4;layer++){
      var path=new StreamGeometry();using(var pen=path.Open()){
       pen.BeginFigure(new Point(0,160),true,true);double y=92+layer*16;
-      for(int x=0;x<=320;x+=4){if(x%40==0)y=rand.Next(48,114)+layer*15;pen.LineTo(new Point(x,y+rand.Next(5)),true,false);y+=(113+layer*14-y)*.15;}
+      for(int x=0;x<320;){int span=rand.Next(26,74);double end=rand.Next(51,109)+layer*16;
+       for(int dx=0;dx<span;dx+=3)pen.LineTo(new Point(x+dx,y+(end-y)*dx/span+rand.Next(5)),true,false);
+       x+=span;y=end;}
       pen.LineTo(new Point(320,160),true,false);}
      d.PushOpacity(.46+layer*.17);d.DrawGeometry(layer<2?dark:B("#08122C"),null,path);d.Pop();
     }d.Pop();
@@ -164,9 +166,9 @@ namespace Hopline {
    if(Get10("quick")!="off")b.Children.Add(Gap(GridOf(true,new double[]{-1,-1,-1},ShortcutCard10("\uE968","Server hop",place==null?"Choose a game":choices.Count+" available",Accent,()=>Nav(0)),ShortcutCard10("\uE716","Friends",snapshot10==null?"Check activity":snapshot10.Count(x=>x.userPresenceType>=1)+" online at "+snapshotTime10.ToString("t"),Green,()=>Switch(2)),ShortcutCard10("\uE916","Sessions","Orbit & Playbook",Gold,()=>Desk(8))),0,16,-12));
    b.Children.Add(feed);
    Action render=()=>{
-    var recent=opt.Recent.Where(Id10).Select(Place10).Take(5).ToList();
+    var recent=opt.Recent.Where(Id10).Take(5).Select(Place10).ToList();
     var ranked=library10.Where(x=>!Hidden9(x)).OrderByDescending(Interest10).ThenByDescending(Gem10).ToList();
-    var pool=recent.Concat(ranked).GroupBy(x=>x.Key).Select(x=>x.First()).Take(5).ToList();
+    var pool=(Get10("recent")=="off"?Enumerable.Empty<Item>():recent).Concat(ranked).GroupBy(x=>x.Key).Select(x=>x.First()).Take(5).ToList();
     Action<int> show=null;show=d=>{slide10=(slide10+d+pool.Count)%Math.Max(1,pool.Count);top.Child=Feature10(pool.ElementAtOrDefault(slide10),slide10,pool.Count,show,ct);};show(0);
     feed.Children.Clear();int columns=ActualWidth>1250?5:4;
     if(recent.Count>0&&Get10("recent")!="off"){Heading10(feed,"Jump back in","Recent",()=>Switch(32));Shelf10(feed,recent.Take(columns),columns,ct);}

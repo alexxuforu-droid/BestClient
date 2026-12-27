@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="AF2D73A6-185E-4E0C-8C70-92D4B4B33B85" Name="BestClient" Language="1033" Version="9.5.0" Manufacturer="BestClient" UpgradeCode="28C911EC-B309-478E-89F8-51A4CF373342">
+  <Product Id="A1107B6D-CB5D-4C6E-B015-25B4242A0478" Name="BestClient" Language="1033" Version="10.0.0" Manufacturer="BestClient" UpgradeCode="28C911EC-B309-478E-89F8-51A4CF373342">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64"/>
     <MajorUpgrade DowngradeErrorMessage="A newer BestClient is installed." Schedule="afterInstallInitialize"/>
     <Condition Message="Requires 64-bit Windows 10 or later.">Installed OR (VersionNT64 AND WindowsBuild &gt;= 9200)</Condition>

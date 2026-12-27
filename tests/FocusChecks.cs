@@ -50,6 +50,12 @@ class FocusChecks {
  static async Task Exercise(){
   await Task.Delay(1200);
   ((DispatcherTimer)Get("timer")).Stop();
+   Call("Overlay10");Check(Get("overlay10")==null,"overlay ignores non-game foreground");
+   Call("PresentOverlay10","Test experience");
+   var overlay=(Window)Get("overlay10");Check(overlay!=null&&overlay.IsVisible&&overlay.Topmost&&overlay.ActualWidth>300,"game overlay layout");
+   Call("Overlay10");Check(Get("overlay10")==null,"overlay dismisses and releases");
+   Call("Big10");Check((bool)Get("big10")&&w.WindowState==WindowState.Maximized,"Big Picture enters");
+   Call("Big10");Check(!(bool)Get("big10")&&!((DispatcherTimer)Get("pad10")).IsEnabled,"controller timer stops on exit");
   island=(Window)Get("island");
   Check(island!=null&&island.IsVisible,"visible island");
   w.Activated+=delegate{if(measuring)steals++;};

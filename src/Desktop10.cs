@@ -52,10 +52,13 @@ namespace Hopline {
   void Overlay10(){
    if(overlay10!=null){overlay10.Close();return;}
    if(preview||!InGame||Player85()!=GetForegroundWindow())return;
+   PresentOverlay10(NameOf(live.place));
+  }
+  void PresentOverlay10(string label){
    var win=overlay10=new Window{Topmost=true,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,AllowsTransparency=true,Background=Brushes.Transparent,WindowStartupLocation=WindowStartupLocation.CenterScreen,SizeToContent=SizeToContent.WidthAndHeight};
    Func<string,Action,Button> action=(s,f)=>A10(s,()=>{win.Close();f();},125);
-   win.Content=Box("#101C34",22,Col(T("BESTCLIENT     /     NOW PLAYING",12,Tint10,true),Gap(T(Short10(NameOf(live.place),27),24,Ink,true),0,8),T(choices.Count+" servers ready     ·     Esc to resume",13,Muted),Gap(Row(action("Hop",DirectManualHop),action("Save replay",SaveReplay),action("Stop all",Emergency)),0,20),Gap(Row(action("Friends",()=>{ShowMain(7);Switch(2);}),action("Library",()=>{ShowMain(7);Switch(6);}),action("Resume",()=>{})),0,8)),24,Line);
-   win.Deactivated+=delegate{if(win.IsVisible)win.Close();};win.Closed+=delegate{overlay10=null;};win.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape||e.Key==Key.Tab&&Keyboard.Modifiers==ModifierKeys.Shift)win.Close();};win.Show();
+   win.Content=Box("#101C34",22,Col(T("BESTCLIENT     /     NOW PLAYING",12,Tint10,true),Gap(T(Short10(label,27),24,Ink,true),0,8),T(choices.Count+" servers ready     ·     Esc to resume",13,Muted),Gap(Row(action("Hop",DirectManualHop),action("Save replay",SaveReplay),action("Stop all",Emergency)),0,20),Gap(Row(action("Friends",()=>{ShowMain(7);Switch(2);}),action("Library",()=>{ShowMain(7);Switch(6);}),action("Resume",()=>{})),0,8)),24,Line);
+   win.Deactivated+=delegate{Dispatcher.BeginInvoke(new Action(()=>{if(win.IsVisible&&!win.IsActive)win.Close();}));};win.Closed+=delegate{overlay10=null;};win.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape||e.Key==Key.Tab&&Keyboard.Modifiers==ModifierKeys.Shift)win.Close();};win.Show();
   }
   void Big10(){if(compact||preview)return;big10=!big10;if(big10){saved10=WindowState;WindowState=WindowState.Maximized;pad10.Start();MoveFocus(new TraversalRequest(FocusNavigationDirection.First));}else{WindowState=saved10;pad10.Stop();}Scale10();}
   bool Keys10(KeyEventArgs e){
@@ -93,7 +96,8 @@ namespace Hopline {
   }
   async Task Download10(TextBlock state,CancellationToken ct){
    if(preview||client10.offline)return;string temp=null;
-   try{using(var http=new HttpClient{MaxResponseContentBufferSize=80000000}){
+   try{using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct))using(var http=new HttpClient{MaxResponseContentBufferSize=2000000}){
+    timeout.CancelAfter(TimeSpan.FromMinutes(2));ct=timeout.Token;
     http.DefaultRequestHeaders.UserAgent.ParseAdd("BestClient/10.0");state.Text="Checking latest release…";
     var result=await http.GetAsync("https://api.github.com/repos/alexxuforu-droid/BestClient/releases/latest",ct);result.EnsureSuccessStatusCode();
     var release=new JavaScriptSerializer().Deserialize<Release10>(await result.Content.ReadAsStringAsync());

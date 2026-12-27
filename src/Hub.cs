@@ -14,10 +14,10 @@ using System.Web.Script.Serialization;
 namespace Hopline {
  public class Item {
   public long[] assetIds;public string id;public long universeId,rootPlaceId,targetId,visits;
-  public long productId,priceInRobux;public Item[] priceDataPoints;public double value;public string date;public string badgeId,obj,assetType,itemTypeName,assetId,assetName,serialNumber,thumbnailUrl;public int? recentAveragePrice;public Item awardingUniverse,statistics;public double winRatePercentage;
+  public long? productId,priceInRobux;public Item[] priceDataPoints;public double value;public string date;public string badgeId,obj,assetType,itemTypeName,assetId,assetName,serialNumber,thumbnailUrl;public int? recentAveragePrice;public Item awardingUniverse,statistics;public double winRatePercentage;
   public string type;public string name,displayName,description,imageUrl,genreL1,updated,created,itemType,creatorName,sortDisplayName;
   public int playerCount,playing,totalUpVotes,totalDownVotes,maxPlayers,memberCount;
-  public int? price;public bool isSponsored;
+  public int? price;public bool isSponsored,unavailable10;
   public Item creator,rootPlace;public string genre_l1,genre_l2,nextPageCursor;
   public Item[] gamePasses,data,sorts,games,searchResults,contents,thumbnails;
   public string Key{get{return rootPlaceId.ToString();}}
@@ -56,7 +56,7 @@ namespace Hopline {
    if(answers.TryGetValue(url,out pair)&&pair.Item1>DateTime.UtcNow)return pair.Item2;
    string raw;
    using(var response=await net.GetAsync(url,ct)){response.EnsureSuccessStatusCode();raw=await response.Content.ReadAsStringAsync();}
-   
+
    Remember10(url,raw,ct);
    var item=await Task.Run(()=>new JavaScriptSerializer{MaxJsonLength=6000000}.Deserialize<Item>(raw),ct);
    ct.ThrowIfCancellationRequested();if(item.sorts!=null&&item.searchResults==null)foreach(var sort in item.sorts)foreach(var game in sort.games??new Item[0])game.description=null;

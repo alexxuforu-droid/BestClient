@@ -143,8 +143,8 @@ namespace Hopline {
     }
     Pictures(tiles,groups?"groups":"users",ct);tiles=new Dictionary<long,Border>();if(term=="")return;
    }else{
-    body.Children.Add(Gap(Pair(T("Wishlist    "+db.cart.Count+" items     ·     "+db.cart.Values.Where(x=>x>0).Sum(x=>(long)x)+" Robux",16,Tone,true),Act("Marketplace",()=>External("catalog"),140)),0,0,0,9));
-    foreach(var pair in db.cart.Take(12)){var k=pair.Key;body.Children.Add(Pair(Act("Item "+k+"    "+pair.Value+" R$",()=>External("catalog/"+k),220),Act("Remove",()=>{db.cart.Remove(k);Save();RefreshHub();})));}
+    body.Children.Add(Gap(Pair(T("Wishlist    "+db.cart.Count+" items     ·     "+db.cart.Values.Where(x=>x>0).Sum(x=>(long)x)+" Robux",16,Tone,true),Row(A10("Wallet",()=>Switch(18)),Act("Marketplace",()=>External("catalog"),140))),0,0,0,9));
+    foreach(var pair in db.cart.Take(12)){var k=pair.Key;body.Children.Add(Pair(Act("Item "+k+"    "+pair.Value+" R$",()=>Switch(31,k),220),Act("Remove",()=>{Wish10(k,null,0);RefreshHub();})));}
    }
    string url=market?"https://catalog.roblox.com/v1/search/items/details?Category=11&Limit=30&Keyword=":groups?"https://groups.roblox.com/v1/groups/search?limit=10&keyword=":"https://users.roblox.com/v1/users/search?limit=10&keyword=";
    var results=(await Api(url+q,ct)).data;ct.ThrowIfCancellationRequested();
@@ -154,7 +154,7 @@ namespace Hopline {
     string meta=market?(row.price.HasValue?row.price+" Robux":"Price unavailable"):groups?row.memberCount+" members":"@"+row.name;
     var left=GridOf(true,new double[]{70,-1},tile,Gap(Col(T(row.displayName??row.name,15,Ink,true),T(meta,13,Muted)),9));
     var controls=Row(Act(market?"Wishlist":groups?"Follow":"Add locally",()=>{
-     if(market)db.cart[id]=row.price??-1;else saved[id]=row.displayName??row.name;Save();RefreshHub();
+     if(market)Wish10(id,row.name??"Item "+id,row.price??-1);else saved[id]=row.displayName??row.name;Save();RefreshHub();
     },110),Gap(Act(market?"View item":groups?"Open":"Profile",()=>Switch(market?31:groups?12:30,groups?"Group."+id:id)),8));
     if(tab==2)controls.Children.Add(Gap(Go("Join",()=>FollowPlayer(id),77),8));
     body.Children.Add(Gap(Box(Card,10,Pair(left,controls),10),0,6));
