@@ -47,7 +47,18 @@ class FocusChecks {
    await Task.Delay(12);
   }while(sw.ElapsedMilliseconds<ms);
  }
+ static async Task Budget105(string mode,int n){
+  await Task.Delay(6000);using(var p=Process.GetCurrentProcess()){
+   var watch=Stopwatch.StartNew();var start=p.TotalProcessorTime;double peak=0,sum=0;
+   for(int i=0;i<n;i++){await Task.Delay(1000);p.Refresh();double size=p.WorkingSet64/1048576d;sum+=size;peak=Math.Max(peak,size);}
+   Log(String.Format("BUDGET {0} mean {1:F2} MiB peak {2:F2} private {3:F2} CPU {4:F3}% one core",mode,sum/n,peak,p.PrivateMemorySize64/1048576d,100*(p.TotalProcessorTime-start).TotalMilliseconds/watch.Elapsed.TotalMilliseconds));
+  }
+ }
  static async Task Exercise(){
+  await Budget105("Home",30);
+  w.WindowState=WindowState.Minimized;await Budget105("Minimized",15);
+  Check(w.WindowState==WindowState.Minimized,"stayed minimized");
+  w.WindowState=WindowState.Normal;w.Activate();
   await Task.Delay(1200);
   ((DispatcherTimer)Get("timer")).Stop();
    Call("Overlay10");Check(Get("overlay10")==null,"overlay ignores non-game foreground");

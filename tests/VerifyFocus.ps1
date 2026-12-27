@@ -18,7 +18,7 @@ try{
  [void](New-Item "$key\shell\open\command" -Force)
  Set-Item "$key\shell\open\command" -Value ('"'+$exe+'" "%1"')
  $p=Start-Process $exe -WorkingDirectory $test -PassThru -WindowStyle Hidden
- if(!$p.WaitForExit(55000)){$p.Kill();throw 'Focus check timed out'}
+ if(!$p.WaitForExit(125000)){$p.Kill();throw 'Focus check timed out'}
  if($p.ExitCode){throw "Focus check failed $($p.ExitCode)"}
 }finally{
  Remove-Item -LiteralPath 'HKCU:\Software\Classes\roblox' -Recurse
