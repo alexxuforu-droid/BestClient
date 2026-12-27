@@ -51,11 +51,13 @@ namespace Hopline {
   }
   void Room105(StackPanel b,CancellationToken ct){
    int style;int.TryParse(Get10("room.style"),out style);style=Math.Max(0,Math.Min(7,style));
-   var map=new Viewport3D{Height=330,Camera=new PerspectiveCamera(new Point3D(0,3.8,9),new Vector3D(0,-.34,-1),new Vector3D(0,1,0),45)};
+   var map=new Viewport3D{Height=330,Camera=new PerspectiveCamera(new Point3D(0,4.7,12),new Vector3D(0,-3.95,-12),new Vector3D(0,1,0),71)};
+   map.SizeChanged+=delegate{((PerspectiveCamera)map.Camera).FieldOfView=2*Math.Atan(Math.Max(.48,.235*map.ActualWidth/330))*180/Math.PI;};
    var panel=Box(Side,18,map);panel.Background=Sky10(style);var group=new Model3DGroup();var yaw=new AxisAngleRotation3D(new Vector3D(0,1,0),-18);group.Transform=new RotateTransform3D(yaw);
    group.Children.Add(new AmbientLight(Color.FromRgb(153,154,182)));group.Children.Add(new DirectionalLight(Colors.White,new Vector3D(-1,-2,-1)));
    var targets=new Dictionary<Model3D,Action>();var title=T(Account10+"    /    Click a seat, shelf or trophy",14,Tint10,true);
    Action<double,double,double,double,double,double,string,Action> add=(x,y,z,w,h,d,c,act)=>{var model=Block105(x,y,z,w,h,d,B(c));group.Children.Add(model);if(act!=null)targets[model]=act;};
+   add(0,-.46,0,7.42,.09,5.24,Tint10,null);
    add(0,-.26,0,7.8,.35,5.6,"#13274E",null);add(0,-.05,0,7.6,.09,5.4,"#264478",null);add(0,.01,0,4,.02,3,"#5F51A8",null);
    var members=space10==null?new string[0]:space10.posts.Where(p=>p.kind=="room"&&p.state=="live").Select(p=>p.author).Distinct().Take(3).ToArray();
    for(int i=0;i<4;i++){int j=i;double x=i*1.65-2.45;Action sit=()=>{Put10("seat",j.ToString());R10();};
@@ -63,11 +65,16 @@ namespace Hopline {
     if(Get10("seat","1")==i.ToString()||i<members.Length){
      var name=Get10("seat","1")==i.ToString()?Account10:members[i];Action who=()=>title.Text=name+"    /    Seat "+(j+1);
      add(x,1.02,-1.25,.7,.9,.57,i%2==0?Green:Gold,who);add(x,1.8,-1.25,.72,.72,.72,"#FFF4CF",who);
-     foreach(int sign in new[]{-1,1}){add(x+sign*.16,1.84,-.88,.065,.09,.04,Dark,who);add(x+sign*.48,1.04,-1.24,.2,.6,.44,Ink,who);}
+     add(x,2.18,-1.25,.84,.12,.84,Side,who);add(x,1.77,-.87,.42,.055,.05,"#DA8668",who);
+     foreach(int sign in new[]{-1,1}){add(x+sign*.2,.54,-.74,.34,.29,.78,Side,who);add(x+sign*.2,.54,-.33,.34,.29,.09,Ink,who);add(x+sign*.16,1.84,-.88,.065,.09,.04,Dark,who);add(x+sign*.48,1.04,-1.24,.2,.6,.44,Ink,who);}
     }
    }
    add(0,.35,.7,2.1,.2,1.12,"#DCA06D",null);add(0,.19,.7,1,.28,.66,Side,null);
    add(0,.74,.7,.15,.68,.15,"#FFBC50",()=>Switch(19));add(0,1.1,.7,.62,.44,.56,"#FFDB78",()=>Switch(19));
+   foreach(int sign in new[]{-1,1}){
+    add(sign*3,.4,1.4,.74,.8,.71,Side,null);add(sign*3,.84,1.4,.76,.08,.72,Tint10,null);
+    add(sign*3,1.16,1.4,.1,.61,.1,Gold,null);add(sign*3,1.53,1.4,.62,.48,.54,"#FFD08F",null);
+   }
    int n=0;foreach(var game in opt.Fav.Where(Id10).Take(5)){int index=n++;add(index*.76-1.5,.32,2.22,.62,.64,.23,index%2==0?Accent:Green,()=>Switch(11,game));}
    map.Children.Add(new ModelVisual3D{Content=group});Point start=new Point();double angle=0;
    map.MouseLeftButtonDown+=(s,e)=>{start=e.GetPosition(map);angle=yaw.Angle;map.CaptureMouse();};

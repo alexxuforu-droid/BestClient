@@ -61,6 +61,10 @@ class FocusChecks {
   w.WindowState=WindowState.Normal;w.Activate();
   await Task.Delay(1200);
   ((DispatcherTimer)Get("timer")).Stop();
+   Call("Widget105");Check(((Window)Get("widget105")).IsVisible,"desktop widget visible");
+   Call("Widget105");Check(Get("widget105")==null,"desktop widget releases");
+   Call("Arcade105");Check(((Window)Get("game105")).IsVisible,"loading game opens on request");
+   Call("Tick105");Check(Get("game105")==null,"loading game clears without active join");
    Call("Overlay10");Check(Get("overlay10")==null,"overlay ignores non-game foreground");
    Call("PresentOverlay10","Test experience");
    var overlay=(Window)Get("overlay10");Check(overlay!=null&&overlay.IsVisible&&overlay.Topmost&&overlay.ActualWidth>300,"game overlay layout");

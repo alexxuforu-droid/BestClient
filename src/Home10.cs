@@ -146,7 +146,7 @@ namespace Hopline {
    var title=T(empty?"Find your next\nworld.":game.name,empty?45:39,Ink,true);title.TextWrapping=TextWrapping.Wrap;title.MaxHeight=120;
    var play=Btn(Row(Glyph("\uE768",17,Dark),Gap(T(empty?"Explore":"Play",15,Dark,true),9)),138,44,Accent,empty?"Explore games":"Play",()=>{if(empty)Switch(25);else Servers(game,true);},11);
    var secondary=Btn(T(empty?"My library":section==11?"Servers":"View game",14,Ink,true),124,44,"#A72B416A","Details",()=>{if(empty)Switch(6);else if(section==11)Servers(game,false);else Game10(game);},11);
-   var eyebrow=Row(Dot(Tint10),Gap(T(empty?"BESTCLIENT    /    10":opt.Recent.Contains(game.Key)?"CONTINUE PLAYING":"IN THE SPOTLIGHT",11,Tint10,true),10));
+   var eyebrow=Row(Dot(Tint10),Gap(T(empty?"BESTCLIENT    /    10.5":opt.Recent.Contains(game.Key)?"CONTINUE PLAYING":"IN THE SPOTLIGHT",11,Tint10,true),10));
    var copy=Col(eyebrow,Gap(title,0,10,0,6),T(empty?"Your games, friends and servers in one place.":(game.playerCount>0?Stats(game):Hours(game.Key)),14,Frost),Gap(Row(play,Gap(secondary,10)),0,23));
    copy.VerticalAlignment=VerticalAlignment.Center;shade.Child=GridOf(true,new double[]{-6,-4},Gap(copy,37,0,0,0),new Border());
    var result=new Grid{Height=304};result.Children.Add(image);result.Children.Add(shade);

@@ -52,7 +52,7 @@ namespace Hopline {
   void Pulse105(StackPanel b,CancellationToken ct){
    var game=Id10(term)?term:Game95;var key="bench."+game;var js=new JavaScriptSerializer();var output=Wrap("",200);var previous=Get10(key);var label=Entry85(Get10("rig","Desktop"),null,185);
    var dates=Get10("runs."+game);var src=Entry85(game,null,150);
-   Section85(b,"Frame lab    /    "+NameOf(game),Wrap("Open a PresentMon CSV for this experience with at least 100 frame intervals. Use the same route, resolution and session length for comparisons. A spike exceeds 33.3 ms and twice the median."),Row(Field10("Place ID",src),A10("Select",()=>{if(Id10(src.Text))Switch(38,src.Text);}),Field10("Hardware label",label),A10("Analyze CSV",async()=>{
+   Section85(b,"Frame lab    /    "+(Id10(game)?NameOf(game):"Choose a game"),Wrap("Open a PresentMon CSV for this experience with at least 100 frame intervals. Use the same route, resolution and session length for comparisons. A spike exceeds 33.3 ms and twice the median."),Row(Field10("Place ID",src),A10("Select",()=>{if(Id10(src.Text))Switch(38,src.Text);}),Field10("Hardware label",label),A10("Analyze CSV",async()=>{
     string file=Pick95("Frame times|*.csv");if(file==null)return;
     try{if(new FileInfo(file).Length>64000000)throw new IOException();
      var frame=await Task.Run(()=>Frames105(File.ReadLines(file)),ct);ct.ThrowIfCancellationRequested();string result=FrameText105(frame);

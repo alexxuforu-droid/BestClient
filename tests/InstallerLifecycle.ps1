@@ -14,8 +14,8 @@ function Assert-Test($ok,$why){
  Write-Host "PASS $why"
 }
 $manifest=Get-Content "$PSScriptRoot\..\SHA256SUMS.txt"
-$msi="$env:RUNNER_TEMP\BestClient-10.0.0-x64.msi"
-Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v10.0.0/BestClient-10.0.0-x64.msi' -OutFile $msi
+$msi="$env:RUNNER_TEMP\BestClient-10.5.0-x64.msi"
+Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v10.5.0/BestClient-10.5.0-x64.msi' -OutFile $msi
 Assert-Test ((Get-FileHash $msi).Hash -eq ($manifest[0] -split '  ')[0]) 'Public MSI SHA-256'
 $wi=New-Object -ComObject WindowsInstaller.Installer
 $db=$wi.OpenDatabase($msi,0)
@@ -74,6 +74,8 @@ public static class LifecycleWindow {
  [DllImport("user32.dll")] static extern bool EnumWindows(Callback callback,IntPtr data);
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint process);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder title,int size);
+ [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr window,int cmd);
+ [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window,uint msg,IntPtr w,IntPtr l);
  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr window,Callback callback,IntPtr data);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder name,int n);
@@ -131,6 +133,28 @@ function Invoke-Desktop($step){
   Write-Host $line
   Add-Content $env:GITHUB_STEP_SUMMARY $line
   Assert-Test ($working -lt 180 -and $cpu -lt 2) "$step idle budget"
+  [void][LifecycleWindow]::ShowWindowAsync($hwnd,6)
+  Start-Sleep -Seconds 8
+  Assert-Test ([LifecycleWindow]::IsIconic($hwnd)) "$step minimized"
+  $p.Refresh()
+  $start=$p.TotalProcessorTime.TotalMilliseconds
+  $time.Restart()
+  $min=foreach($sample in 1..30){
+   Start-Sleep -Seconds 1
+   $p.Refresh()
+   $p.WorkingSet64/1MB
+  }
+  $minstats=$min|Measure-Object -Average -Maximum
+  $mincpu=100*($p.TotalProcessorTime.TotalMilliseconds-$start)/$time.ElapsedMilliseconds
+  Write-Host ("MINIMIZED $step mean {0:N2} peak {1:N2} private {2:N2} MiB CPU {3:N3}%" -f $minstats.Average,$minstats.Maximum,($p.PrivateMemorySize64/1MB),$mincpu)
+  Assert-Test ([LifecycleWindow]::IsIconic($hwnd)) "$step stayed minimized"
+  if($step -eq 'First'){
+   Assert-Test ($stats.Maximum -lt 125 -and $minstats.Maximum -lt 75) "10.5 working set targets"
+   if($cpu -ge .3 -or $mincpu -ge .3){Write-Warning '10.5 one-core CPU target missed'}
+  }
+  [void][LifecycleWindow]::ShowWindowAsync($hwnd,9)
+  Start-Sleep -Seconds 2
+  Assert-Test (!$p.HasExited -and ![LifecycleWindow]::IsIconic($hwnd)) "$step restored"
  }
  if(![LifecycleWindow]::PostMessage($hwnd,16,0,0)){throw "Could not close app"}
  if(!$p.WaitForExit(20000)){throw "Close timed out, title $($p.MainWindowTitle)"}
@@ -156,11 +180,11 @@ if($Scenario -ne 'clean'){
  $before=Get-Content "$old\hopline2.json" -Raw|ConvertFrom-Json
  $before|Add-Member -NotePropertyName Defaults -NotePropertyValue @(1,2,0,0,0)
  $before|ConvertTo-Json -Depth 20|Set-Content "$old\hopline2.json"
- $previous="$env:RUNNER_TEMP\BestClient-9.5.0-x64.msi"
- Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v9.5.0/BestClient-9.5.0-x64.msi' -OutFile $previous
- Assert-Test ((Get-FileHash $previous).Hash -eq '9C4E56697133342728901329E96C7C1070441CAEB454281AEFBB75358F73446B') 'Previous release SHA-256'
+ $previous="$env:RUNNER_TEMP\BestClient-10.0.0-x64.msi"
+ Invoke-WebRequest 'https://github.com/alexxuforu-droid/BestClient/releases/download/v10.0.0/BestClient-10.0.0-x64.msi' -OutFile $previous
+ Assert-Test ((Get-FileHash $previous).Hash -eq '89AB8B0BCFEB99D2E5F55E8076773BEF11F8804F24F6503E2AE64FF271D7EE51') 'Previous release SHA-256'
  $proc=Start-Process msiexec.exe -ArgumentList "/i ""$previous"" /qn /norestart" -PassThru -Wait -WindowStyle Hidden
- Assert-Test ($proc.ExitCode -eq 0 -and (Get-Item $exe).VersionInfo.FileVersion -eq '9.5.0.0') 'Previous version installed'
+ Assert-Test ($proc.ExitCode -eq 0 -and (Get-Item $exe).VersionInfo.FileVersion -eq '10.0.0.0') 'Previous version installed'
  Invoke-Desktop Previous
  $prior=Get-Snapshot $data
 }
@@ -179,18 +203,18 @@ if($Scenario -eq 'rollback'){
    Update-BestClient
   }
  }catch{
-  if($_.Exception.Message -ne 'Upgrade stopped. Version 9.5.0 restored.'){throw}
+  if($_.Exception.Message -ne 'Upgrade stopped. Version 10.0.0 restored.'){throw}
   $failed=$true
  }
- Assert-Test ($failed -and (Get-Item $exe).VersionInfo.FileVersion -eq '9.5.0.0') 'Health failure restored previous build'
+ Assert-Test ($failed -and (Get-Item $exe).VersionInfo.FileVersion -eq '10.0.0.0') 'Health failure restored previous build'
  Assert-Test ((Get-Snapshot $data) -ceq $prior) 'Rollback preserved every profile file'
  Invoke-Desktop RolledBack
  $prior=Get-Snapshot $data
  Update-BestClient
 }else{Invoke-Package Install /i}
-Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '10.0.0.0') 'Patched version installed'
+Assert-Test ((Get-Item $exe).VersionInfo.FileVersion -eq '10.5.0.0') 'Patched version installed'
 if($Scenario -ne 'clean'){
- Assert-Test ($wi.ProductState('{AF2D73A6-185E-4E0C-8C70-92D4B4B33B85}') -eq -1) 'Old product unregistered'
+ Assert-Test ($wi.ProductState('{A1107B6D-CB5D-4C6E-B015-25B4242A0478}') -eq -1) 'Old product unregistered'
  Assert-Test ((Get-Snapshot $data) -ceq $prior) 'Upgrade retained every profile file'
 }else{Assert-Test (!(Test-Path $data)) 'Migration deferred until first launch'}
 if($Scenario -eq 'clean'){
@@ -232,7 +256,7 @@ $options.Fav+=@('456')
 $options.desk.muted='after migration'
 $options.client.accounts[1].name='Guest'
 $options.client.accounts[1].fav=@('321')
-$options.client.accounts[1].store=[pscustomobject]@{'budget'='45';'look.Blue'='11,12'}
+$options.client.accounts[1].store=[pscustomobject]@{'budget'='45';'look.Blue'='11,12';'lens.123'='Coins 400';'edition'='on';'nav'='0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16'}
 $options.client.reduce=$true
 $options | ConvertTo-Json -Depth 50 -Compress |Set-Content "$data\hopline2.json"
 'Prism'|Set-Content "$data\island-style.txt"
@@ -247,6 +271,7 @@ Assert-Test ((Get-Snapshot $data) -ceq $after) 'Every profile file identical aft
 Invoke-Desktop Reopened
 foreach($n in $history.Keys){Assert-Test ((Get-FileHash "$data\$n").Hash -eq $history[$n]) "Reopened $n unchanged"}
 $settings=Get-Content "$data\hopline2.json" -Raw|ConvertFrom-Json
+Assert-Test ($settings.client.accounts[1].store.'lens.123' -eq 'Coins 400' -and $settings.client.accounts[1].store.edition -eq 'on' -and $settings.client.accounts[1].store.nav.EndsWith('15,16')) 'Lens baseline, editorial and navigation layout survive reinstall'
 Assert-Test ($settings.client.accounts[1].name -eq 'Guest' -and $settings.client.accounts[1].fav[0] -eq '321' -and $settings.client.accounts[1].store.'look.Blue' -eq '11,12' -and $settings.client.accounts[1].store.budget -eq '45' -and $settings.client.reduce) 'Secondary profile, outfit, budget and accessibility retained'
 Assert-Test ($settings.orbit.remaining -eq 279 -and $settings.orbit.leg -eq 1 -and $settings.orbit.route -eq '123/300,456/600' -and $settings.orbit.data.'kit.123' -eq 'count|Rounds|5' -and $settings.orbit.data.'wiki.123.Guide' -eq 'Kept') 'Orbit route checkpoint, panel and wiki preserved'
 Assert-Test ($settings.desk.laptop -eq 2 -and $settings.MinimizeOnHop -eq $false) "Laptop mode and focus setting retained"

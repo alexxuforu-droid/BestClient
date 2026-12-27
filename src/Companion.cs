@@ -29,7 +29,7 @@ namespace Hopline {
  }
  Queue<string> journal=new Queue<string>();
  readonly string[] colors={"#81EDDC","#FFB689","#CBA6FF","#93CAFF"};
- string Tone{get{return colors[opt.Hue%4];}}
+ string Tone{get{return autoTone105??colors[opt.Hue%4];}}
  void TraceJoin(string text){
   journal.Enqueue(DateTime.Now.ToString("HH:mm:ss")+"    "+text);
   if(journal.Count>30)journal.Dequeue();

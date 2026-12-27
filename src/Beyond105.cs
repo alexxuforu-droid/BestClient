@@ -31,11 +31,12 @@ namespace Hopline {
     StopPreview105();await Task.Delay(1700);
     if(closing||WindowState!=WindowState.Minimized||InGame||recorder!=null||run.On||Locked||room!=null||clicking||Active95||active85)return;
     SleepTick();if(!sleeping)return;
-    using(var p=Process.GetCurrentProcess())EmptyWorkingSet(p.Handle);
+    // Ask Windows once when idle, never while a game, capture or automation is running.
+    if(WindowState==WindowState.Minimized)using(var p=Process.GetCurrentProcess())EmptyWorkingSet(p.Handle);
    };
   }
   void Cleanup105(){
-   StopPreview105();if(widget105!=null)widget105.Close();deadline105=0;autoTone105=null;StopMusic105();if(projection105!=null)projection105.Close();
+   StopPreview105();if(game105!=null)game105.Close();if(widget105!=null)widget105.Close();deadline105=0;autoTone105=null;StopMusic105();if(projection105!=null)projection105.Close();
   }
   void Tick105(){
    if(deadline105>0&&DateTime.UtcNow.Ticks>=deadline105){deadline105=0;Notify8("Your on-screen timer finished.");}
@@ -44,7 +45,7 @@ namespace Hopline {
     if(ticker105.Text!=msg)ticker105.Text=msg;
    }
    if((pending!=null||armed)&&Get10("arcade")=="on"&&!sleeping&&IsActive&&game105==null&&!run.On)Arcade105();
-   if(game105!=null&&pending==null&&!armed)game105.Close();
+   if(game105!=null&&(pending==null&&!armed||WindowState==WindowState.Minimized))game105.Close();
   }
   Window game105;
   void Arcade105(){
@@ -76,10 +77,24 @@ namespace Hopline {
    btn.MouseLeave+=delegate{if(host105==tile)StopPreview105();};btn.Unloaded+=delegate{if(host105==tile)StopPreview105();};
   }
   void Attach105(string id){var path=Pick95("Local MP4|*.mp4");if(ClipSession.Local85(path)){Put10("trailer."+id,path);R10();}}
+  string ArchivePath105(string id,string day){return Path.Combine(history.folder,"Art105",id+"-"+day+".jpg");}
+  async void Archive105(Item g,string day,CancellationToken ct){
+   if(!Id10(g.Key)||g.universeId<1||!Regex.IsMatch(day,@"^\d{4}-\d\d-\d\d$"))return;
+   var path=ArchivePath105(g.Key,day);if(File.Exists(path))return;
+   try{var item=await Api("https://thumbnails.roblox.com/v1/games/icons?universeIds="+g.universeId+"&size=150x150&format=Png&isCircular=false",ct);
+    var pic=Box(Side,0,null);await ArtFor(pic,item.data.First().imageUrl,150,ct);
+    var bmp=(BitmapSource)((ImageBrush)pic.Background).ImageSource;if(!bmp.IsFrozen||bmp.PixelHeight>400)return;
+    await Task.Run(()=>{var dir=Directory.CreateDirectory(Path.GetDirectoryName(path));
+     var jpg=new JpegBitmapEncoder{QualityLevel=78};jpg.Frames.Add(BitmapFrame.Create(bmp));
+     using(var f=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))jpg.Save(f);
+     foreach(var old in dir.GetFiles("*.jpg").OrderByDescending(x=>x.LastWriteTimeUtc).Skip(96))old.Delete();
+    },ct);
+   }catch{}
+  }
   void Snapshot105(Item g){
    if(preview||client10.offline||g.universeId==0||String.IsNullOrEmpty(g.name))return;
    var key="past."+g.Key;var now=DateTime.Today.ToString("yyyy-MM-dd");
-   if(Get10(key).StartsWith(now))return;
+   Archive105(g,now,screen.Token);if(Get10(key).StartsWith(now))return;
    var row=now+"    "+Short10(g.name,60)+"    /    "+g.playing.ToString("N0")+" playing    ·    "+g.visits.ToString("N0")+" visits    "+Short10((g.description??"").Replace("\n"," ").Replace("\r"," "),135);
    Put10(key,String.Join("\n",new[]{row}.Concat(Get10(key).Split('\n').Where(x=>x!="").Take(9))));
   }
@@ -103,18 +118,25 @@ namespace Hopline {
    var title=Col(T("BESTCLIENT     /     10.5                                     0"+(i+1)+"    —    08",11,"#ADEAFF",true),Gap(T(titles10[id],35,Ink,true),0,6),T(sub[i],15,Ink));
    hero.Child=Box(Ghost,19,title,25);((Border)hero.Child).Background=Blend("#F007122B","#12091834",4);
    b.Children.Add(hero);
-   var links=new WrapPanel();for(int j=34;j<=41;j++){int k=j;links.Children.Add(Gap(Btn(T(titles10[k],12,k==id?Dark:Ink,true),k==38?108:92,33,k==id?Tint10:Slate,titles10[k],()=>Switch(k),10),0,0,6,6));}b.Children.Add(Gap(links,0,15,0,10));
+   var links=new WrapPanel();if(id!=34)for(int j=34;j<=41;j++){int k=j;links.Children.Add(Gap(Btn(T(titles10[k],12,k==id?Dark:Ink,true),k==38?108:92,33,k==id?Tint10:Slate,titles10[k],()=>Switch(k),10),0,0,6,6));}b.Children.Add(Gap(links,0,15,0,id==34?0:10));
    if(id==35){Channels105(b,ct);return;}if(id==36){Gather105(b,ct);return;}if(id==37){Lens105(b,ct);return;}if(id==38){Pulse105(b,ct);return;}if(id==39){Studio105(b,ct);return;}if(id==40){Bridge105(b,ct);return;}if(id==41){Creator105(b,ct);return;}
    var g=opt.ResumeGame;var job=opt.ResumeId;
    if(Id10(g)){
     var goal=Pad95(Read95("goal"),55);
     Section85(b,"Resume    /    "+NameOf(g),Wrap("Last confirmed instance   "+job),goal,new WrapPanel{Children={A10("Save objective",()=>Put95("goal",goal.Text),130),A10("Rejoin",()=>Exact(g,job)),A10("Game tools",()=>Open95(3)),A10("Channel",()=>Switch(35,g)),A10("Last frame",()=>ShowFrame105(g))}});
    }
-   var tiles=new System.Windows.Controls.Primitives.UniformGrid{Columns=ActualWidth>1250?3:2};
+   var tiles=new System.Windows.Controls.Primitives.UniformGrid{Columns=2};
    string[] captions={"Subscriptions  /  archives","Parties  /  shared streams","OCR  /  inventory  /  timers","Frame pacing  /  network","Layouts  /  3D profile","Cloud  /  integrations","Reels  /  broadcast"};
    string[] glyphs={"\uE7F4","\uE716","\uE722","\uE9D9","\uE790","\uE753","\uE714"};
-   for(int j=0;j<7;j++){int k=35+j;tiles.Children.Add(Gap(ShortcutCard10(glyphs[j],titles10[k],captions[j],new[]{Accent,Green,Gold}[j%3],()=>Switch(k)),0,0,0,12));}b.Children.Add(tiles);
-   Section85(b,"On this device",new WrapPanel{Children={Field10("Weekly storefront",Toggle(Get10("edition")=="on",v=>Put10("edition",v?"on":null))),Field10("Play during manual joins",Toggle(Get10("arcade")=="on",v=>Put10("arcade",v?"on":null))),A10("Desktop widget",Widget105,134),A10("Recent",()=>Switch(32)),A10("New tab",()=>NewTab10(34,""))}});
+   for(int j=0;j<8;j++){
+    int k=35+j;var glyph=j==7?"\uE81C":glyphs[j];var color=new[]{Accent,Green,Gold,"#FFBC8F"}[j%4];
+    var art=Box(Side,12,Glyph(glyph,23,Ink));art.Width=78;art.Height=72;
+    art.Background=Sky10((j+4)%8);art.Child=Box("#61041434",12,Glyph(glyph,24,Ink));
+    var tile=GridOf(true,new double[]{78,-1,42},art,Gap(Col(T(j==7?"Recent":titles10[k],18,Ink,true),Gap(T(j==7?"Jump back into a game":captions[j],13,Muted),0,4)),18),Glyph("\uE76C",14,color));tile.VerticalAlignment=VerticalAlignment.Center;
+    var action=Fill10(Btn(Gap(tile,12),0,96,"#121F38",j==7?"Recent":titles10[k],()=>Switch(k==42?32:k),14));
+    tiles.Children.Add(Gap(action,0,0,13,12));
+   }b.Children.Add(Gap(tiles,0,0,-13));
+   Section85(b,"On this device",new WrapPanel{Children={Field10("Weekly storefront",Toggle(Get10("edition")=="on",v=>Put10("edition",v?"on":null))),Field10("Play during manual joins",Toggle(Get10("arcade")=="on",v=>Put10("arcade",v?"on":null))),A10("Desktop widget",Widget105,134),A10("New tab",()=>NewTab10(34,""))}});
   }
   void Channels105(StackPanel b,CancellationToken ct){
    var id=Id10(term)?term:Game95;var input=Entry85(Id10(id)?id:"");
@@ -123,9 +145,16 @@ namespace Hopline {
    if(!Id10(id)){b.Children.Add(Wrap("Choose a game from a cover’s right-click menu."));return;}
    var key="channel."+id;bool follow=Get10(key)!="";
    Section85(b,NameOf(id),new WrapPanel{Children={A10(follow?"Unfollow":"Follow",()=>{Put10(key,follow?null:NameOf(id));R10();}),A10("Details",()=>Switch(11,id)),A10("Attach clip",()=>Attach105(id)),A10("Detach",()=>Put10("trailer."+id,null)),A10("Refresh",async()=>{try{var item=await ResolveGame(id,ct);ct.ThrowIfCancellationRequested();item.rootPlaceId=long.Parse(id);Snapshot105(item);names[id]=item.name;R10();}catch{if(!ct.IsCancellationRequested)Say10("Couldn’t load the game.");}})}},Wrap("Hover previews use one muted local MP4. Refresh or open details to record a daily snapshot."));
+   Feed105(b,id,ct);
    if(space10!=null)foreach(var p in space10.posts.Where(x=>x.state=="live"&&x.title==id).Take(8))Section85(b,p.kind+"    /    "+p.author,Wrap(p.body));
    foreach(var p in book.radar.Where(x=>x.place==id))b.Children.Add(Wrap("Update radar    /    "+p.name));
-   Section85(b,"Time machine",Wrap(Get10("past."+id,"No snapshots yet."),500));
+   var past=new StackPanel();foreach(var s in Get10("past."+id,"No snapshots yet.").Split('\n')){
+    var artBox=Box(Side,10,Logo(22));artBox.Width=artBox.Height=74;
+    if(Regex.IsMatch(s,@"^\d{4}-\d\d-\d\d"))try{
+     var path=ArchivePath105(id,s.Substring(0,10));if(File.Exists(path)){var img=new BitmapImage();img.BeginInit();img.CacheOption=BitmapCacheOption.OnLoad;img.UriSource=new Uri(path);img.DecodePixelWidth=78;img.EndInit();artBox.Background=new ImageBrush(img);artBox.Child=null;}
+    }catch{}
+    past.Children.Add(Gap(GridOf(true,new double[]{90,-1},artBox,Wrap(s,115)),0,5,0,6));
+   }Section85(b,"Time machine",past);
   }
  }
 }

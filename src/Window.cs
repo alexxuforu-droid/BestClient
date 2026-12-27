@@ -20,9 +20,9 @@ using Path=System.IO.Path;
 [assembly:AssemblyTitle("BestClient")]
 [assembly:AssemblyProduct("BestClient")]
 [assembly:AssemblyDescription("Windows companion for Roblox")]
-[assembly:AssemblyInformationalVersion("10.0.0")]
-[assembly:AssemblyVersion("10.0.0.0")]
-[assembly:AssemblyFileVersion("10.0.0.0")]
+[assembly:AssemblyInformationalVersion("10.5.0")]
+[assembly:AssemblyVersion("10.5.0.0")]
+[assembly:AssemblyFileVersion("10.5.0.0")]
 namespace Hopline {
 public sealed partial class Shell : Window {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint key);
@@ -352,7 +352,7 @@ public sealed partial class Shell : Window {
         if(!preview)Pulse10();
         if(!preview&&previousFocus!=GetForegroundWindow())RegisterTools();
         if(armed){RefreshReplay();if(!preview){TickBook();ReadIsland();}return;}
-        try{PollOnce();if(!preview){SleepTick();TickDesk();Observe();TickBook();ReadIsland();if(!sleeping&&!competitive&&!pressure95&&!client10.offline){Metrics();Watch();}}}
+        try{PollOnce();if(!preview){SleepTick();TickDesk();Observe();TickBook();ReadIsland();if(!sleeping&&!competitive&&!pressure95&&!client10.offline){if(live.active||view==3)Metrics();Watch();}}}
         catch(Exception){
             if(run.On)StopAuto("Auto hop stopped. Could not verify the current session.",true);
             else Note("Could not update the player session.",true);

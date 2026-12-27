@@ -49,11 +49,11 @@ namespace Hopline {
     for(int t=0;t<32;t++){
      await Task.Delay(250,ct);var h=Player85();if(h==IntPtr.Zero||GetForegroundWindow()!=h)continue;
      if(id!=Game95||account!=client10.active)return;
-     var dest=FramePath105(id);
+     var dest=FramePath105(id);var masks=Field85(id).zones;
      string raw=await Task.Run(async()=>{
       using(var bitmap=Grab85(region)){
        if(!frame)return await OCR85(bitmap);
-       var dir=Directory.CreateDirectory(Path.GetDirectoryName(dest));
+       MaskBookmark85(bitmap,masks);var dir=Directory.CreateDirectory(Path.GetDirectoryName(dest));
        int width=Math.Min(bitmap.Width,1024);using(var small=new System.Drawing.Bitmap(bitmap,width,Math.Max(1,bitmap.Height*width/bitmap.Width))){
         ct.ThrowIfCancellationRequested();small.Save(dest,System.Drawing.Imaging.ImageFormat.Jpeg);
        }
@@ -82,7 +82,7 @@ namespace Hopline {
      if(!ct.IsCancellationRequested){editor.Text=Short10(value,16000);Say10("Review OCR and line breaks before indexing.");}
     }catch{Say10("Couldn’t read this file. Check size and installed Windows OCR languages.");}};
    Section85(b,"Read a region    /    "+area,Wrap("Capture only while Roblox is in front. You can also import an image, guide or subtitle file. Review OCR before using it."),new WrapPanel{Children={A10("Select region",()=>Select85(new Fields85(),105)),A10("Read screen",async()=>await Scan105(editor,false,ct)),A10("Open file",read),A10("Save frame",async()=>await Scan105(editor,true,ct)),A10("View frame",()=>ShowFrame105(id)),A10("Delete frame",()=>{try{File.Delete(FramePath105(id));Say10("Frame removed.");}catch{Say10("Frame is in use.");}})}},editor,
-    new WrapPanel{Children={A10("Start timer",()=>{int n=Duration105(editor.Text);if(n==0){Say10("Select a countdown like 05:30.");return;}deadline105=DateTime.UtcNow.AddSeconds(n).Ticks;Say10("Reminder set for "+TimeSpan.FromSeconds(n));}),A10("Cancel timer",()=>{deadline105=0;Say10("Reminder cleared.");}),A10("Compare",()=>{var d=Delta105(Get10("lens."+id),editor.Text);result.Text=d==""?"No quantity changes. Use one item per line, like Gold 280.":d;}),A10("Save baseline",()=>{Put10("lens."+id,editor.Text);Say10("Saved for "+id);}),A10("Inventory",()=>result.Text=String.Join("\n",Stock105(editor.Text).OrderByDescending(x=>x.Value).Select(x=>x.Key+"    ×"+x.Value))) }},result);
+    new WrapPanel{Children={A10("Start timer",()=>{int n=Duration105(editor.Text);if(n==0){Say10("Select a countdown like 05:30.");return;}deadline105=DateTime.UtcNow.AddSeconds(n).Ticks;SetCadence();Say10("Reminder set for "+TimeSpan.FromSeconds(n));}),A10("Cancel timer",()=>{deadline105=0;Say10("Reminder cleared.");}),A10("Compare",()=>{var d=Delta105(Get10("lens."+id),editor.Text);result.Text=d==""?"No quantity changes. Use one item per line, like Gold 280.":d;}),A10("Save baseline",()=>{Put10("lens."+id,editor.Text);Say10("Saved for "+id);}),A10("Inventory",()=>result.Text=String.Join("\n",Stock105(editor.Text).OrderByDescending(x=>x.Value).Select(x=>x.Key+"    ×"+x.Value))) }},result);
    var tag=Entry85(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),null,220);var query=Entry85("",null,220);var guide=new StackPanel();
    Action search=()=>{list.Children.Clear();var words=query.Text.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);
     var all=person10.store.Where(x=>x.Key.StartsWith("memory.")||x.Key.StartsWith("lens.")).Concat(orbit.data.Where(x=>x.Key.StartsWith("wiki.")||x.Key=="goal"));

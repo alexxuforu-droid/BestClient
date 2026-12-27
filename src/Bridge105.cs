@@ -44,6 +44,7 @@ namespace Hopline {
   bool Ask105(string s){return !preview&&MessageBox.Show(this,s,"BestClient    /    Review",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;}
   void Import105(string raw){
    var p=new JavaScriptSerializer().Deserialize<Pack105>(raw);if(!Safe105(p))throw new InvalidDataException();
+   if(InGame||Locked||run.On||active85||Active95){Say10("Leave gameplay and stop active tools before merging.");return;}
    if(!Ask105("Merge "+p.favorites.Length+" favorites and "+p.data.Count+" entries from "+Short10(p.stamp,30)+"? Matching entries, layout and objective will be replaced. Game "+p.game+(String.IsNullOrEmpty(p.frame)?"":" includes an image.")))return;
    var next=new Dictionary<string,string>(person10.store);foreach(var x in p.data)next[x.Key]=x.Value;
    next["nav"]=p.nav??"";next["corners"]=p.corners;next["handoff"]=p.game;next["destination"]=p.job;
@@ -71,6 +72,24 @@ namespace Hopline {
      }
     }
    }catch{if(!ct.IsCancellationRequested)Say10("Sync failed. Check invite, size and gateway version.");}finally{sync105=false;}
+  }
+  void Feed105(StackPanel b,string game,CancellationToken ct){
+   if(!Id10(game))return;
+   var address=Entry85(Get10("provider."+game),null,290);var details=new StackPanel();
+   string key="developer."+game;
+   Section85(b,"Developer feed",Wrap("An optional developer-hosted HTTPS origin can provide public news, events and quests for this game. The server sees your IP and the place ID. Never enter a login or token."),new WrapPanel{Children={Field10("Origin",address),A10("Fetch",async()=>{
+    string origin=address.Text.TrimEnd('/');if(preview||client10.offline||!Endpoint10(origin)||!origin.StartsWith("https://",StringComparison.OrdinalIgnoreCase)){Say10("Check your developer’s HTTPS origin.");return;}
+    if(!Ask105("Load public data for "+game+" from "+origin+"?"))return;
+    try{using(var r=await gateway10.GetAsync(origin+"/bestclient/v1/"+game+".json",ct)){
+     r.EnsureSuccessStatusCode();string raw=await r.Content.ReadAsStringAsync();ct.ThrowIfCancellationRequested();if(raw.Length>16000)throw new IOException();
+     var j=new JavaScriptSerializer();var pack=j.Deserialize<Addon105>(raw);if(!AddonValid105(pack)||pack.place!=game||!String.IsNullOrEmpty(pack.tools))throw new IOException();
+     Put10("provider."+game,origin);Put10(key,j.Serialize(pack));R10();
+    }}catch{if(!ct.IsCancellationRequested)Say10("Feed unavailable or invalid for this game.");}
+   }),A10("Forget",()=>{Put10("provider."+game,null);Put10(key,null);R10();})}},details);
+   if(Get10(key)=="")return;var a=new JavaScriptSerializer().Deserialize<Addon105>(Get10(key));if(!AddonValid105(a))return;
+   details.Children.Add(T(a.name,18,Tint10,true));details.Children.Add(Wrap(a.news??""));
+   foreach(var ev in a.events??new string[0])details.Children.Add(GroupLine(Wrap(ev),A10("Save event",()=>{DateTime date;if(ev.Length<11||!DateTime.TryParseExact(ev.Substring(0,10),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out date)){Say10("An event needs a YYYY-MM-DD date.");return;}if(!db.events.Contains(ev)){db.events.Add(ev);db.events.Sort();Save();}Say10("Event on calendar.");})));
+   foreach(var q in a.quests??new string[0])details.Children.Add(Row(Field10("Done",Toggle(Get10("quest."+game+"."+q)=="1",v=>Put10("quest."+game+"."+q,v?"1":null))),Wrap(q)));
   }
   void Bridge105(StackPanel b,CancellationToken ct){
    var frame=new CheckBox{Content="Include one saved departure frame",Foreground=B(Ink)};

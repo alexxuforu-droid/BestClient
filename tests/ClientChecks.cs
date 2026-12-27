@@ -53,6 +53,13 @@ partial class PlayChecks{
   addon.tools="launch|bad";Require(!(bool)fx("AddonValid105",new object[]{addon}),"unknown extension action denied");
   var pack=(Shell.Pack105)Call("Capture105",false);pack.data["trailer.10"]="unwanted";
   Require(!(bool)fx("Safe105",new object[]{pack}),"transfer rejects paths");
+  var px=(Shell.Pack105)Call("Capture105",false);
+  Require((bool)fx("Safe105",new object[]{px}),"valid snapshot accepted");
+  px.job="bad";Require(!(bool)fx("Safe105",new object[]{px}),"malformed destination rejected");
+  foreach(string invalid in new[]{"unrelated","FrameTime\n0","FrameTime\nNaN","FrameTime\n1"}){
+   bool rejected=false;try{fx("Frames105",new object[]{invalid.Split('\n')});}catch(TargetInvocationException ex){rejected=ex.InnerException is FormatException;}
+   Require(rejected,"reject short or malformed trace");}
+  Require(((string)fx("NetSummary105",new object[]{new List<long>{10,20,10},4})).Contains("1/4"),"network loss count");
   var scoring=typeof(Shell).GetMethod("Score10",statics);
   Require((long)scoring.Invoke(null,new object[]{posts,false})==20&&(long)scoring.Invoke(null,new object[]{posts,true})==12,"campaign and challenge totals");
   Set("space10",new Space10{room="Friends",role="admin",user="host",posts=posts});
