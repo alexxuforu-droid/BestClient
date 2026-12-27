@@ -15,6 +15,12 @@ python server.py serve
 
 Open Spaces, enter `http://127.0.0.1:8790` and your personal invite, then connect. Select Refresh for changes. The app drops the invite when you disconnect, change profiles or close BestClient. To revoke access run `python server.py revoke --room team --member sam`. Issuing another invite for the same room and member replaces the old token. Reusing the member name also gives control of that author's old posts.
 
+## Transfers in 10.5
+
+Use the same personal invite on your own devices. Connect → Push replaces the single snapshot associated with your token. Pull downloads it for review before merging local settings and collection entries. Erase remote deletes it. Reissuing or revoking the invite deletes the corresponding snapshot. These are private per token even within the same room. The operator can read snapshots in SQLite. Protect the database and backups. Never share an invite with another person.
+
+Snapshot requests are limited to 600,000 bytes including the envelope and 480,000 bytes of encoded payload. Individual post limits still apply. The snapshot can include place and instance IDs, an objective and one optional image. Do not include private material. The gateway has no transfer history or conflict resolution. Export a file backup first.
+
 ## Remote access and moderation
 
 Keep the service on loopback. For remote members use a trusted HTTPS reverse proxy with an access list, request limits, timeouts, redacted headers, and no caching. Forward only POST /v1/space. Enter the HTTPS origin without a path. Avoid anonymous or public deployment. The small Python HTTP server is intended for private use. Operate the service only if you can moderate the group.

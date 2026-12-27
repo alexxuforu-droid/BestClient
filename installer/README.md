@@ -1,12 +1,12 @@
 # Windows installer
 
-Version 10.0.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
+Version 10.5.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
 
 ## Verify the published MSI
 
 In PowerShell, from the download directory, run the following command and compare against [SHA256SUMS.txt](../SHA256SUMS.txt).
 
-    Get-FileHash .\BestClient-10.0.0-x64.msi -Algorithm SHA256
+    Get-FileHash .\BestClient-10.5.0-x64.msi -Algorithm SHA256
 
 The other hashes describe the installed application files. A matching hash checks file integrity. The package is unsigned.
 
@@ -14,7 +14,7 @@ Microsoft Defender quarantined the earlier EXE setup as Trojan:Win32/Bearfoos.B!
 
 ## Guided upgrade
 
-Close BestClient 9.5.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v10.0.0/Update-Safely.ps1) is for the original installed 9.5.0 build only. Review it before running. Its SHA-256 is B1713B7C7681BAD9A58ABA0631BB1FF51806A2E60E0DF811C608FF76666209DE. If your PowerShell policy permits, run it from its folder with the following command.
+Close BestClient 10.0.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v10.5.0/Update-Safely.ps1) is for the original installed 10.0.0 build only. Review it before running. Its SHA-256 is B6B6E5651223E02BF64CA69C33860F2CF0E9D4042C08F2120ABB575F182A37EA. If your PowerShell policy permits, run it from its folder with the following command.
 
     .\Update-Safely.ps1
 
@@ -33,7 +33,34 @@ Use Windows x64, Windows SDK 10 or 11, .NET Framework 4.8 and PowerShell. The pa
 
 The last step inspects MSI tables and performs administrative extraction in a fresh temporary directory. It compares all eight payloads with the app output. It does not install the application. WiX may report ICE91 for the intentionally per-user files. The locally built MSI and EXE have new build identifiers, so their hashes can differ from release artifacts.
 
-For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 10.0.0 build is unsigned.
+For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 10.5.0 build is unsigned.
+
+## Release checks for 10.5
+
+[Installer run 1](https://github.com/alexxuforu-droid/BestClient/actions/runs/52051277292) · [Installer run 2](https://github.com/alexxuforu-droid/BestClient/actions/runs/52051286894) · [Desktop tests](https://github.com/alexxuforu-droid/BestClient/actions/runs/52051296781) · [Gateway and SDK tests](https://github.com/alexxuforu-droid/BestClient/actions/runs/52051458410)
+
+Two independent sets of disposable Windows Server runners exercised installation, upgrade from 10.0, intentional startup failure and rollback, repair, removal and reinstall. Synthetic data included 32 visible visits, 166 hidden IDs, a second profile, Lens inventory, editorial settings and a custom navigation order. Profile files matched byte for byte after uninstall and reinstall. Standard user profile protection passed. MSI installation under standard accounts was blocked by Windows policy 1625.
+
+Two installed focus checks detected no BestClient activation or foreground change across 1,478 samples during simulated hopping. Both detected a deliberate activation. The source checks exercised page layout, input rejection, widget and loading game cleanup, OCR text parsing, frame-time calculations, peer video, reactions and push-to-talk with synthetic media. Gateway checks ran in a local Windows VM over HTTP loopback. The server requires separate deployment for remote use.
+
+Microsoft Defender reported no threats in the MSI or application folder at scan time. All eight extracted files matched the build. The unsigned installer has no custom actions or services.
+
+### Resource measurements
+
+A separate PowerShell observer sampled each installed desktop process once per second for 30 seconds in each state after warm-up. CPU is expressed relative to one core. Each VM tested both releases.
+
+| Release and state | VM 1 mean / peak MiB | VM 2 mean / peak MiB | CPU VM 1 / VM 2 | Final private MiB VM 1 / VM 2 |
+|---|---:|---:|---:|---:|
+| 10.0 Home | 117.9 / 118.0 | 119.1 / 119.5 | 0.156% / 0.104% | 84.2 / 86.1 |
+| 10.5 Home | 119.3 / 119.4 | 119.0 / 119.1 | 0.000% / 0.000% | 85.8 / 85.3 |
+| 10.0 minimized | 115.33 / 115.37 | 116.82 / 116.86 | 0.104% / 0.000% | 84.11 / 86.05 |
+| 10.5 minimized | 9.66 / 10.18 | 9.77 / 10.30 | 0.000% / 0.052% | 85.70 / 85.23 |
+
+Both installed comparisons met the 125 MiB Home, 75 MiB minimized and 0.3% idle CPU targets. Zero indicates no measurable CPU increment in that short window. Idle minimization releases cached content and requests a one-time Windows working set trim. Private memory stays around 85 MiB. Restoring can incur page faults.
+
+Separate tests sampled from inside a WPF focus harness, where the sampler runs in the measured process. Those installed assembly tests recorded Home CPU at 0.207% and 0.415%, with 0.103% and 0.311% minimized. The source harness recorded 0.259% and 0.207%. CPU can exceed the target. These measurements exclude active gameplay, streaming, browser children, recording, OCR, controller input and playback.
+
+The tests use a stand-in player and synthetic media. They did not validate live Roblox accounts, multiplayer joins, physical devices, Windows caption support, remote translation, a deployed developer feed, production sync hosting or all combinations of tools. See the [feature guide](https://github.com/alexxuforu-droid/BestClient/blob/main/docs/BEYOND.md) for per-feature limitations.
 
 ## Release checks for 10.0
 
