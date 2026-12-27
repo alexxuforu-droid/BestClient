@@ -21,7 +21,7 @@ using System.Net.Http;
 using System.Windows.Media.Media3D;
 namespace Hopline {
  public sealed partial class Shell{
-  IEnumerable<Post10> Posts11(params string[] kinds){return space10==null?Enumerable.Empty<Post10>():space10.posts.Where(x=>x!=null&&x.state=="live"&&kinds.Contains(x.kind));}
+  IEnumerable<Post10> Posts11(params string[] kinds){return space10==null||space10.posts==null?Enumerable.Empty<Post10>():space10.posts.Where(x=>x!=null&&x.state=="live"&&kinds.Contains(x.kind));}
   void Post11(string kind,string title,string body){
    if(space10==null){Say10("Connect to your Space first.");return;}
    string flag=kind=="message"?"messages":kind=="invite"?"invites":new[]{"status","broadcast","match"}.Contains(kind)?"presence":"content";

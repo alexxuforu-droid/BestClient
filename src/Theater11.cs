@@ -31,7 +31,7 @@ namespace Hopline {
    b.Children.Add(Row(Field10("Roblox place ID",game),A10("Attach MP4",()=>{if(Id10(game.Text))Attach105(game.Text);else Say10("Enter a place ID.");}),A10("Discover",()=>Switch(10)),A10("Cinema",()=>Switch(51))));
    if(list.Count>0){
     var player=Screen11();player.Height=315;var label=T("",18,Ice11,true);
-    Action<int> move=delta=>{player.Close();index=(index+delta+list.Count)%list.Count;game.Text=list[index];label.Text=(index+1)+" / "+list.Count+"      "+NameOf(list[index]);};
+    Action<int> move=delta=>{player.Close();player.Source=null;index=(index+delta+list.Count)%list.Count;game.Text=list[index];label.Text=(index+1)+" / "+list.Count+"      "+NameOf(list[index]);};
     Action play=()=>{if(player.Source==null)player.Source=new Uri(Get10("trailer."+list[index]));player.Play();};
     player.MediaFailed+=delegate{Say10("Couldn’t decode this MP4.");};
     player.PreviewMouseWheel+=(s,e)=>{e.Handled=true;move(e.Delta>0?-1:1);play();};
@@ -69,7 +69,7 @@ namespace Hopline {
    Section85(b,"Ghost   /   align two takes",stage,Row(A10("Main clip",()=>choose(first)),A10("Add ghost",()=>choose(ghost)),A10("Align + play",()=>{
     if(path==null)return;first.Position=TimeSpan.FromSeconds(Math.Min(86400,Number11(a.Text)));first.Play();
     if(ghost.Source!=null){ghost.Position=TimeSpan.FromSeconds(Math.Min(86400,Number11(d.Text)));ghost.Play();}
-   }),A10("Pause",pause),A10("Clear ghost",()=>ghost.Close())),Row(Field10("Main sec",a),Field10("Ghost sec",d),Field10("Blend",blend),Field10("Sound",Toggle(false,v=>first.IsMuted=!v))),label);
+   }),A10("Pause",pause),A10("Clear ghost",()=>{ghost.Close();ghost.Source=null;})),Row(Field10("Main sec",a),Field10("Ghost sec",d),Field10("Blend",blend),Field10("Sound",Toggle(false,v=>first.IsMuted=!v))),label);
    var info=Wrap("Find scene changes and quiet stretches in the first 90 seconds. Montage exports up to five three-second cuts with fades. Requires FFmpeg.");
    bool mix=false;
    Action<bool> run=async export=>{

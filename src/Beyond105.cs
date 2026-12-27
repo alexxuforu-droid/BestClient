@@ -30,7 +30,7 @@ namespace Hopline {
     if(WindowState!=WindowState.Minimized)return;
     StopPreview105();await Task.Delay(1700);
     if(closing||WindowState!=WindowState.Minimized||InGame||recorder!=null||run.On||Locked||room!=null||clicking||Active95||active85)return;
-    SleepTick();if(!sleeping)return;
+    SleepTick();if(!sleeping)return;SetCadence();
     // Ask Windows once when idle, never while a game, capture or automation is running.
     if(WindowState==WindowState.Minimized)using(var p=Process.GetCurrentProcess())EmptyWorkingSet(p.Handle);
    };

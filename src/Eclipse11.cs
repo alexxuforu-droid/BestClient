@@ -67,7 +67,7 @@ namespace Hopline {
   }
   void Home11(StackPanel b,CancellationToken ct){
    var recent=opt.Recent.Where(Id10).Distinct().Take(8).Select(Place10).ToArray();
-   var top=recent.FirstOrDefault();var text=top==null?"Discover your orbit.":Short10(top.name,26);
+   var top=Get10("recent")=="off"?null:recent.FirstOrDefault();var text=top==null?"Discover your orbit.":Short10(top.name,26);
    var eyebrow=Row(Dot(Ice11),Gap(T(top==null?"E C L I P S E      /      1 1":"C O N T I N U E     P L A Y I N G",11,Ice11,true),10));
    var big=T(text,42,Ink,true);big.TextWrapping=TextWrapping.Wrap;big.MaxHeight=114;
    var title11=Get10("badge11");if(title11!="")eyebrow.Children.Add(Gap(T(title11,12,title11=="Aurora"?Ice11:Amber11,true),16));
@@ -89,6 +89,11 @@ namespace Hopline {
    if(Get10("quick")!="off")b.Children.Add(Gap(new WrapPanel{Children={A10("Servers",()=>Nav(0)),A10("Sessions",()=>Desk(8)),A10("Game night",()=>Switch(36)),A10("Watch together",LaunchVoice95,139),A10("Desktop widget",Widget105,145)}},0,12));
    if(Get10("friends")!="off"&&snapshot10!=null)foreach(var f in snapshot10.Where(x=>x.userPresenceType==2).Take(4))b.Children.Add(GroupLine(T(f.name+"   /   "+f.Label()),A10("Join",()=>FollowPlayer(f.userId.ToString()))));
    if(Get10("events")!="off")foreach(var ev in db.events.Where(x=>String.CompareOrdinal(x,DateTime.Today.ToString("yyyy-MM-dd"))>=0).Take(3))b.Children.Add(GroupLine(T(ev),A10("Calendar",()=>Switch(13))));
+    if(Get10("friends")!="off"&&snapshot10!=null){
+     Heading10(b,"Friends playing   ·   "+snapshotTime10.ToString("t"),"Refresh",()=>Switch(2));
+     foreach(var f in snapshot10.Where(x=>x.userPresenceType==2).Take(4))b.Children.Add(GroupLine(T(f.name+"   /   "+f.Label(),14,Ink),A10("Join",()=>FollowPlayer(f.userId.ToString()))));
+    }
+    if(Get10("events")!="off"&&db.events.Count>0){Heading10(b,"On your calendar","All events",()=>Switch(13));foreach(var e in db.events.Where(x=>String.CompareOrdinal(x,DateTime.Today.ToString("yyyy-MM-dd"))>=0).Take(3))b.Children.Add(T(e,14,Ink));}
    if(library10.Count>0)RenderPicks11(b,ct);else if(!preview&&File.Exists(CachePath10("home")))CachedHome11(b,ct);
    b.Children.Add(Gap(A10("Refresh discovery",async()=>{try{await Games10("",ct);ct.ThrowIfCancellationRequested();R10();}catch{if(!ct.IsCancellationRequested)Say10("Discovery unavailable.");}},175),0,16));
   }

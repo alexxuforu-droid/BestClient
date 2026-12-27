@@ -25,13 +25,13 @@ namespace Hopline {
   static MeshGeometry3D Sphere11(){
    if(globe11!=null)return globe11;var m=new MeshGeometry3D();const int n=36;
    for(int y=0;y<=18;y++)for(int x=0;x<=n;x++){
-    double a=x*2*Math.PI/n,t=y*Math.PI/18;var v=new Vector3D(Math.Sin(a)*Math.Sin(t),Math.Cos(t),Math.Cos(a)*Math.Sin(t));
+    double a=Math.PI+x*2*Math.PI/n,t=y*Math.PI/18;var v=new Vector3D(Math.Sin(a)*Math.Sin(t),Math.Cos(t),Math.Cos(a)*Math.Sin(t));
     m.Positions.Add(new Point3D(v.X,v.Y,v.Z));m.Normals.Add(v);m.TextureCoordinates.Add(new Point(x/(double)n,y/18d));
     if(y==18||x==n)continue;int j=y*(n+1)+x;foreach(int k in new[]{j,j+n+1,j+1,j+1,j+n+1,j+n+2})m.TriangleIndices.Add(k);
    }m.Freeze();return globe11=m;
   }
   static GeometryModel3D Planet11(string tint,double size,double x,double y,double z){
-   var grad=new LinearGradientBrush{StartPoint=new Point(.42,0),EndPoint=new Point(.58,1)};
+   var grad=new LinearGradientBrush{StartPoint=new Point(.5,0),EndPoint=new Point(.5,1)};
    var stops=new[]{0,.25,.28,.45,.5,.55,.57,.73,1};int i=0;
    foreach(var shade in new[]{Ink,tint,"#BDB0F0",tint,"#6859AE",tint,"#A695CC",tint,"#352562"})grad.GradientStops.Add(new GradientStop(B(shade).Color,stops[i++]));
    grad.Freeze();var mat=new DiffuseMaterial(grad);var move=new Transform3DGroup();move.Children.Add(new ScaleTransform3D(size,size,size));move.Children.Add(new TranslateTransform3D(x,y,z));
@@ -48,9 +48,9 @@ namespace Hopline {
    var bodies=new Model3DGroup();root.Children.Add(bodies);scene.Children.Add(new ModelVisual3D{Content=root});
    var frozen=new Image{Height=402,Stretch=Stretch.Fill,IsHitTestVisible=false};var stage=new Grid{Height=402,ClipToBounds=true,Background=B("#0D0B1E")};
    var sky=new DrawingGroup();using(var dc=sky.Open()){
-    var r=new Random(543);dc.DrawRectangle(new RadialGradientBrush(B("#322255").Color,B("#0C0D1A").Color),null,new Rect(0,0,1000,402));
+    dc.PushClip(new RectangleGeometry(new Rect(0,0,1000,402),18,18));var r=new Random(543);dc.DrawRectangle(new RadialGradientBrush(B("#322255").Color,B("#0C0D1A").Color),null,new Rect(0,0,1000,402));
     for(int k=0;k<750;k++){double a=r.NextDouble();dc.DrawEllipse(B("#96C7D6FB"),null,new Point(r.Next(1000),r.Next(402)),a,a);}
-    for(int k=0;k<5;k++)dc.DrawEllipse(null,new Pen(B("#293F8AC7"),1),new Point(500,201),320+k*55,116+k*31);
+    for(int k=0;k<5;k++)dc.DrawEllipse(null,new Pen(B("#293F8AC7"),1),new Point(500,201),320+k*55,116+k*31);dc.Pop();
    }sky.Freeze();stage.Background=new DrawingBrush(sky);stage.Children.Add(scene);stage.Children.Add(frozen);
    var title=T("",25,Ink,true);var fraction=T("",12,Ice11,true);int index=0;
    var row=new WrapPanel();var colors=new[]{Ice11,Violet11,Amber11,Green,"#FB8EA2"};
@@ -71,12 +71,13 @@ namespace Hopline {
    };
    stage.SizeChanged+=delegate{if(!ct.IsCancellationRequested)show(0);};
    stage.MouseWheel+=(s,e)=>{show(e.Delta>0?-1:1);e.Handled=true;};
-   double down=0;stage.MouseLeftButtonDown+=(s,e)=>{down=e.GetPosition(stage).X;stage.CaptureMouse();};stage.MouseLeftButtonUp+=(s,e)=>{stage.ReleaseMouseCapture();double x=e.GetPosition(stage).X;
+   double down=0;stage.MouseLeftButtonDown+=(s,e)=>{stage.Focus();down=e.GetPosition(stage).X;stage.CaptureMouse();};stage.MouseLeftButtonUp+=(s,e)=>{stage.ReleaseMouseCapture();double x=e.GetPosition(stage).X;
     if(Math.Abs(x-down)>28)show(x>down?-1:1);else if(x<stage.ActualWidth*.37)show(-1);else if(x>stage.ActualWidth*.63)show(1);else open(pages[index]);};
+   stage.Focusable=true;stage.KeyDown+=(s,e)=>{if(e.Key==Key.Left||e.Key==Key.Right){show(e.Key==Key.Left?-1:1);e.Handled=true;}else if(e.Key==Key.Enter){e.Handled=true;open(pages[index]);}};
    stage.Cursor=Cursors.Hand;show(0);b.Children.Add(stage);
    b.Children.Add(Gap(Pair(Col(fraction,Gap(title,0,5)),Row(A10("Previous",()=>show(-1)),A10("Next",()=>show(1)),Go("Open",()=>open(pages[index])))),0,15,0,14));
-   b.Children.Add(Wrap("Drag or scroll to fly between games. Click the center to open. Ringed stations lead to tools and communities."));
-   for(int j=0;j<pages.Count;j++){int n=j;string key=pages[j];row.Children.Add(A10(Short10(Id10(key)?NameOf(key):key,20),()=>show(n-index),156));}
+   b.Children.Add(Wrap("Drag, scroll or use arrow keys to fly between games. Click the center to open. Ringed stations lead to tools and communities."));
+   for(int j=0;j<pages.Count;j++){int n=j;string key=pages[j];row.Children.Add(A10(Short10(Id10(key)?Place10(key).name:key,20),()=>show(n-index),156));}
    b.Children.Add(row);dispose11=()=>{settle.Stop();scene.Children.Clear();frozen.Source=atlasFrozen11=null;};
   }
  }

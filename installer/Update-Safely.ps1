@@ -1,4 +1,4 @@
-# Guided 10.0.0 -> 10.5.0 update. Both original MSI packages are checked before changing the installation.
+# Guided 10.5.0 -> 11.0.0 update. Both original MSI packages are checked before changing the installation.
 [CmdletBinding()]
 param()
 function Get-BestPackage([string]$Version,[string]$Expected){
@@ -34,25 +34,25 @@ function Test-BestDesktop([string]$Path){
 function Update-BestClient {
  $ErrorActionPreference='Stop'
  $exe=Join-Path $env:LOCALAPPDATA 'BestClient Desktop\BestClient.exe'
- $prior='89AB8B0BCFEB99D2E5F55E8076773BEF11F8804F24F6503E2AE64FF271D7EE51'
- $next='771FFF9863DF02F1B7C4E79091B415B1ECF78941AD4155BD1D595DA98FED7795'
- if((Get-FileHash $exe).Hash -ne 'C2B4475128985087E9CD499437006C4858ED0FA52A4D10F6F5360ADD19218097'){throw 'This upgrade requires the original 10.0.0 installation.'}
- $previous=Get-BestPackage '10.0.0' $prior
- $current=Get-BestPackage '10.5.0' $next
+ $prior='771FFF9863DF02F1B7C4E79091B415B1ECF78941AD4155BD1D595DA98FED7795'
+ $next='57B04F65D0C7704583F00CBA97B68B2E16C5C9EBD5468935F71F57A440209A6F'
+ if((Get-FileHash $exe).Hash -ne '2544DFB7A7D63617020F36E23B5830E8B6FC4123A099B1C1BF6428DEC4EF5A4D'){throw 'This upgrade requires the original 10.5.0 installation.'}
+ $previous=Get-BestPackage '10.5.0' $prior
+ $current=Get-BestPackage '11.0.0' $next
  if(Get-Process BestClient -ErrorAction SilentlyContinue){throw 'Close BestClient first'}
  Write-Host 'Both installers verified. Updating BestClient...'
  Invoke-BestMsi '/i' $current $next
  try{
-  if((Get-Item $exe).VersionInfo.FileVersion -ne '10.5.0.0'){throw 'Unexpected installed version'}
+  if((Get-Item $exe).VersionInfo.FileVersion -ne '11.0.0.0'){throw 'Unexpected installed version'}
   Test-BestDesktop $exe
  }catch{
   $problem=$_.Exception.Message
-  Write-Warning "Health check failed. Restoring 10.0.0. $problem"
+  Write-Warning "Health check failed. Restoring 10.5.0. $problem"
   Invoke-BestMsi '/x' $current $next
   Invoke-BestMsi '/i' $previous $prior
-  if((Get-FileHash $exe).Hash -ne 'C2B4475128985087E9CD499437006C4858ED0FA52A4D10F6F5360ADD19218097'){throw 'Rollback verification failed'}
-  throw 'Upgrade stopped. Version 10.0.0 restored.'
+  if((Get-FileHash $exe).Hash -ne '2544DFB7A7D63617020F36E23B5830E8B6FC4123A099B1C1BF6428DEC4EF5A4D'){throw 'Rollback verification failed'}
+  throw 'Upgrade stopped. Version 10.5.0 restored.'
  }
- Write-Host 'BestClient 10.5.0 installed. Desktop check passed.'
+ Write-Host 'BestClient 11.0.0 installed. Desktop check passed.'
 }
 if($MyInvocation.InvocationName -ne '.'){Update-BestClient}

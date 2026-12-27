@@ -423,7 +423,7 @@ public sealed partial class Shell : Window {
         var stamp=Path.Combine(dir,"imported-hopline-v1.txt");
         if(opt.ClearIndex>0&&File.Exists(stamp))opt.LastClear=Math.Max(opt.LastClear,File.GetLastWriteTimeUtc(stamp).Ticks);
         if(orbit.restore!=null){orbit.restore.Apply(opt);orbit.restore=null;}RestoreNight9();StartBook();effects=opt.Motion;competitive=cutMotion=db.competitive85;UpdatePower();
-        Activated+=delegate{if(sleeping)SleepTick();};
+        Activated+=delegate{if(sleeping){SleepTick();if(timer.IsEnabled&&timer.Interval.TotalMilliseconds>1000)timer.Interval=TimeSpan.FromMilliseconds(200);}};
         Paint();
         SourceInitialized+=delegate{
             handle=new WindowInteropHelper(this).Handle;

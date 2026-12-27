@@ -25,7 +25,7 @@ namespace Hopline {
   static string Day11{get{return DateTime.UtcNow.ToString("yyyyMMdd",CultureInfo.InvariantCulture);}}
   int Count11(string key){int n;return int.TryParse(Get10(key),out n)?Math.Max(0,n):0;}
   void Log11(string game,int sec){
-   if(person10==null||!Id10(game)||sec<=0)return;
+   if(person10==null||person10.store==null||!Id10(game)||sec<=0)return;
    var d=person10.store;var key="day11."+game;
    if(Get10("date11")!=Day11){
     foreach(var k in d.Keys.Where(x=>x.StartsWith("day11.")).ToArray())d.Remove(k);
