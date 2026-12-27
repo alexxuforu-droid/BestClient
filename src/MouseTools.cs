@@ -224,7 +224,9 @@ namespace Hopline {
    }
    if(captureKey)UnregisterHotKey(handle,53);
    if(playKey)UnregisterHotKey(handle,54);
-   playerFocused=inGame;if(inGame&&timer.IsEnabled&&timer.Interval.TotalMilliseconds>1000)timer.Interval=TimeSpan.FromMilliseconds(180);bool active=opt.HotTools&&(probe||inGame);
+   playerFocused=inGame;
+   if(!inGame&&registered10){UnregisterHotKey(handle,89);registered10=false;}
+   if(inGame&&timer.IsEnabled&&timer.Interval.TotalMilliseconds>1000)timer.Interval=TimeSpan.FromMilliseconds(180);bool active=opt.HotTools&&(probe||inGame);
    captureKey=active&&RegisterHotKey(handle,53,(uint)(opt.CaptureMods|0x4000),(uint)opt.Capture);
    playKey=(active||clicking)&&RegisterHotKey(handle,54,(uint)(opt.PlayMods|0x4000),(uint)opt.Play);
    if(active&&!probe&&(!captureKey||!playKey))Feedback("Shortcut unavailable. Choose a different binding in Tools.");

@@ -27,6 +27,7 @@ def issue(room, name, role):
         raise ValueError("Room and member names must be 1–32 plain characters")
     code = secrets.token_urlsafe(32)
     with db() as c:
+        c.execute("DELETE FROM vault WHERE owner IN (SELECT hash FROM member WHERE room=? AND name=?)",(room,name))
         c.execute("INSERT OR REPLACE INTO member VALUES (?,?,?,?)",(digest(code),room,name,role))
     return code
 
@@ -112,6 +113,8 @@ if __name__=="__main__":
         if not args.member: parser.error("Provide --member")
         print(issue(args.room,args.member,args.role))
     elif args.command=="revoke":
-        with db() as c: c.execute("DELETE FROM member WHERE room=? AND name=?",(args.room,args.member))
+        with db() as c:
+            c.execute("DELETE FROM vault WHERE owner IN (SELECT hash FROM member WHERE room=? AND name=?)",(args.room,args.member))
+            c.execute("DELETE FROM member WHERE room=? AND name=?",(args.room,args.member))
     else:
         ThreadingHTTPServer(("127.0.0.1",args.port),Gateway).serve_forever()

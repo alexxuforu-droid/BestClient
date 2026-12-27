@@ -83,7 +83,7 @@ namespace Hopline {
   void OpenSite10(string url){if(!preview)try{Process.Start(new ProcessStartInfo(url){UseShellExecute=true});}catch{Say10("Couldn’t open this link.");}}
   void Profile10(int index){
    if(index==client10.active||index<0||index>=4)return;
-   if(InGame||run.On||Locked||clicking||recorder!=null||room!=null||posting10||sync105||Active95||active85){Say10("Leave the game and stop active tools before switching.");return;}
+   if(InGame||run.On||Locked||clicking||recorder!=null||room!=null||posting10||sync105||render105!=null||Active95||active85){Say10("Leave the game and stop active tools before switching.");return;}
    Cleanup105();ReleaseAccount();var p=person10;var n=client10.accounts[index];
    p.fav=opt.Fav;p.recent=opt.Recent;p.filters=opt.Profiles;p.friends=db.friends;p.later=db.later;p.archive=db.archive;p.folders=db.folders;p.cart=db.cart;p.taste=db.taste;p.time=db.time;
    opt.Fav=n.fav;opt.Recent=n.recent;opt.Profiles=n.filters;db.friends=n.friends;db.later=n.later;db.archive=n.archive;db.folders=n.folders;db.cart=n.cart;db.taste=n.taste;db.time=n.time;db.user=n.user;

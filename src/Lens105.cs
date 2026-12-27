@@ -44,23 +44,23 @@ namespace Hopline {
   }
   async Task Scan105(TextBox editor,bool frame,CancellationToken ct){
    string id=Game95;var region=frame?"0,0,100,100":Get10("area105","10,10,80,40");int account=client10.active;
-   if(preview||!Id10(id))return;Say10("Switch to Roblox within 8 seconds. Keep the game unobstructed.");
+   if(preview||!Id10(id)){Say10("Select a game first.");return;}int epoch=epoch85;Say10("Switch to Roblox within 8 seconds. Keep the game unobstructed.");
    try{
     for(int t=0;t<32;t++){
      await Task.Delay(250,ct);var h=Player85();if(h==IntPtr.Zero||GetForegroundWindow()!=h)continue;
-     if(id!=Game95||account!=client10.active)return;
+     if(id!=Game95||account!=client10.active||epoch!=epoch85)return;
      var dest=FramePath105(id);var masks=Field85(id).zones;
      string raw=await Task.Run(async()=>{
       using(var bitmap=Grab85(region)){
        if(!frame)return await OCR85(bitmap);
        MaskBookmark85(bitmap,masks);var dir=Directory.CreateDirectory(Path.GetDirectoryName(dest));
-       int width=Math.Min(bitmap.Width,1024);using(var small=new System.Drawing.Bitmap(bitmap,width,Math.Max(1,bitmap.Height*width/bitmap.Width))){
-        ct.ThrowIfCancellationRequested();small.Save(dest,System.Drawing.Imaging.ImageFormat.Jpeg);
+       int width=Math.Max(1,Math.Min(1600*bitmap.Width/bitmap.Height,Math.Min(bitmap.Width,1024)));using(var small=new System.Drawing.Bitmap(bitmap,width,Math.Max(1,bitmap.Height*width/bitmap.Width))){
+        ct.ThrowIfCancellationRequested();if(epoch!=epoch85)return "";small.Save(dest,System.Drawing.Imaging.ImageFormat.Jpeg);
        }
        foreach(var old in dir.GetFiles("*.jpg").Where(x=>x.Name.StartsWith(account+"-")).OrderByDescending(x=>x.LastWriteTimeUtc).Skip(12))old.Delete();
        return "";
       }},ct);
-     ct.ThrowIfCancellationRequested();if(!frame)editor.Text=raw;Say10(frame?"Departure image saved locally.":"Text captured. Review before saving.");return;
+     ct.ThrowIfCancellationRequested();if(epoch!=epoch85)return;if(!frame)editor.Text=raw;Say10(frame?"Departure image saved locally.":"Text captured. Review before saving.");return;
     }Say10("No visible Player window.");
    }catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Say10(Short10(ex.Message,120));}
   }
@@ -98,7 +98,7 @@ namespace Hopline {
    }})),guide);
    var endpoint=Entry85(Get10("translator"),null,280);var lang=Entry85(Get10("language","en"),null,70);var output=Wrap("",280);
    Section85(b,"Translate selected text",Row(Field10("LibreTranslate server",endpoint),Field10("Target",lang),A10("Translate",async()=>await Translate105(editor.SelectedText==""?editor.Text:editor.SelectedText,endpoint.Text,lang.Text,output,ct))),output);
-   Section85(b,"Live captions",Wrap("On supported Windows 11 devices use Win + Ctrl + L for on-device system captions. This may caption other apps too. Use only with permission. For recorded speech, import the subtitle file above."),A10("Caption settings",()=>OpenSite10("ms-settings:easeofaccess-closedcaptioning"),145));
+   Section85(b,"Live captions",Wrap("On supported Windows 11 devices use Win + Ctrl + L for on-device system captions. This may caption other apps too. Use only with permission. For recorded speech, import the subtitle file above."),Row(A10("Open captions",()=>{var path=Path.Combine(Environment.SystemDirectory,"LiveCaptions.exe");if(File.Exists(path))OpenSite10(path);else Say10("Try Win + Ctrl + L on supported devices.");},140),A10("Caption settings",()=>OpenSite10("ms-settings:easeofaccess-closedcaptioning"),145),A10("Support",()=>OpenSite10("https://support.microsoft.com/en-us/accessibility/windows/use-live-captions-to-better-understand-audio"))));
   }
  }
 }

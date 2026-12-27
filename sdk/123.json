@@ -1,0 +1,13 @@
+{
+  "name": "Example developer feed",
+  "version": 1,
+  "place": "123",
+  "news": "The mountain pass is open.",
+  "events": [
+    "2027-01-15 Summit event"
+  ],
+  "quests": [
+    "Complete the trail",
+    "Find the hidden lantern"
+  ]
+}

@@ -30,21 +30,21 @@ namespace Hopline {
   public class Addon105{public string name,place,tools,news;public string[] quests,events;public int version;}
   static bool ShareKey105(string k){return k.Length<128&&(k=="edition"||k=="interests"||k=="atmos"||new[]{"badge.","record.","channel.","shelf.","look."}.Any(x=>k.StartsWith(x,StringComparison.Ordinal)));}
   static bool Safe105(Pack105 p){
-   return p!=null&&p.version==1&&p.favorites!=null&&p.favorites.Length<=250&&p.favorites.All(Id10)&&p.data!=null&&p.data.Count<=300&&p.data.All(x=>ShareKey105(x.Key)&&x.Value!=null&&x.Value.Length<=1200)&&p.data.Sum(x=>x.Key.Length+x.Value.Length)<=42000&&(p.game==""||Id10(p.game))&&(p.job==""||History.ValidJob(p.job))&&(p.objective??"").Length<=1000&&(p.nav??"").Length<=70&&(p.frame??"").Length<=380000&&new[]{Accent,"#BDABFF","#FFAD94","#81F1C0"}.Contains(p.accent)&&new[]{"","round","flat"}.Contains(p.corners);
+   return p!=null&&p.version==1&&p.favorites!=null&&p.favorites.Length<=250&&p.favorites.All(Id10)&&p.data!=null&&p.data.Count<=300&&p.data.All(x=>ShareKey105(x.Key)&&x.Value!=null&&x.Value.Length<=1200)&&p.data.Sum(x=>x.Key.Length+x.Value.Length)<=42000&&(p.game==""||Id10(p.game))&&(p.job==""||Id10(p.game)&&History.ValidJob(p.job))&&(p.objective??"").Length<=1000&&(p.nav??"").Length<=70&&(p.frame??"").Length<=380000&&new[]{Accent,"#BDABFF","#FFAD94","#81F1C0"}.Contains(p.accent)&&new[]{"","round","flat"}.Contains(p.corners);
   }
   static bool AddonValid105(Addon105 a){
    return a!=null&&a.version==1&&!String.IsNullOrWhiteSpace(a.name)&&a.name.Length<=60&&(a.place=="*"||Id10(a.place))&&(a.news??"").Length<=2000&&new[]{a.quests,a.events}.All(arr=>arr==null||arr.Length<=20&&arr.All(x=>!String.IsNullOrWhiteSpace(x)&&x.Length<=150))&&
     (String.IsNullOrEmpty(a.tools)||a.tools.Split('\n').Length<=16&&a.tools.Split('\n').All(x=>Regex.IsMatch(x,@"\A(?:check|timer|count|note)\|[^|\r\n]{1,56}(?:\|[0-9]{1,6})?\z")));
   }
   Pack105 Capture105(bool includeFrame){
-   string game=opt.ResumeGame??"";var p=new Pack105{version=1,stamp=DateTime.UtcNow.ToString("u"),route=section,game=game,job=opt.ResumeId??"",objective=Short10(Read95("goal"),1000),nav=Get10("nav"),accent=person10.accent,corners=Get10("corners"),favorites=opt.Fav.Where(Id10).Take(250).ToArray(),data=person10.store.Where(x=>ShareKey105(x.Key)&&x.Value.Length<=1200).Take(300).ToDictionary(x=>x.Key,x=>x.Value)};
+   string game=Id10(opt.ResumeGame)?opt.ResumeGame:"";var p=new Pack105{version=1,stamp=DateTime.UtcNow.ToString("u"),route=section,game=game,job=game!=""&&History.ValidJob(opt.ResumeId)?opt.ResumeId:"",objective=Short10(Read95("goal"),1000),nav=Get10("nav"),accent=person10.accent,corners=Get10("corners"),favorites=opt.Fav.Where(Id10).Take(250).ToArray(),data=person10.store.Where(x=>ShareKey105(x.Key)&&x.Value.Length<=1200).Take(300).ToDictionary(x=>x.Key,x=>x.Value)};
    if(includeFrame&&Id10(game)){var file=FramePath105(game);if(File.Exists(file)&&new FileInfo(file).Length<=280000)p.frame=Convert.ToBase64String(File.ReadAllBytes(file));else throw new IOException("Save a frame under 280 KB first.");}
    if(!Safe105(p))throw new IOException("Collection exceeds sync limits.");return p;
   }
   bool Ask105(string s){return !preview&&MessageBox.Show(this,s,"BestClient    /    Review",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;}
   void Import105(string raw){
    var p=new JavaScriptSerializer().Deserialize<Pack105>(raw);if(!Safe105(p))throw new InvalidDataException();
-   if(InGame||Locked||run.On||active85||Active95){Say10("Leave gameplay and stop active tools before merging.");return;}
+   if(InGame||Locked||run.On||active85||Active95||sync105&&client10.offline||recorder!=null||clicking||render105!=null){Say10("Leave gameplay and stop active tools before merging.");return;}
    if(!Ask105("Merge "+p.favorites.Length+" favorites and "+p.data.Count+" entries from "+Short10(p.stamp,30)+"? Matching entries, layout and objective will be replaced. Game "+p.game+(String.IsNullOrEmpty(p.frame)?"":" includes an image.")))return;
    var next=new Dictionary<string,string>(person10.store);foreach(var x in p.data)next[x.Key]=x.Value;
    next["nav"]=p.nav??"";next["corners"]=p.corners;next["handoff"]=p.game;next["destination"]=p.job;

@@ -36,6 +36,7 @@ namespace Hopline {
    };
   }
   void Cleanup105(){
+   if(render105!=null)render105.Cancel();
    StopPreview105();if(game105!=null)game105.Close();if(widget105!=null)widget105.Close();deadline105=0;autoTone105=null;StopMusic105();if(projection105!=null)projection105.Close();
   }
   void Tick105(){
@@ -117,7 +118,7 @@ namespace Hopline {
    var hero=Box(Side,19,null);hero.Background=Sky10(3+i%5);
    var title=Col(T("BESTCLIENT     /     10.5                                     0"+(i+1)+"    —    08",11,"#ADEAFF",true),Gap(T(titles10[id],35,Ink,true),0,6),T(sub[i],15,Ink));
    hero.Child=Box(Ghost,19,title,25);((Border)hero.Child).Background=Blend("#F007122B","#12091834",4);
-   b.Children.Add(hero);
+   b.Children.Add(hero);if(!preview&&IsActive)Reveal(hero,0,8);
    var links=new WrapPanel();if(id!=34)for(int j=34;j<=41;j++){int k=j;links.Children.Add(Gap(Btn(T(titles10[k],12,k==id?Dark:Ink,true),k==38?108:92,33,k==id?Tint10:Slate,titles10[k],()=>Switch(k),10),0,0,6,6));}b.Children.Add(Gap(links,0,15,0,id==34?0:10));
    if(id==35){Channels105(b,ct);return;}if(id==36){Gather105(b,ct);return;}if(id==37){Lens105(b,ct);return;}if(id==38){Pulse105(b,ct);return;}if(id==39){Studio105(b,ct);return;}if(id==40){Bridge105(b,ct);return;}if(id==41){Creator105(b,ct);return;}
    var g=opt.ResumeGame;var job=opt.ResumeId;

@@ -61,13 +61,13 @@ namespace Hopline {
      R10();Say10(result);
     }catch{if(!ct.IsCancellationRequested)Say10("Check for a FrameTime or MsBetweenPresents column in milliseconds, at least 100 samples and a file under 64 MB.");}
    })),Wrap(dates==""?"No runs yet.":dates,320));
-   var report=Wrap("",390);
+   var report=Wrap("",390);bool running=false;
    Section85(b,"Resource conflicts",Wrap("Sample the next 15 seconds while playing. Black Box also records the highest competing CPU user. GPU engine counters depend on Windows support."),Row(A10("Start sample",async()=>{
     if(preview||competitive||!InGame){Say10("Join a game and disable Competitive mode to sample.");return;}
-    bool wasActive=active85;bool auto=!black85;if(!black85){Enable85();if(!active85)return;black85=true;ResetPerf85();}
-    try{for(int j=15;j>0;j--){report.Text="Measuring   /   "+j+" s";await Task.Delay(1000,ct);if(!black85)return;}
+    if(running)return;bool wasActive=active85;bool auto=!black85;if(!black85){Enable85();if(!active85)return;black85=true;ResetPerf85();}
+    running=true;try{for(int j=15;j>0;j--){report.Text="Measuring   /   "+j+" s";await Task.Delay(1000,ct);if(!black85)return;}
      report.Text=DescribePerf85(samples85.Where(x=>Now-x.at<=15000).ToArray())+"\nClose unnecessary busy apps manually. For high GPU usage try reducing graphics quality.";
-    }catch(OperationCanceledException){}finally{if(auto){black85=false;if(!wasActive&&!armed85&&farm85==null&&job85==null){active85=false;UnregisterStop();}}}}),A10("System",()=>Desk(5))),report);
+    }catch(OperationCanceledException){}finally{running=false;if(auto){black85=false;if(!wasActive&&!armed85&&farm85==null&&job85==null){active85=false;UnregisterStop();}}}}),A10("System",()=>Desk(5))),report);
    Section85(b,"Network doctor",Wrap("Compare eight ICMP echoes to your gateway and the Roblox website. Missing replies alone do not prove packet loss in the game."),A10("Run test",async()=>{
     if(client10.offline||preview)return;output.Text="Measuring…";
     try{

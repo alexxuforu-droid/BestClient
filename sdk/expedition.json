@@ -1,0 +1,12 @@
+{
+  "name": "Expedition journal",
+  "version": 1,
+  "place": "*",
+  "news": "Plan a route and mark each stage complete.",
+  "quests": [
+    "Find the trailhead",
+    "Reach the lookout"
+  ],
+  "events": [],
+  "tools": "count|Checkpoints|6\ntimer|Rest break|180\ncheck|Return to the lobby\nnote|Best route"
+}
