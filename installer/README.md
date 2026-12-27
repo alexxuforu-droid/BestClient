@@ -1,12 +1,12 @@
 # Windows installer
 
-Version 10.5.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
+Version 11.0.0 installs eight files in %LOCALAPPDATA%\BestClient Desktop, registers a Start menu shortcut and writes per-user installer component records. It has no custom actions, services, automatic launch, elevated helper or network downloader. Uninstall through Windows Installed apps. The separate profile and recordings remain in place. The MSI does not execute or remove the former EXE installer.
 
 ## Verify the published MSI
 
 In PowerShell, from the download directory, run the following command and compare against [SHA256SUMS.txt](../SHA256SUMS.txt).
 
-    Get-FileHash .\BestClient-10.5.0-x64.msi -Algorithm SHA256
+    Get-FileHash .\BestClient-11.0.0-x64.msi -Algorithm SHA256
 
 The other hashes describe the installed application files. A matching hash checks file integrity. The package is unsigned.
 
@@ -14,7 +14,7 @@ Microsoft Defender quarantined the earlier EXE setup as Trojan:Win32/Bearfoos.B!
 
 ## Guided upgrade
 
-Close BestClient 10.0.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v10.5.0/Update-Safely.ps1) is for the original installed 10.0.0 build only. Review it before running. Its SHA-256 is B6B6E5651223E02BF64CA69C33860F2CF0E9D4042C08F2120ABB575F182A37EA. If your PowerShell policy permits, run it from its folder with the following command.
+Close BestClient 10.5.0. The optional [Update-Safely.ps1](https://github.com/alexxuforu-droid/BestClient/releases/download/v11.0.0/Update-Safely.ps1) is for the original installed 10.5.0 build only. Review it before running. Its SHA-256 is FFC168766F04C06F9E51E54CF0543DF618EDC42E9B75D45DDB1F7B8950B96B9B. If your PowerShell policy permits, run it from its folder with the following command.
 
     .\Update-Safely.ps1
 
@@ -33,7 +33,26 @@ Use Windows x64, Windows SDK 10 or 11, .NET Framework 4.8 and PowerShell. The pa
 
 The last step inspects MSI tables and performs administrative extraction in a fresh temporary directory. It compares all eight payloads with the app output. It does not install the application. WiX may report ICE91 for the intentionally per-user files. The locally built MSI and EXE have new build identifiers, so their hashes can differ from release artifacts.
 
-For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 10.5.0 build is unsigned.
+For a signed build, supply -PublisherThumbprint to Build-Msi.ps1 with a verified code-signing certificate in the current user's personal store and Windows SDK SignTool installed. The build signs and timestamps both executable and MSI, then verifies signatures. Generate fresh release checksums and update the guided updater pins after signing. The published 11.0.0 build is unsigned.
+
+## Release checks for 11.0
+
+Two independent Windows Server runs used the public package and verified the SHA-256 digest. See [run A](https://github.com/alexxuforu-droid/BestClient/actions/runs/52057028389) and [run B](https://github.com/alexxuforu-droid/BestClient/actions/runs/52057039700). Both passed clean install, upgrade from 10.5, forced rollback, uninstall, reinstall and profile comparisons. The test data includes 32 visible records and 166 hidden IDs. Windows policy 1625 blocked the separate standard-user installations. Those paths remain unverified.
+
+An external observer measured the installed app for 30 seconds in each state after warmup. Memory is the main process in MiB. CPU is the percentage of one core. Each pair is A / B.
+
+| Version and state | Mean working set | Highest sample | CPU | Final private memory |
+|---|---:|---:|---:|---:|
+| 10.5 Home | 117.6 / 117.7 | 117.7 / 117.8 | 0.104% / 0.104% | 83.8 / 83.8 |
+| 11.0 Home | 112.9 / 106.9 | 113.0 / 107.0 | 0.104% / 0.104% | 88.2 / 78.8 |
+| 10.5 minimized | 9.83 / 9.74 | 11.14 / 10.43 | 0.052% / 0.000% | 83.85 / 83.46 |
+| 11.0 minimized | 8.57 / 8.75 | 9.74 / 9.87 | 0.000% / 0.000% | 86.59 / 78.87 |
+
+The two installed app samples met the targets of 120 MiB and 0.2% on Home and 50 MiB and 0.1% minimized. Windows trims the working set once on idle minimize. Private memory can remain much higher. A zero CPU reading means no measured CPU time in that interval.
+
+The separate focus harness runs the UI and observer together. It measured 0.362% / 0.052% CPU on Home and 0.000% / 0.000% minimized. The [source harness](https://github.com/alexxuforu-droid/BestClient/actions/runs/52057049466) measured 0.362% and 0.311%. These exceed some targets. The installed focus tests found zero unexpected activations in 742 / 734 observations and detected intentional activations. Roblox was simulated. Measurements exclude active gameplay, full video processing, child processes and hardware frame rate.
+
+[Gateway and Pocket browser tests](https://github.com/alexxuforu-droid/BestClient/actions/runs/52057198533) ran separately. Microsoft Defender reported no threats when scanning the 11.0 MSI and application directory during packaging. The MSI remains unsigned.
 
 ## Release checks for 10.5
 

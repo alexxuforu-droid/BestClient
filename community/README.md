@@ -15,6 +15,16 @@ python server.py serve
 
 Open Spaces, enter `http://127.0.0.1:8790` and your personal invite, then connect. Select Refresh for changes. The app drops the invite when you disconnect, change profiles or close BestClient. To revoke access run `python server.py revoke --room team --member sam`. Issuing another invite for the same room and member replaces the old token. Reusing the member name also gives control of that author's old posts.
 
+## Eclipse permissions and Pocket
+
+Keep the service and mobile.html together. Use a private HTTPS endpoint on phones. Pocket is available at the same origin under /mobile and uses your personal Space token. It reads the shared feed and lets you change a previously pushed snapshot. Changing the destination clears the remote server and frame. Pull it manually on your PC. Pocket plays local clips in the browser. Disconnect and close the tab on a shared device.
+
+All Eclipse permissions start off. Open People to opt in. For messages and invites, the operator must first establish that both participants are eligible adults and assign each an adult or admin role. Use the issue command above with --role adult for an eligible member. The software does not verify age. Use member or reader otherwise. Reserve admin privileges for trusted adult moderators.
+
+Moderators can read and must approve messages and invitations before delivery. This messaging system has no end-to-end encryption. Turning off message or invite access blocks future delivery and hides incoming items from non-admin recipients while disabled. Existing submissions can remain in the database, in sender history and in moderator views. Disabling content or presence marks associated Eclipse posts removed. Other clients can retain earlier views until refresh. Deleting a post is not secure erasure of the database or backups.
+
+Creator reports are opt-in. The moderator reviews named submissions. Aggregate counts require five distinct approved contributors per game and response. These small-group counts are not anonymous. Do not collect sensitive information.
+
 ## Transfers in 10.5
 
 Use the same personal invite on your own devices. Connect → Push replaces the single snapshot associated with your token. Pull downloads it for review before merging local settings and collection entries. Erase remote deletes it. Reissuing or revoking the invite deletes the corresponding snapshot. These are private per token even within the same room. The operator can read snapshots in SQLite. Protect the database and backups. Never share an invite with another person.
