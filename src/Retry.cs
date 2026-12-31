@@ -90,7 +90,7 @@ namespace Hopline {
   void SetCadence(){
    if(preview||closing)return;
    int ms=sleeping&&!run.On&&recorder==null&&room==null&&book.alarms.Count==0?(economy&&book.active==null&&!InGame?4000:2000):1000;
-   if(!InGame&&!live.active&&!run.On&&!armed&&!retrying&&pending==null&&room==null&&recorder==null&&book.active==null&&book.alarms.Count==0&&!clicking&&!active85&&!Active95&&!muted9&&!checkingMic9&&!routeOn95&&deadline105==0&&!playerFocused&&timers95.Count==0&&view==7&&section!=8&&meetCount9==0)ms=focusHook==IntPtr.Zero?4400:sleeping?18000:6000;
+   if(!InGame&&!live.active&&!run.On&&!armed&&!retrying&&pending==null&&room==null&&recorder==null&&book.active==null&&book.alarms.Count==0&&!clicking&&!active85&&!Active95&&!muted9&&!checkingMic9&&!routeOn95&&deadline105==0&&!playerFocused&&timers95.Count==0&&(view==0||view==7&&section!=8)&&meetCount9==0)ms=focusHook==IntPtr.Zero?4400:sleeping?18000:6000;
    if(routeOn95)ms=1000;
    if(pending!=null)ms=400;
    else if(run.On&&!armed){

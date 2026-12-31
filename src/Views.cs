@@ -15,7 +15,7 @@ using System.Windows.Shapes;
 using System.Windows.Shell;
 namespace Hopline {
 public sealed partial class Shell {
- const string Dark="#090A10",Side="#10121B",Card="#161925",Line="#2B2E40",Ink="#FAFAFF",Muted="#A9B0C7",Accent="#8DDFFF",Gold="#FFCA8B",Error="#FF9DB6",Green="#5DE6BB",Ghost="#00000000";
+ const string Dark="#090F1E",Side="#0C1426",Card="#121E34",Line="#22324E",Ink="#F3F7FF",Muted="#A9BAD3",Accent="#8DDFFF",Gold="#AFBCFF",Error="#FF9DB6",Green="#5DE6BB",Ghost="#00000000";
  static readonly Dictionary<string,SolidColorBrush> brushes=new Dictionary<string,SolidColorBrush>();
  static SolidColorBrush B(string s){
   SolidColorBrush b;if(brushes.TryGetValue(s,out b))return b;
@@ -25,7 +25,7 @@ public sealed partial class Shell {
  static T Gap<T>(T el,double l=0,double t=0,double r=0,double b=0) where T:FrameworkElement {el.Margin=new Thickness(l,t,r,b);return el;}
  static TextBlock T(string s,double size=14,string color=Ink,bool bold=false){
   if(contrast10&&color==Muted)color=Ink;
-  return new TextBlock{Text=s,FontFamily=bold?displayFace:bodyFace,FontSize=size,Foreground=B(color),VerticalAlignment=VerticalAlignment.Center,FontWeight=bold&&size>=18?FontWeights.SemiBold:FontWeights.Normal,TextTrimming=TextTrimming.CharacterEllipsis};
+  return new TextBlock{Text=s,FontFamily=bold&&size>=17?displayFace:bodyFace,FontSize=size,Foreground=B(color),VerticalAlignment=VerticalAlignment.Center,FontWeight=bold?(size>=17?FontWeights.Bold:FontWeights.SemiBold):FontWeights.Normal,TextTrimming=TextTrimming.CharacterEllipsis};
  }
  static Border Box(string fill,double radius,UIElement child,double pad=0,string edge=null){
   var box=new Border{Child=child,CornerRadius=new CornerRadius(radius),Background=B(fill),Padding=new Thickness(pad)};
@@ -92,7 +92,7 @@ public sealed partial class Shell {
  Button hop,globalHopButton;TextBlock clockLabel;
   FrameworkElement globalHopStatus;Grid globalHopSlot,globalHopBar;
   readonly List<Button> globalNavTabs=new List<Button>();
-  static readonly double[] GlobalNavWidths={88,100,103,84,94,93,97,103};
+  static readonly double[] GlobalNavWidths={100,103,84,94,93,97,103,88};
   // Explicit observers are for detached preview verification only. The real
   // action still uses the canonical request and its final server checks.
   Action directHopFixture=null,directFindFixture=null;
@@ -166,13 +166,13 @@ public sealed partial class Shell {
  bool Locked{get{return armed||pending!=null;}}
  string NameOf(string id){return id==null?"Select a game":names.ContainsKey(id)?names[id]:"Place "+id;}
  void Layout(){
-  Title="BestClient";Background=B(Dark);WindowStartupLocation=WindowStartupLocation.CenterScreen;WindowStyle=WindowStyle.None;
+  Title="BestClient 11";Background=B(Dark);WindowStartupLocation=WindowStartupLocation.CenterScreen;WindowStyle=WindowStyle.None;
   using(var icon=Assembly.GetExecutingAssembly().GetManifestResourceStream("BestClient.ico")){if(icon!=null)Icon=BitmapFrame.Create(icon,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);}
   ResizeMode=ResizeMode.CanResize;
   WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=0,GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0),ResizeBorderThickness=new Thickness(5)});
   UseLayoutRounding=true;TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
   var avail=SystemParameters.WorkArea;
-  Width=Math.Min(1360,avail.Width-20);Height=Math.Min(880,avail.Height-22);MinWidth=Math.Min(960,Width);MinHeight=Math.Min(610,Height);
+  Width=Math.Min(1160,avail.Width-20);Height=Math.Min(815,avail.Height-22);MinWidth=Math.Min(960,Width);MinHeight=Math.Min(610,Height);
 
   web=new CheckBox{IsChecked=false};keep=new CheckBox{IsChecked=false};key=new CheckBox{IsChecked=true};
   input=new TextBox{FontFamily=displayFace,VerticalContentAlignment=VerticalAlignment.Center,FontSize=13.5,MaxLength=500,Background=Brushes.Transparent,Foreground=B(Ink),CaretBrush=B(Accent),BorderThickness=new Thickness(0)};
@@ -248,7 +248,8 @@ public sealed partial class Shell {
   fav.Width=fav.Height=43;fav.IsEnabled=place!=null;
   var actions=place==null?Row(Btn(Row(Glyph("\uE707",15,Dark),Gap(T("Detect game",14,Dark,true),9)),156,42,Accent,"Find active game",Detect),Gap(Btn("Explore in 3D",135,42,Slate,"Open orbit",delegate{Nav(6);}),10)):Row(Hop(),Gap(AutoButton(),9),Gap(Btn("Join by ID",105,43,Slate,"Enter a server ID",FocusServer),9),Gap(fav,9));
   var text=Gap(Col(meta,Gap(name,0,4,0,3),detail,Gap(actions,0,19)),36);
-  if(opt.Theme!=0)return SkyScene(text);
+  if(Id10(place)&&!preview)return GameBanner11(text);
+  ForgetBanner11();if(opt.Theme!=0)return SkyScene(text);
   var scene=Panorama(text,216);scene.CornerRadius=new CornerRadius(0);scene.BorderThickness=new Thickness(0);return scene;
  }
 
@@ -309,7 +310,7 @@ public sealed partial class Shell {
   pageBody.Margin=view==0||view==7?new Thickness(0):new Thickness(32,12,32,0);
   if(view!=5){waveStrip=null;gameMeter=voiceMeter=null;clockFace=clipStatus=usage=null;meterClock.Stop();}
   if(view!=4){mouseStatus=countDisplay=null;}
-  if(view!=0){clockLabel=null;hop=null;}
+  if(view!=0){clockLabel=null;hop=null;ForgetBanner11();}
   if(view!=7)EndHub();
   if(view==7){if(stage==null&&(!sleeping||!pausedArt))pageBody.Child=Hub();}
   else if(view==0)pageBody.Child=GridOf(false,new double[]{216,-1},Hero(),GridOf(true,new double[]{-1,238},Gap(GridOf(false,new double[]{65,-1},SortBar(),Table()),26,0,22),Flight()));

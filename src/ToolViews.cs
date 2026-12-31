@@ -35,14 +35,16 @@ namespace Hopline {
    var topLabel=Row(Glyph("\uE962",17,Accent),Gap(T("Click setup",16,Ink,true),9));
    left.Children.Add(Gap(topLabel,0,0,0,14));
    left.Children.Add(Choices(new[]{"Background","Focused","Sequence"},opt.Sequence?2:opt.FocusClicks11?1:0,delegate(int i){
+    if(i!=2&&points.Count>1&&!Ask105("Keep the first point and remove the remaining sequence steps?")){Paint();return;}
     opt.Sequence=i==2;opt.FocusClicks11=i==1;
     if(!opt.Sequence&&points.Count>1)points.RemoveRange(1,points.Count-1);
+    if(!opt.Sequence&&points.Count==1){points[0].Button=opt.Button;points[0].Wait=opt.Interval;}
     actionPage=0;Save();Paint();
    }));
    var preset=Btn("Left every 250 ms   +   middle every 5 s",0,34,"#24395D","Apply repeating left and middle clicks",()=>{
     if(opt.Sequence&&points.Count>1&&!Ask105("Replace the sequence with one repeating point?"))return;
     if(points.Count>1)points.RemoveRange(1,points.Count-1);
-    opt.Sequence=false;opt.Button=0;opt.Interval=250;opt.WheelSeconds=5;opt.Loops=0;opt.HotTools=true;
+    actionPage=0;opt.Sequence=false;opt.Button=0;opt.Interval=250;opt.WheelSeconds=5;opt.Loops=0;opt.HotTools=true;
     if(points.Count>0){points[0].Button=0;points[0].Wait=250;}
     RegisterTools();Save();Paint();Feedback("Preset ready. Hover in Roblox and press "+BindName(1)+".");
    });

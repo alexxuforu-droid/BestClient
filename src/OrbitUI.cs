@@ -11,8 +11,8 @@ namespace Hopline {
  public sealed partial class Shell {
   const string Sky="#85DFFF",Iris="#B7AEFF",Frost="#D9E7FF",Ocean="#142342",Slate="#1B2845",Edge="#253450",Tint="#739AF9";
   static FontFamily face;
-  static FontFamily bodyFont;static FontFamily bodyFace{get{return bodyFont??(bodyFont=new FontFamily(new Uri("pack://application:,,,/"),"./#Sora Text, Segoe UI"));}}
-  static FontFamily displayFace{get{return face??(face=new FontFamily(new Uri("pack://application:,,,/"),"./#Sora Display, Segoe UI"));}}
+  static FontFamily bodyFont;static FontFamily bodyFace{get{return bodyFont??(bodyFont=new FontFamily("Segoe UI Variable Text, Segoe UI"));}}
+  static FontFamily displayFace{get{return face??(face=new FontFamily(new Uri("pack://application:,,,/"),"./#Space Grotesk, Bahnschrift, Segoe UI"));}}
   BitmapImage echo;
   BitmapImage Echo{
    get{

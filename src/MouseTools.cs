@@ -140,7 +140,7 @@ namespace Hopline {
    }catch{Feedback("Roblox could not be verified. No point captured.");return false;}
   }
   // Every mouse message goes to the verified Player HWND, including in focused mode.
-  bool focusedClicks11;
+  bool focusedClicks11,releaseFailed11;
   bool AtPoint11(int x,int y){
 #if PREVIEW
    return emulateForeground;
@@ -162,16 +162,16 @@ namespace Hopline {
   void LetGo(){
    if(!pressed)return;
    pressed=false;
-   if(!SendButton(heldButton,heldPosition,false)&&IsOwner())SendButton(heldButton,heldPosition,false);
+   if(!SendButton(heldButton,heldPosition,false)&&IsOwner()&&!SendButton(heldButton,heldPosition,false))releaseFailed11=true;
   }
   void EndClicks(string why,bool draw=true){
    pulse.Stop();LetGo();clicking=false;finalStep=false;focusedClicks11=false;RegisterTools();
    if(!run.On&&recorder==null)UnregisterStop();
-   Feedback(why);if(draw&&!closing)Paint();
+   Feedback(releaseFailed11?"Stopped. Windows rejected the button release. Check Roblox before restarting.":why);if(draw&&!closing)Paint();
   }
   void StartClicks(bool keyboard=false){
    if(clicking){EndClicks("Click tools stopped.");return;}
-   if(autoDialog||binding>=0||Locked||Now<panicUntil)return;
+   if(autoDialog||binding>=0||Locked||Now<panicUntil){Feedback("Finish the pending action or wait a moment after Stop all.");return;}
    focusedClicks11=opt.FocusClicks11&&!opt.Sequence;
    if(focusedClicks11&&!keyboard){Feedback("Hover in Roblox and press "+BindName(1)+" to start focused clicks.");return;}
    if(keyboard&&!opt.Sequence&&(focusedClicks11||points.Count==0||!Usable()||capturedPlace!=live.place)){
@@ -181,12 +181,12 @@ namespace Hopline {
 #if PREVIEW
    if(keyboard&&!emulateForeground)return;
 #else
-   if(keyboard&&GetForegroundWindow()!=gameWindow)return;
+   if(keyboard&&GetForegroundWindow()!=gameWindow){Feedback("Switch to the captured Roblox window or capture a new point.");return;}
 #endif
    if(!Usable()||capturedPlace!=live.place){Feedback("Restore Roblox or capture a new point.");return;}
    ArmStop();
    if(!stopKey){Feedback("F7 and Ctrl+Alt+S are busy. Free a stop shortcut first.");return;}
-   stepNo=rounds=delivered=0;pressed=finalStep=false;
+   stepNo=rounds=delivered=0;pressed=finalStep=releaseFailed11=false;
    clicking=true;lastPulse=Now;upBy=0;nextStep=Now+(focusedClicks11?280:100);wheelAt=Now+opt.WheelSeconds*1000L;lastPaint=0;
    Feedback((focusedClicks11?"Focused clicks. Moving away stops them. ":"Window messages queued. Roblox may ignore them. ")+StopLabel+" stops all tools.");
    RegisterTools();Paint();pulse.Interval=TimeSpan.FromMilliseconds(20);pulse.Start();
@@ -195,6 +195,7 @@ namespace Hopline {
    if(!clicking)return;
    try{
     long now=Now;
+    if(releaseFailed11){EndClicks("Release failed.");return;}
     if(!stopKey){EndClicks("Emergency shortcut unavailable. Stopped.");return;}
     if(focusedClicks11&&!AtPoint11(points[0].X,points[0].Y)){EndClicks("Stopped. Keep Roblox focused and the cursor on the target.");return;}
     if(!Usable()||capturedPlace!=live.place||now-lastPulse>900){
@@ -204,6 +205,7 @@ namespace Hopline {
     if(pressed){
      if(now<upBy)return;
      LetGo();
+     if(releaseFailed11){EndClicks("Release failed.");return;}
      if(finalStep){EndClicks("Complete. "+delivered+" click requests queued.");return;}
      return;
     }

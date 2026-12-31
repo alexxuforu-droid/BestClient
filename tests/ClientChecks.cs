@@ -88,6 +88,14 @@ partial class PlayChecks{
    }
   }
   Call("NewTab10",20,"");Call("PickTab10",0);Require((int)Get("section")==54,"tab restore");Call("DropTab10",1);
+  foreach(int classic in new[]{0,4}){
+   Call("Nav",classic);
+   ui.Measure(new Size(1160,815));ui.Arrange(new Rect(0,0,1160,815));ui.UpdateLayout();
+   Require(((Border)Get("sideBody")).ActualHeight==46&&((Border)Get("pageBody")).ActualWidth>1000,"classic horizontal navigation "+classic);
+   var frame11=new RenderTargetBitmap(1160,815,96,96,PixelFormats.Pbgra32);
+   frame11.Render(ui);var png11=new PngBitmapEncoder();png11.Frames.Add(BitmapFrame.Create(frame11));
+   using(var output=File.Create(Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),"page9-classic"+classic+".png")))png11.Save(output);
+  }
   Set("space10",null);opt.Recent=prev;games.Clear();Call("Open95",0);
  }
 }

@@ -17,13 +17,12 @@ namespace Hopline {
    var title=T(i.name,32,Ink,true);title.MaxWidth=520;title.HorizontalAlignment=HorizontalAlignment.Left;
    var text=Col(T("SPOTLIGHT     /     "+(i.genreL1??"ROBLOX").ToUpperInvariant(),11,Accent,true),Gap(title,0,6),Gap(T(Stats(i),14,Ink),0,3),
     Gap(Row(Go("Play",()=>Servers(i,true),91),Gap(Act("Servers",()=>Servers(i,false)),9),Gap(Act("Back",()=>{selected=null;RefreshHub();}),9)),0,17));
-   var hero=Panorama(Gap(text,35),202);hero.CornerRadius=new CornerRadius(0);hero.BorderThickness=new Thickness(0);
+   var hero=Panorama(Gap(text,35),202);hero.Background=Blend("#142342","#243858");hero.CornerRadius=new CornerRadius(0);hero.BorderThickness=new Thickness(0);
    HeroImage(hero,i,ct);return hero;
   }
   async void HeroImage(Border hero,Item i,CancellationToken ct){
    try{
-    var data=await Api("https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds="+i.universeId+"&countPerUniverse=1&size=768x432&format=Png&isCircular=false",ct);
-    await ArtFor(hero,data.data[0].thumbnails[0].imageUrl,768,ct);
+    await LoadArt11(i,hero,768,ct);
     var brush=hero.Background as ImageBrush;
     if(brush!=null){
      brush.Stretch=Stretch.UniformToFill;brush.ViewportUnits=BrushMappingMode.RelativeToBoundingBox;brush.Viewport=new Rect(.44,0,.56,1);

@@ -451,9 +451,9 @@ public sealed partial class Shell : Window {
                 var p=(follow?live.place:null)??preferred??live.place??logs.recentPlace;
                 if(p!=null)SetPlace(p);else{Render();Summary();}
             }else Render();
-            Nav(7);if(recovered)Note("Progress recovered. Open Sessions for details.");SetupTray();Island();timer.Tick+=delegate{Poll();};timer.Start();
+            Nav(0);if(recovered)Note("Progress recovered. Open Sessions for details.");SetupTray();Island();timer.Tick+=delegate{Poll();};timer.Start();
         };
-        Closing+=delegate{closing=true;Close10();Stop95(true);Exit9();Shutdown85();LeaveRoom();CancelEdit();PlaySummary.Archive(book,DateTime.UtcNow.Ticks);book.running=false;Checkpoint();UnregisterHotKey(handle,62);UnregisterHotKey(handle,63);SetupTray();EndHub();if(markers!=null)markers.Close();if(throughKey)UnregisterHotKey(handle,60);if(island!=null)island.Close();if(panel!=null)panel.Close();if(palette!=null)palette.Close();UnregisterHotKey(handle,58);UnregisterHotKey(handle,59);EndChecks();DismissWarning();if(recorder!=null)StopReplay("Closing");DisposeTools();run.End();UnregisterStop();timer.Stop();network.Cancel();if(keyOn)UnregisterHotKey(handle,51);Save();};
+        Closing+=delegate{closing=true;ForgetBanner11();Close10();Stop95(true);Exit9();Shutdown85();LeaveRoom();CancelEdit();PlaySummary.Archive(book,DateTime.UtcNow.Ticks);book.running=false;Checkpoint();UnregisterHotKey(handle,62);UnregisterHotKey(handle,63);SetupTray();EndHub();if(markers!=null)markers.Close();if(throughKey)UnregisterHotKey(handle,60);if(island!=null)island.Close();if(panel!=null)panel.Close();if(palette!=null)palette.Close();UnregisterHotKey(handle,58);UnregisterHotKey(handle,59);EndChecks();DismissWarning();if(recorder!=null)StopReplay("Closing");DisposeTools();run.End();UnregisterStop();timer.Stop();network.Cancel();if(keyOn)UnregisterHotKey(handle,51);Save();};
     }
 #if PREVIEW
     bool simulateLaunchFailure=false,testListing=false;

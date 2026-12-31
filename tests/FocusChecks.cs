@@ -55,7 +55,7 @@ class FocusChecks {
   }
  }
  static async Task Exercise(){
-  await Budget105("Home",30);
+  Check((int)Get("view")==0,"classic server startup");await Budget105("Servers",30);
   w.WindowState=WindowState.Minimized;await Budget105("Minimized",15);
   Check(w.WindowState==WindowState.Minimized,"stayed minimized");
   w.WindowState=WindowState.Normal;w.Activate();

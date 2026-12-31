@@ -10,16 +10,16 @@ namespace Hopline {
 public sealed partial class Shell {
  readonly System.Collections.Generic.List<Host> surfaces=new System.Collections.Generic.List<Host>();
  FrameworkElement Navigation(){
-  int[] tabs={7,0,6,4,5,1,2,3};string[] names={"Home","Servers","Orbit 3D","Tools","Replay","Library","History","Settings"};
+  int[] tabs={0,6,4,5,1,2,3,7};string[] names={"Servers","Orbit 3D","Tools","Replay","Library","History","Settings","Home"};
   var nav=Row();globalNavTabs.Clear();
   for(int n=0;n<tabs.Length;n++){
    int id=tabs[n];bool active=view==id;string c=active?Accent:Muted;
    var text=Row(Glyph(symbols[id],14,id==5&&recorder!=null?Error:id==4&&clicking?Green:c),Gap(T(names[n],12.2,c,true),7));
-   var tab=Btn(text,GlobalNavWidths[n],41,Ghost,names[n],()=>{if(id==7)Switch(0);else Nav(id);},6);globalNavTabs.Add(tab);
+   var tab=Btn(text,GlobalNavWidths[n],41,Ghost,names[n],()=>{if(id==7)Switch(0);else Nav(id);},6);tab.ContextMenu=Menu10("Open in new tab",()=>NewTab10(id==7?0:-id-1,""));globalNavTabs.Add(tab);
    nav.Children.Add(GridOf(false,new double[]{41,3},tab,Gap(Box(active?Accent:Ghost,1,null),6,0,6)));
   }
   var mini=Btn(Row(Glyph("\uE8A7",14,Muted),Gap(T("Mini mode",12,Muted,true),7)),118,40,Ghost,"Mini mode",Mini);
-  var state=Row(Dot(live.active?Green:Muted),Gap(T(live.active?"Player online":"Player offline",12,live.active?Green:Muted),8));
+  player10=T(live.active?"Player online":"Player offline",12,live.active?Green:Muted);player10.MaxWidth=162;var state=Row(Dot(live.active?Green:Muted),Gap(player10,8));
   // Reuse the status slot: there is exactly one primary Hop affordance on
   // non-Servers full views. The Servers hero and Mini already contain one.
   globalHopButton=Btn(Row(Mark(12,Dark),Gap(T("Hop",12,Dark,true),4)),68,34,Accent,"Hop to the next unseen server",DirectManualHop,8);

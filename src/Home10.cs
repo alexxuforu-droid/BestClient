@@ -154,14 +154,41 @@ namespace Hopline {
       string url=PickArt11(await Api("https://thumbnails.roblox.com/v1/games/"+route+"&format=Png&isCircular=false",ct),uid,icon);
       if(String.IsNullOrEmpty(url))continue;
       await ArtFor(tile,url,width,ct);ct.ThrowIfCancellationRequested();
-      if(tile.Background is ImageBrush){if(!(tile.Child is MediaElement))tile.Child=null;return;}
+      if(tile.Background is ImageBrush){if(tile.Child is TextBlock)tile.Child=null;return;}
      }catch(OperationCanceledException){throw;}catch(Exception){}
     }
    }catch(Exception){}finally{coverSlots11.Release();}
   }
   async void GameArt11(List<Tuple<Item,Border>> tiles,int width,CancellationToken ct){
-   if(preview||section==0&&Get10("autocovers11")=="off")return;
+   if(preview||view==7&&section==0&&Get10("autocovers11")=="off")return;
    try{await Task.WhenAll(tiles.Select(p=>LoadArt11(p.Item1,p.Item2,width,ct)));}catch(OperationCanceledException){}
+  }
+  Border serverArt11;
+  string serverArtKey11;
+  CancellationTokenSource bannerToken11;
+  void ForgetBanner11(){
+   if(bannerToken11!=null){bannerToken11.Cancel();bannerToken11.Dispose();bannerToken11=null;}
+   serverArt11=null;serverArtKey11=null;
+  }
+  FrameworkElement GameBanner11(FrameworkElement text){
+   var key=place+"|"+client10.offline;
+   if(serverArt11==null||key!=serverArtKey11){
+    ForgetBanner11();serverArtKey11=key;
+    serverArt11=new Border();bannerToken11=new CancellationTokenSource();
+    if(!preview&&Id10(place))Covers10(serverArt11,Place10(place),bannerToken11.Token);
+   }
+   var img=new Border{Margin=new Thickness(335,0,0,0)};
+   img.SetBinding(Border.BackgroundProperty,new System.Windows.Data.Binding("Background"){Source=serverArt11});
+   var fade=new LinearGradientBrush{StartPoint=new Point(0,.5),EndPoint=new Point(1,.5)};
+   fade.GradientStops.Add(new GradientStop(B("#00000000").Color,0));
+   fade.GradientStops.Add(new GradientStop(B("#DD000000").Color,.35));
+   fade.GradientStops.Add(new GradientStop(Colors.Black,.76));
+   img.OpacityMask=fade;
+   var result=new Grid{Height=216,ClipToBounds=true,Background=Blend("#081124","#1D3457",0)};
+   result.Children.Add(img);
+   var scrim=new Grid{Background=Blend("#AA071329","#00071329")};
+   scrim.Children.Add(text);result.Children.Add(scrim);
+   return result;
   }
   void Covers10(Border image,Item item,CancellationToken ct){
    if(item!=null)GameArt11(new List<Tuple<Item,Border>>{Tuple.Create(item,image)},768,ct);

@@ -65,7 +65,7 @@ namespace Hopline {
    if(sleeping==rest)return;sleeping=rest;
    if(rest){
     if(player8!=null){if(previewClock!=null)previewClock.Stop();player8.Pause();}
-    meterClock.Stop();covers.Clear();answers.Clear();library10.Clear();legacy11=null;StopPreview105();
+    meterClock.Stop();ForgetBanner11();covers.Clear();answers.Clear();library10.Clear();legacy11=null;StopPreview105();
     if(view==7&&stage!=null&&section!=2&&section!=8&&(section<=34||section==39||section==42||section==43||section==48||section==51)&&screen!=null&&selected==null){
      pausedArt=true;EndHub();pageBody.Child=null;
     }
