@@ -1,6 +1,6 @@
 # BestClient 11 · Eclipse
 
-Open **Eclipse** in the sidebar for the twelve workspaces. The **Hop** and **Stop all** controls remain in the title bar. The official Roblox Player runs experiences. BestClient supplies a Windows interface around it.
+In the classic layout, open **Browse → Eclipse tools** for the twelve workspaces. Hop is on Servers or the horizontal navigation bar. Stop all stays in the title bar. The 11.0.0 MSI uses the earlier sidebar shown below. The official Roblox Player runs experiences. BestClient supplies a Windows interface around it.
 
 ![Home with sample library](eclipse11.png)
 

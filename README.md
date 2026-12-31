@@ -10,7 +10,7 @@
 
 ## Home and autoclicker changes in source
 
-Home uses the game carousel, recent games and shortcuts. Game cards request the selected game's Roblox thumbnail, then its icon if needed. Unknown artwork leaves a neutral placeholder. **Console → Home downloads** controls automatic Home requests. The published 11.0.0 MSI and its screenshots predate these changes.
+The current source opens on Servers with the horizontal 6.2 navigation. Select Home for the game carousel, recent games and shortcuts. Browse opens the other pages, including Eclipse, Beyond, Friends and client setup. Ctrl+K switches to universal search. Ctrl+L restores game and server ID entry. Game cards request the selected game's Roblox thumbnail, then its icon if needed. Unknown artwork leaves a neutral placeholder. **Console → Home downloads** controls automatic Home requests. The published 11.0.0 MSI and its screenshots predate these changes.
 
 Open **Tools → Autoclicker** to check your saved bindings. The defaults are F9 to start or stop and F8 to capture a replacement point. Existing profiles keep their shortcuts. Hover over the target in Roblox Player and press Start once to capture and run. To change the point, stop first and use Capture. The preset applies repeating left clicks every 250 ms and an additional middle click every five seconds. Press F7 for emergency stop, or use the displayed Ctrl+Alt+S fallback if F7 is busy.
 
@@ -20,7 +20,7 @@ Background keeps the captured position while you switch windows. Keep Roblox unm
 
 ![Eclipse Home on a Windows test machine](docs/eclipse11.png)
 
-Open **Eclipse** in the sidebar. Fly through your library in **Star map**, investigate mechanics and game passes in **Game DNA**, or line up two takes of a run in **Cinema**. **Console** controls background activity, optional cover downloads and fullscreen startup.
+In the 11.0.0 MSI, open **Eclipse** in the sidebar. In the classic layout, select **Browse → Eclipse tools**. Fly through your library in **Star map**, investigate mechanics and game passes in **Game DNA**, or line up two takes of a run in **Cinema**. **Console** controls background activity, optional cover downloads and fullscreen startup.
 
 The desktop stays native. Community features use a separate, optional private gateway. Some features rely on your own media, manual reports or third-party services. The [40-feature guide](docs/ECLIPSE.md) explains what runs locally, what needs a group and what the current version cannot do.
 
@@ -28,7 +28,7 @@ The desktop stays native. Community features use a separate, optional private ga
 
 ![Beyond in a Windows test VM](docs/beyond105.png)
 
-Open **Beyond** from the sidebar for game channels, group planning, OCR, benchmark reports, a 3D room, transfers and creator tools. Right-click a supported game tile to follow its channel or attach a local MP4 preview.
+Open **Beyond** from Browse or the older sidebar for game channels, group planning, OCR, benchmark reports, a 3D room, transfers and creator tools. Right-click a supported game tile to follow its channel or attach a local MP4 preview.
 
 [10.5 feature guide and limitations](docs/BEYOND.md) · [Data extension SDK](sdk/README.md) · [Private sync gateway](community/README.md)
 
