@@ -8,6 +8,14 @@
 - **Dynamic Island:** six native styles, fluid edge-aware motion, live activity controls and replay status.
 - **Built-in tools:** replay capture/export, audio controls, game discovery and performance diagnostics.
 
+## Home and autoclicker changes in source
+
+Home uses the game carousel, recent games and shortcuts. Game cards request the selected game's Roblox thumbnail, then its icon if needed. Unknown artwork leaves a neutral placeholder. **Console → Home downloads** controls automatic Home requests. The published 11.0.0 MSI and its screenshots predate these changes.
+
+Open **Tools → Autoclicker** to check your saved bindings. The defaults are F9 to start or stop and F8 to capture a replacement point. Existing profiles keep their shortcuts. Hover over the target in Roblox Player and press Start once to capture and run. To change the point, stop first and use Capture. The preset applies repeating left clicks every 250 ms and an additional middle click every five seconds. Press F7 for emergency stop, or use the displayed Ctrl+Alt+S fallback if F7 is busy.
+
+Background keeps the captured position while you switch windows. Keep Roblox unminimized. Focused requires the pointer to remain over the target in the foreground game and stops on focus loss. Both modes send Windows messages to the verified Roblox window only. A queued count does not confirm gameplay actions. Some experiences ignore these messages.
+
 ## New in 11.0 · Eclipse
 
 ![Eclipse Home on a Windows test machine](docs/eclipse11.png)

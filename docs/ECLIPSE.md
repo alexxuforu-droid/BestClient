@@ -55,6 +55,6 @@ The screenshots show fixtures on a disposable Windows desktop. A new profile sta
 
 ## Resource controls and verification
 
-Console sets a shared discovery cache cap from 0 to 256 MiB, default 32. Applying zero clears that cache. Clips, settings and history are separate. Home cover downloads are opt-in. Video analysis runs only on demand. The lens samples at most five times a second and retains no files. The gamepad poller only navigates while fullscreen and active.
+Console sets a shared discovery cache cap from 0 to 256 MiB, default 32. Applying zero clears that cache. Clips, settings and history are separate. In the 11.0.0 MSI, Home cover downloads are opt-in. The subsequent source update enables them by default with a switch in Console. Video analysis runs only on demand. The lens samples at most five times a second and retains no files. The gamepad poller only navigates while fullscreen and active.
 
 See [installer measurements](../installer/README.md) for what the sandbox measured. A synthetic player and generated local media exercise fallback, timing, foreground behavior and export. These checks do not establish real account behavior, device compatibility, refresh rate, all third-party service responses or production moderation capacity.
