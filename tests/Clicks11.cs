@@ -104,13 +104,19 @@ class Clicks11{
     desktop.PreviewMouseDown+=delegate{desktopClicks++;};
     desktop.Show();var desk=new WindowInteropHelper(desktop).Handle;
     try{
+     desktop.Activate();SetForegroundWindow(desk);
+     await Wait(()=>GetForegroundWindow()==desk,"second window ready before switching");
+     await Task.Delay(350);
      opt.Capture=113;opt.Play=114;SetForegroundWindow(game);SetCursorPos(143,219);
      await Wait(()=>GetForegroundWindow()==game&&(bool)Get("captureKey"),"receiver active before F2");Call("RegisterTools",false);
      var point=new Point11{x=143,y=219};Check(ScreenToClient(game,ref point),"map reference point");long expected=(point.y<<16)|point.x;
      Key(113);await Wait(()=>points.Count==1,"explicit point saved");
      SetCursorPos(285,292);Key(114);await Wait(()=>Active,"F3 keeps explicit point");
      await Task.Delay(350);
-     keybd_event(18,0,0,UIntPtr.Zero);Key(9);keybd_event(18,0,2,UIntPtr.Zero);
+     Log("Before Alt+Tab foreground "+GetForegroundWindow()+" receiver "+game+" other "+desk+" client "+me);
+     keybd_event(18,0,0,UIntPtr.Zero);
+     try{await Task.Delay(120);Key(9);await Task.Delay(350);}finally{keybd_event(18,0,2,UIntPtr.Zero);}
+     await Task.Delay(400);Log("After Alt+Tab foreground "+GetForegroundWindow());
      await Wait(()=>GetForegroundWindow()==desk,"Alt+Tab to second app");
      for(int i=0;i<8;i++){
       int x=535+i*17,y=260+i*8;SetCursorPos(x,y);
