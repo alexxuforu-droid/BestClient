@@ -1,0 +1,84 @@
+// Isolated hosted Windows runner only. Observe actual Windows input at a separate test window.
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using System.Linq;
+using Hopline;
+class Clicks11{
+ [DllImport("user32.dll")]static extern bool SetCursorPos(int x,int y);
+ [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr hwnd);
+ [DllImport("user32.dll")]static extern void keybd_event(byte key,byte scan,uint flags,UIntPtr info);
+ static string root=AppDomain.CurrentDomain.BaseDirectory;
+ static string events=Path.Combine(root,"events.txt");
+ static Shell w;
+ static BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+ static object Get(string key){return typeof(Shell).GetField(key,flags).GetValue(w);}
+ static object Call(string key,params object[] args){return typeof(Shell).GetMethod(key,flags).Invoke(w,args);}
+ static void Log(string text){File.AppendAllText(Path.Combine(root,"click.txt"),text+Environment.NewLine);}
+ static void Check(bool ok,string msg){if(!ok)throw new Exception(msg+" / "+Get("feedback"));Log("PASS "+msg);}
+ static void Key(byte key){keybd_event(key,0,0,UIntPtr.Zero);keybd_event(key,0,2,UIntPtr.Zero);}
+ static bool Active{get{return (bool)Get("clicking");}}
+ static async Task Wait(Func<bool> test,string name){for(int i=0;i<60&&!test();i++)await Task.Delay(50);Check(test(),name);}
+ static int Receiver(){
+  var r=new Window{Title="Click receiver",Left=10,Top=140,Width=370,Height=260,WindowStyle=WindowStyle.None,Background=System.Windows.Media.Brushes.SteelBlue};
+  var clock=Stopwatch.StartNew();
+  r.SourceInitialized+=delegate{HwndSource.FromHwnd(new WindowInteropHelper(r).Handle).AddHook(delegate(IntPtr h,int m,IntPtr wp,IntPtr lp,ref bool handled){
+   if(m==513||m==514||m==519||m==520)File.AppendAllText(events,clock.ElapsedMilliseconds+" "+m+" "+lp.ToInt64()+Environment.NewLine);
+   return IntPtr.Zero;
+  });};
+  r.ShowDialog();return 0;
+ }
+ static async Task Exercise(){
+  ((DispatcherTimer)Get("timer")).Stop();
+  var opt=(Options)Get("opt");opt.Interval=250;opt.WheelSeconds=5;opt.Loops=0;opt.HotTools=true;opt.Sequence=false;opt.FocusClicks11=false;
+  var me=new WindowInteropHelper(w).Handle;
+  SetForegroundWindow(me);await Task.Delay(200);
+  Call("StartClicks",true);Check(!Active,"unrelated foreground rejected");
+  using(var p=Process.Start(Path.Combine(root,"RobloxPlayerBeta.exe"),"--fixture")){
+   try{
+    await Wait(()=>{p.Refresh();return p.MainWindowHandle!=IntPtr.Zero;},"receiver opened");
+    var game=p.MainWindowHandle;
+    SetForegroundWindow(game);SetCursorPos(164,246);
+    await Wait(()=>GetForegroundWindow()==game&&(bool)Get("playKey"),"real F9 registered");
+    await Task.Delay(250);Key(120);await Wait(()=>Active,"F9 captures first point and starts");
+    await Task.Delay(550);SetForegroundWindow(me);SetCursorPos(520,312);
+    await Wait(()=>GetForegroundWindow()==me,"switch to another window");
+    await Task.Delay(5100);Check(Active&&GetForegroundWindow()==me,"background clicks preserve focus");
+    Key(120);await Wait(()=>!Active,"global F9 stops");
+    await Task.Delay(200);
+    var a=File.ReadAllLines(events).Select(x=>x.Split(' ').Select(long.Parse).ToArray()).ToArray();
+    int n=a.Count(x=>x[1]==513);Check(n>=16&&n<=26&&n==a.Count(x=>x[1]==514),"paired and spaced left clicks "+n);
+    Check(a.All(x=>x[2]==a[0][2]),"all messages stay at captured point");
+    Check(a.Count(x=>x[1]==519)==1&&a.Count(x=>x[1]==520)==1,"one actual middle press and release");
+    long wheel=a.First(x=>x[1]==519)[0]-a[0][0];Check(wheel>=4600&&wheel<5400,"middle click timing "+wheel+" ms");
+    for(int j=0;j<a.Length;j+=2)Check(a[j+1][1]==a[j][1]+1&&(j==0||a[j][0]-a[j-2][0]>=55),"pair "+j/2);
+    opt.FocusClicks11=true;SetForegroundWindow(game);SetCursorPos(174,240);
+    await Wait(()=>GetForegroundWindow()==game&&(bool)Get("playKey"),"focused mode ready");await Task.Delay(250);
+    Key(120);await Wait(()=>Active,"focused mode starts");await Task.Delay(930);
+    Check(File.ReadAllLines(events).Length>=a.Length+4,"receiver observed focused input");
+    SetCursorPos(505,302);await Wait(()=>!Active,"pointer leaving stops focused mode");
+    SetCursorPos(175,240);await Task.Delay(200);Key(120);await Wait(()=>Active,"restart focused");
+    SetForegroundWindow(me);await Wait(()=>!Active,"focus loss stops focused mode");
+    SetForegroundWindow(game);await Wait(()=>GetForegroundWindow()==game&&(bool)Get("playKey"),"ready for emergency stop");
+    await Task.Delay(200);Key(120);await Wait(()=>Active,"restart after focus loss");
+    Key(118);await Wait(()=>!Active,"F7 emergency stop");
+    int count=File.ReadAllLines(events).Length;await Task.Delay(500);Check(count==File.ReadAllLines(events).Length,"nothing after stop");
+   }finally{if(!p.HasExited)p.CloseMainWindow();}
+  }
+ }
+ [STAThread]static int Main(string[] args){
+  if(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")return 2;
+  if(args.Length==1&&args[0]=="--fixture")return Receiver();
+  var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+  var folder=Path.Combine(root,"profile");Directory.CreateDirectory(folder);w=new Shell(folder,false);bool started=false;
+  w.ContentRendered+=async delegate{if(started)return;started=true;try{await Exercise();app.Shutdown(0);}catch(Exception ex){Log(ex.ToString());app.Shutdown(1);}};
+  return app.Run(w);
+ }
+}

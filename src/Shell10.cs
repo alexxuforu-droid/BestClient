@@ -160,7 +160,7 @@ namespace Hopline {
    message10=Wrap("");message10.Foreground=B(Tint10);message10.Visibility=Visibility.Collapsed;b.Children.Add(message10);
    b.Margin=new Thickness(26,12,25,28);
    try{
-    if(id>=42)await Page11(b,id,q,ct);else if(id>=34)Beyond105(b,id,ct);else if(id==0)Home11(b,ct);
+    if(id>=42)await Page11(b,id,q,ct);else if(id>=34)Beyond105(b,id,ct);else if(id==0)await Home10(b,ct);
     else if(id==10||id==11||id==12||id==25||id==26||id==30||id==31||id==32||id==33)await Explore10(b,id,q,ct);
     else if(id==13||id==14||id==15||id==28)Spaces10(b,id);
     else if(id==23||id==24||id==27)Desktop10(b,id,ct);

@@ -33,7 +33,7 @@ namespace Hopline {
     int n;if(!int.TryParse(disk.Text,out n)||n<0||n>256){Say10("Use 0–256 MiB.");return;}
     if(n==0&&!Ask105("Clear the shared discovery disk cache and stop writing new entries?"))return;
     Put10("disk",n.ToString());disk11=n;try{lock(cacheGate10)Prune11(Path.GetDirectoryName(CachePath10("home")),CacheLimit11(),"");Say10("Catalog cache updated.");}catch{Say10("Some cached files were busy.");}
-   }),Field10("Home downloads",Toggle(Get10("autocovers11")=="1",v=>Put10("autocovers11",v?"1":null))),Field10("Gameplay digest",Toggle(Get10("digest")=="on",v=>Put10("digest",v?"on":null)))),
+   }),Field10("Home downloads",Toggle(Get10("autocovers11")!="off",v=>Put10("autocovers11",v?"1":"off"))),Field10("Gameplay digest",Toggle(Get10("digest")=="on",v=>Put10("digest",v?"on":null)))),
    Wrap("The catalog cache is shared across profiles. Clips use a separate budget. Digest holds routine notices while Roblox is focused, then summarizes them."));
    Section85(b,"Launchpad",Wrap("Pin trusted installed games on this PC. Review the full path every time you launch."),Row(A10("Pin EXE",()=>{
     string f=Pick95("Installed applications|*.exe");if(!LocalApp11(f)||!Ask105("Pin this local program?\n"+f))return;

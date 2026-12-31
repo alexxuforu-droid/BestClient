@@ -116,29 +116,59 @@ namespace Hopline {
    var brush=new DrawingBrush(group){Stretch=Stretch.UniformToFill};brush.Freeze();return skies10[style]=brush;
   }
   void Shelf10(StackPanel body,IEnumerable<Item> entries,int count,CancellationToken ct){
-   var tiles=new Dictionary<long,Border>();var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=count};int n=0;
+   var tiles=new List<Tuple<Item,Border>>();var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=count};int n=0;
    foreach(var row in entries.Take(count*4)){
     Item g=row;var tile=Box("#1A2944",14,null);tile.Height=count==4?121:136;tile.ClipToBounds=true;
-    tile.Background=Sky10(g.rootPlaceId);if(g.universeId>0)tiles[g.universeId]=tile;
+    tile.Background=Blend("#223047","#151726",32);
+    tile.Child=Glyph("\uE7FC",25,Muted);tiles.Add(Tuple.Create(g,tile));
     string meta=g.playerCount+g.playing>0?Stats(g):Hours(g.Key);
     var content=Col(tile,Gap(T(g.name??NameOf(g.Key),14,Ink,true),1,9),Gap(T(meta,12,Muted),1,3));
     var btn=Btn(content,0,tile.Height+54,Ghost,g.name??g.Key,()=>Game10(g),14);Fill10(btn);btn.ContextMenu=GameMenu10(g);Preview105(btn,tile,g.Key,ct);
     grid.Children.Add(Gap(btn,0,0,14,10));n++;
    }
    if(n==0){body.Children.Add(Wrap("No matching experiences."));return;}
-   body.Children.Add(Gap(grid,0,0,-14));if(section!=0||Get10("autocovers11")=="1")Pictures(tiles,"games",ct);
+   body.Children.Add(Gap(grid,0,0,-14));GameArt11(tiles,384,ct);
   }
-  async void Covers10(Border image,Item item,CancellationToken ct){
-   if(item==null||item.universeId<=0||preview)return;
+  readonly SemaphoreSlim coverSlots11=new SemaphoreSlim(3);
+  static string PickArt11(Item result,long universe,bool icon){
+   if(result==null||result.data==null||universe<=0)return null;
+   var match=result.data.FirstOrDefault(x=>x!=null&&(icon?x.targetId:x.universeId)==universe);
+   if(match==null)return null;
+   if(icon)return match.imageUrl;
+   var pic=(match.thumbnails??new Item[0]).FirstOrDefault(t=>t!=null&&!String.IsNullOrEmpty(t.imageUrl));
+   return pic==null?null:pic.imageUrl;
+  }
+  async Task LoadArt11(Item game,Border tile,int width,CancellationToken ct){
+   await coverSlots11.WaitAsync(ct);
    try{
-    var t=await Api("https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds="+item.universeId+"&countPerUniverse=1&size=768x432&format=Png&isCircular=false",ct);
-    await ArtFor(image,t.data.First().thumbnails.First().imageUrl,768,ct);
-    if(Animate&&image.IsVisible)image.BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0,1,TimeSpan.FromMilliseconds(270)));
-   }catch{}
+    if(game.universeId<=0&&Id10(game.Key)){
+     var lookup=await Api("https://apis.roblox.com/universes/v1/places/"+game.Key+"/universe",ct);
+     if(lookup!=null)game.universeId=lookup.universeId;
+    }
+    long uid=game.universeId;if(uid<=0)return;
+    for(int attempt=0;attempt<2;attempt++){
+     ct.ThrowIfCancellationRequested();
+     try{
+      bool icon=attempt==1;
+      string route=icon?"icons?universeIds="+uid+"&size=512x512":"multiget/thumbnails?universeIds="+uid+"&countPerUniverse=1&size=768x432";
+      string url=PickArt11(await Api("https://thumbnails.roblox.com/v1/games/"+route+"&format=Png&isCircular=false",ct),uid,icon);
+      if(String.IsNullOrEmpty(url))continue;
+      await ArtFor(tile,url,width,ct);ct.ThrowIfCancellationRequested();
+      if(tile.Background is ImageBrush){tile.Child=null;return;}
+     }catch(OperationCanceledException){throw;}catch(Exception){}
+    }
+   }catch(Exception){}finally{coverSlots11.Release();}
+  }
+  async void GameArt11(List<Tuple<Item,Border>> tiles,int width,CancellationToken ct){
+   if(preview||section==0&&Get10("autocovers11")=="off")return;
+   try{await Task.WhenAll(tiles.Select(p=>LoadArt11(p.Item1,p.Item2,width,ct)));}catch(OperationCanceledException){}
+  }
+  void Covers10(Border image,Item item,CancellationToken ct){
+   if(item!=null)GameArt11(new List<Tuple<Item,Border>>{Tuple.Create(item,image)},768,ct);
   }
   FrameworkElement Feature10(Item game,int index,int total,Action<int> change,CancellationToken ct){
    bool empty=game==null;
-   var image=Box(Ghost,20,null);image.Background=new ImageBrush(art){Stretch=Stretch.UniformToFill,AlignmentX=AlignmentX.Right};
+   var image=Box(Ghost,20,null);image.Background=Blend("#121526","#2D425C",22);
    var shade=Box(Ghost,20,null);var gradient=new LinearGradientBrush{StartPoint=new Point(0,.5),EndPoint=new Point(1,.5)};
    gradient.GradientStops.Add(new GradientStop(B("#F0040E27").Color,0));gradient.GradientStops.Add(new GradientStop(B("#BE05112C").Color,.33));gradient.GradientStops.Add(new GradientStop(B("#0006122C").Color,.77));shade.Background=gradient;
    var title=T(empty?"Find your next\nworld.":game.name,empty?45:39,Ink,true);title.TextWrapping=TextWrapping.Wrap;title.MaxHeight=120;
@@ -147,7 +177,7 @@ namespace Hopline {
    var eyebrow=Row(Dot(Tint10),Gap(T(empty?"BESTCLIENT    /    11":opt.Recent.Contains(game.Key)?"CONTINUE PLAYING":"IN THE SPOTLIGHT",11,Tint10,true),10));
    var copy=Col(eyebrow,Gap(title,0,10,0,6),T(empty?"Your games, friends and servers in one place.":(game.playerCount>0?Stats(game):Hours(game.Key)),14,Frost),Gap(Row(play,Gap(secondary,10)),0,23));
    copy.VerticalAlignment=VerticalAlignment.Center;shade.Child=GridOf(true,new double[]{-6,-4},Gap(copy,37,0,0,0),new Border());
-   var result=new Grid{Height=304};result.Children.Add(image);result.Children.Add(shade);
+   var result=new Grid{Height=262};result.Children.Add(image);result.Children.Add(shade);
    if(total>1){var row=Row(T((index+1).ToString("00")+"    /    "+total.ToString("00"),12,Ink,true),Gap(Small("\uE76B","Previous",()=>change(-1),Ink,"#A0091429"),16),Gap(Small("\uE76C","Next",()=>change(1),Ink,"#A0091429"),6));row.HorizontalAlignment=HorizontalAlignment.Right;row.VerticalAlignment=VerticalAlignment.Bottom;result.Children.Add(Gap(row,0,0,22,20));}
    if(game!=null){result.ContextMenu=GameMenu10(game);Covers10(image,game,ct);}
    return result;
@@ -159,17 +189,18 @@ namespace Hopline {
   }
   async Task Home10(StackPanel b,CancellationToken ct){
    var top=new Border();var feed=new StackPanel();
-   b.Children.Add(Gap(Pair(T("Home",29,Ink,true),Row(A10("Beyond   ↗",()=>Switch(34)),Btn(Row(Glyph("\uE713",14,Muted),Gap(T("Customize",13,Muted),9)),123,36,Ghost,"Customize Home",()=>Switch(33)),Small("\uE72C","Refresh",R10))),0,0,0,14));
+   b.Children.Add(Gap(Pair(T("Home",29,Ink,true),Row(A10("Star map",()=>Switch(42)),Btn(Row(Glyph("\uE713",14,Muted),Gap(T("Customize",13,Muted),9)),123,36,Ghost,"Customize Home",()=>Switch(33)),Small("\uE72C","Refresh",R10))),0,0,0,14));
    b.Children.Add(top);
    if(Get10("quick")!="off")b.Children.Add(Gap(GridOf(true,new double[]{-1,-1,-1},ShortcutCard10("\uE968","Server hop",place==null?"Choose a game":choices.Count+" available",Accent,()=>Nav(0)),ShortcutCard10("\uE716","Friends",snapshot10==null?"Check activity":snapshot10.Count(x=>x.userPresenceType>=1)+" online at "+snapshotTime10.ToString("t"),Green,()=>Switch(2)),ShortcutCard10("\uE916","Sessions","Orbit & Playbook",Gold,()=>Desk(8))),0,16,-12));
    b.Children.Add(feed);
    Action render=()=>{
-    var recent=opt.Recent.Where(Id10).Take(5).Select(Place10).ToList();
-    var ranked=library10.Where(x=>!Hidden9(x)).OrderByDescending(Interest10).ThenByDescending(Gem10).ToList();
+    var recent=opt.Recent.Where(Id10).Distinct().Take(5).Select(Place10).ToList();
+    var ranked=library10.Where(x=>!Hidden9(x)&&!Suppressed11(x)).OrderByDescending(Interest10).ThenByDescending(Gem10).ToList();
     var pool=(Get10("recent")=="off"?Enumerable.Empty<Item>():recent).Concat(ranked).GroupBy(x=>x.Key).Select(x=>x.First()).Take(5).ToList();
     Action<int> show=null;show=d=>{slide10=(slide10+d+pool.Count)%Math.Max(1,pool.Count);top.Child=Feature10(pool.ElementAtOrDefault(slide10),slide10,pool.Count,show,ct);};show(0);
-    feed.Children.Clear();Editorial105(feed,ranked,ct);int columns=ActualWidth>1250?5:4;
+    feed.Children.Clear();int columns=ActualWidth>1250?5:4;
     if(recent.Count>0&&Get10("recent")!="off"){Heading10(feed,"Jump back in","Recent",()=>Switch(32));Shelf10(feed,recent.Take(columns),columns,ct);}
+    Editorial105(feed,ranked,ct);
     if(Get10("friends")!="off"&&snapshot10!=null){
      Heading10(feed,"Friends playing   ·   "+snapshotTime10.ToString("t"),"Refresh",()=>Switch(2));
      foreach(var f in snapshot10.Where(x=>x.userPresenceType==2).Take(4))feed.Children.Add(GroupLine(T(f.name+"   /   "+f.Label(),14,Ink),A10("Join",()=>FollowPlayer(f.userId.ToString()))));
@@ -187,7 +218,7 @@ namespace Hopline {
    };
    if(library10.Count==0&&!preview&&File.Exists(CachePath10("home"))){
     try{var cached=await Cached10("home",ct);ct.ThrowIfCancellationRequested();library10=(cached.sorts??new Item[0]).SelectMany(x=>x.games??x.contents??new Item[0]).Where(x=>x.rootPlaceId>0&&x.universeId>0&&!x.isSponsored).GroupBy(x=>x.Key).Select(x=>x.First()).Take(80).ToList();}catch{}}
-   ct.ThrowIfCancellationRequested();render();if(preview||client10.offline||sleeping)return;
+   ct.ThrowIfCancellationRequested();render();if(preview||client10.offline||sleeping||Get10("autocovers11")=="off")return;
    try{await Games10("",ct);ct.ThrowIfCancellationRequested();render();}catch{}
   }
  }

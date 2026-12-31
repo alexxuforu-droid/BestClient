@@ -36,7 +36,7 @@ public class Options {
  public Dictionary<string,int> MinimumLobby=new Dictionary<string,int>();
  public bool MinimizeOnHop=true;
  public bool Motion=true;
- public bool Sequence,HotTools=true,GameAudio=true;
+ public bool FocusClicks11,Sequence,HotTools=true,GameAudio=true;
  public int Seconds=60,MaxHops=0,JoinTimeout=15;
  // Missing in legacy JSON. Preserve a deliberate all-zero filter when explicitly saved.
  public int[] Defaults;

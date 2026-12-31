@@ -9,6 +9,18 @@ on:
 permissions:
   contents: read
 jobs:
+  input-checks:
+    if: inputs.source_focus
+    runs-on: windows-2025
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          ./build.ps1
+          ./tests/VerifyClicks11.ps1 -App (Join-Path $PWD 'dist\app')
+        shell: pwsh
   source-focus:
     if: inputs.source_focus
     runs-on: windows-2025

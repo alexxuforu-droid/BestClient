@@ -70,6 +70,9 @@ partial class PlayChecks{
   Require(((int[])fx("Motion11",new object[]{sample}))[0]==255,"black to white motion");
   var cuts11=(double[])fx("Cuts11",new object[]{new int[]{0,0,0,200,100,99,0,90,4,0,0}});
   Require(cuts11.Contains(2d)&&cuts11.Contains(6d)&&!cuts11.Contains(3d),"cuts avoid overlapping peaks");
+  var imgs=new Item{data=new[]{new Item{universeId=78,thumbnails=new[]{new Item{imageUrl="wrong"}}},new Item{universeId=42,thumbnails=new[]{new Item{imageUrl="right"}}}}};
+  Require((string)fx("PickArt11",new object[]{imgs,42L,false})=="right"&&fx("PickArt11",new object[]{imgs,900L,false})==null,"game banner never uses another universe");
+  Require((string)fx("PickArt11",new object[]{new Item{data=new[]{new Item{targetId=42,imageUrl="icon"}}},42L,true})=="icon","icon fallback by target ID");
   var scoring=typeof(Shell).GetMethod("Score10",statics);
   Require((long)scoring.Invoke(null,new object[]{posts,false})==20&&(long)scoring.Invoke(null,new object[]{posts,true})==12,"campaign and challenge totals");
   Set("space10",new Space10{room="Friends",role="admin",user="host",posts=posts});
