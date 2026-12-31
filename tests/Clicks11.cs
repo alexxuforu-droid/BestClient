@@ -19,6 +19,10 @@ class Clicks11{
  [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr hwnd);
  [DllImport("user32.dll")]static extern void keybd_event(byte key,byte scan,uint flags,UIntPtr info);
+ [StructLayout(LayoutKind.Sequential)]struct Point11{public int x,y;}
+ [DllImport("user32.dll")]static extern bool GetCursorPos(out Point11 p);
+ [DllImport("user32.dll")]static extern bool ScreenToClient(IntPtr h,ref Point11 p);
+ [DllImport("user32.dll")]static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr extra);
  static string root=AppDomain.CurrentDomain.BaseDirectory;
  static string events=Path.Combine(root,"events.txt");
  static Shell w;
@@ -94,6 +98,32 @@ class Clicks11{
     Check(seq[2][0]-seq[0][0]>=240&&seq[4][0]-seq[2][0]>=160,"per-point intervals respected");
     Call("ClearPoints");opt.Button=0;opt.Interval=250;opt.Loops=0;opt.Sequence=false;opt.Capture=119;opt.Play=120;Call("RegisterTools",false);
     int baseline=File.ReadAllLines(events).Length;
+    // Explicit F2 capture must survive cursor movement before F3, Alt+Tab and real clicks elsewhere.
+    int desktopClicks=0;
+    var desktop=new Window{Title="Other application",Left=470,Top=174,Width=310,Height=230,WindowStyle=WindowStyle.None,Background=Brushes.Goldenrod};
+    desktop.PreviewMouseDown+=delegate{desktopClicks++;};
+    desktop.Show();var desk=new WindowInteropHelper(desktop).Handle;
+    try{
+     opt.Capture=113;opt.Play=114;SetForegroundWindow(game);SetCursorPos(143,219);
+     await Wait(()=>GetForegroundWindow()==game&&(bool)Get("captureKey"),"receiver active before F2");Call("RegisterTools",false);
+     var point=new Point11{x=143,y=219};Check(ScreenToClient(game,ref point),"map reference point");long expected=(point.y<<16)|point.x;
+     Key(113);await Wait(()=>points.Count==1,"explicit point saved");
+     SetCursorPos(285,292);Key(114);await Wait(()=>Active,"F3 keeps explicit point");
+     await Task.Delay(350);
+     keybd_event(18,0,0,UIntPtr.Zero);Key(9);keybd_event(18,0,2,UIntPtr.Zero);
+     await Wait(()=>GetForegroundWindow()==desk,"Alt+Tab to second app");
+     for(int i=0;i<8;i++){
+      int x=535+i*17,y=260+i*8;SetCursorPos(x,y);
+      if(i==2||i==6){mouse_event(2,0,0,0,UIntPtr.Zero);mouse_event(4,0,0,0,UIntPtr.Zero);}
+      await Task.Delay(220);Point11 actual;
+      Check(GetCursorPos(out actual)&&actual.x==x&&actual.y==y&&GetForegroundWindow()==desk&&Active,"cursor and focus unchanged "+i);
+     }
+     Key(114);await Wait(()=>!Active,"F3 stops from another app");await Task.Delay(180);
+     var logged=File.ReadAllLines(events).Skip(baseline).Select(line=>line.Split(' ').Select(long.Parse).ToArray()).ToArray();
+     Check(logged.Length>=12&&logged.Length%2==0&&logged.All(e=>e[2]==expected),"all background events landed on the original F2 point");
+     Check(desktopClicks==2,"second window received exactly the two user clicks");
+    }finally{desktop.Close();}
+    Call("ClearPoints");opt.Capture=119;opt.Play=120;Call("RegisterTools",false);baseline=File.ReadAllLines(events).Length;
     opt.FocusClicks11=true;SetForegroundWindow(game);SetCursorPos(174,240);
     await Wait(()=>GetForegroundWindow()==game&&(bool)Get("playKey"),"focused mode ready");await Task.Delay(250);
     Key(120);await Wait(()=>Active,"focused mode starts");await Task.Delay(930);

@@ -174,7 +174,7 @@ namespace Hopline {
    if(autoDialog||binding>=0||Locked||Now<panicUntil){Feedback("Finish the pending action or wait a moment after Stop all.");return;}
    focusedClicks11=opt.FocusClicks11&&!opt.Sequence;
    if(focusedClicks11&&!keyboard){Feedback("Hover in Roblox and press "+BindName(1)+" to start focused clicks.");return;}
-   if(keyboard&&!opt.Sequence&&(focusedClicks11||points.Count==0||!Usable()||capturedPlace!=live.place)){
+   if(keyboard&&!opt.Sequence&&(focusedClicks11||points.Count==0)){
     if(!TryPoint11())return;
    }
    if(points.Count==0){Feedback("Hover inside Roblox and press "+(opt.Sequence?BindName(0):BindName(1))+".");return;}
@@ -198,8 +198,13 @@ namespace Hopline {
     if(releaseFailed11){EndClicks("Release failed.");return;}
     if(!stopKey){EndClicks("Emergency shortcut unavailable. Stopped.");return;}
     if(focusedClicks11&&!AtPoint11(points[0].X,points[0].Y)){EndClicks("Stopped. Keep Roblox focused and the cursor on the target.");return;}
-    if(!Usable()||capturedPlace!=live.place||now-lastPulse>900){
-     EndClicks("Stopped. The target changed, minimized or stopped responding.");return;
+    if(!Usable()||capturedPlace!=live.place){
+     EndClicks(IsOwner()&&IsIconic(gameWindow)?"Roblox minimized. Restore it in windowed mode and start again.":"Stopped. Check the game window and recapture with "+BindName(0)+".");return;
+    }
+    if(now-lastPulse>900){
+     long gap=now-lastPulse;LetGo();lastPulse=now;
+     if(finalStep||gap>3000||releaseFailed11){EndClicks("Stopped after a delay. Verify the target before restarting.");return;}
+     nextStep=now+Math.Max(100,points[stepNo].Wait);wheelAt=now+opt.WheelSeconds*1000L;return;
     }
     lastPulse=now;if(Held9()){LetGo();nextStep=now+100;wheelAt=now+opt.WheelSeconds*1000L;return;}
     if(pressed){
@@ -254,12 +259,14 @@ namespace Hopline {
     }}catch{}
    }
    if(captureKey)UnregisterHotKey(handle,53);
-   if(playKey)UnregisterHotKey(handle,54);
+   // Keep the running stop shortcut continuously registered while switching apps.
+   bool keepStop11=clicking&&playKey&&!probe;
+   if(playKey&&!keepStop11)UnregisterHotKey(handle,54);
    playerFocused=inGame;
    if(!inGame&&registered10){UnregisterHotKey(handle,89);registered10=false;}
    if(inGame&&timer.IsEnabled&&timer.Interval.TotalMilliseconds>1000)timer.Interval=TimeSpan.FromMilliseconds(180);bool active=opt.HotTools&&(probe||inGame);
    captureKey=active&&RegisterHotKey(handle,53,(uint)(opt.CaptureMods|0x4000),(uint)opt.Capture);
-   playKey=(active||clicking)&&RegisterHotKey(handle,54,(uint)(opt.PlayMods|0x4000),(uint)opt.Play);
+   playKey=keepStop11||(active||clicking)&&RegisterHotKey(handle,54,(uint)(opt.PlayMods|0x4000),(uint)opt.Play);
    if(active&&!probe&&(!captureKey||!playKey))Feedback("Shortcut unavailable. Choose a different binding in Tools.");
   }
   void Rebind(KeyEventArgs e){

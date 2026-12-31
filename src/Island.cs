@@ -162,8 +162,8 @@ namespace Hopline {
     s.Width=354;s.Height=53;s.Context="Clips";s.Detail=buffered+" of "+opt.ClipLength+" seconds buffered";
     if(AllowsIslandAction(2)){s.Quick=saving?"Saving":"Save";s.QuickEnabled=!saving&&replay.Phase==ReplayPhase.Ready&&buffered>0;}
    }else if(clicking){
-    s.Kind=IslandActivity.Macro;s.Title="Clicks active";s.Subtitle="Input sequence";s.Metric=delivered.ToString("N0");s.Accent="#C4B4FF";
-    s.Width=Math.Min(445,306+Math.Max(0,s.Metric.Length-3)*10);s.Height=49;s.Context="Tools";s.Progress=points.Count>0?Unit((stepNo%points.Count)/(double)points.Count):0;s.Detail=delivered.ToString("N0")+" inputs sent";
+    s.Kind=IslandActivity.Macro;s.Title=focusedClicks11?"Focused clicks":playerFocused?"Clicks active":"Background clicks";s.Subtitle=opt.Sequence?"Input sequence":"Fixed point";s.Metric=delivered.ToString("N0");s.Accent="#C4B4FF";
+    s.Width=Math.Min(445,306+Math.Max(0,s.Metric.Length-3)*10);s.Height=49;s.Context="Tools";s.Progress=points.Count>0?Unit((stepNo%points.Count)/(double)points.Count):0;s.Detail=delivered.ToString("N0")+" queued   /   "+StopLabel+" stops";
     if(AllowsIslandAction(4)){s.Quick="Stop";s.QuickEnabled=true;}
    }else if(hasNotice){
     s.Kind=IslandActivity.Receipt;s.Title="BestClient update";s.Subtitle=notice;s.Accent="#A4CAD7";s.Metric="";s.Width=Math.Min(432,Math.Max(318,notice.Length*5.2+92));s.Height=50;s.Detail=notice;s.Context="Dismiss";

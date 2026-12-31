@@ -68,7 +68,7 @@ namespace Hopline {
    if(clicking)left.Opacity=.65;
    right.Children.Add(Pair(T(opt.Sequence?"Drag steps · Ctrl + wheel":"Target point",16,Ink,true),Chip(points.Count+" / "+(opt.Sequence?32:1),Gold,"#203256")));
    bool focus=opt.FocusClicks11&&!opt.Sequence;
-   string how=!opt.HotTools?"Enable shortcuts to capture a Roblox target.":opt.Sequence?"Press "+BindName(0)+" for each step, then "+BindName(1)+" to start or stop.":focus?"Hover inside Roblox and press "+BindName(1)+". Keep the pointer still. Moving away or switching apps stops clicks.":points.Count==0?"Hover inside Roblox and press "+BindName(1)+" to capture and start. Press again to stop.":"Press "+BindName(1)+" to start or stop at this point. Use "+BindName(0)+" in Roblox to move it.";
+   string how=!opt.HotTools?"Enable shortcuts to capture a Roblox target.":opt.Sequence?"Press "+BindName(0)+" for each step, then "+BindName(1)+" to start or stop.":focus?"Hover inside Roblox and press "+BindName(1)+". Keep the pointer still. Moving away or switching apps stops clicks.":points.Count==0?"Hover in Roblox and press "+BindName(1)+". Alt+Tab freely. Keep Roblox unminimized. Press again to stop.":"Press "+BindName(1)+" in Roblox to start, then Alt+Tab. Keep Roblox unminimized. "+BindName(0)+" changes the point.";
    var explain=T(how,13,Muted);
    explain.TextWrapping=TextWrapping.Wrap;explain.TextTrimming=TextTrimming.None;
    right.Children.Add(Gap(explain,0,9,0,10));
