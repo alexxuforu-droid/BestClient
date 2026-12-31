@@ -97,12 +97,6 @@ Requires x64 Windows 10/11, .NET Framework 4.8, [WebView2](https://developer.mic
 
 [Clean installation and upgrade results](https://github.com/alexxuforu-droid/BestClient/actions/runs/52057028389) · [9.5 feature guide](docs/ORBIT.md) · [9.0 feature guide](docs/NEXT.md)
 
-## Upgrading from Hopline
-
-On first standard launch, BestClient imports local history, exclusions, preferences, sessions, the island style and toolkit files. Your original folder stays intact. Existing destination preferences take priority. Cleared IDs stay excluded. Portable installations keep their separate Data folder. See [migration details](docs/UPGRADE.md).
-
-**Sessions → Performance → History and backups** displays visible visits, total exclusions and migration status. Save a CSV for a readable activity report or a private ZIP for recovery. Never upload personal backups to a public issue.
-
 Account sign-in uses Roblox's own web page. Local settings and recordings stay on your machine. Optional Squads use an encrypted ntfy.sh relay that receives connection metadata. Follow platform and game rules.
 
 [Build and verify](installer/README.md) · [Third-party notices](THIRD-PARTY-NOTICES.md)
