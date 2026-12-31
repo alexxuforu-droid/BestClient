@@ -204,7 +204,7 @@ CPU was slightly higher in these short samples. This test excludes WebView2 chil
 
 ### Earlier release
 
-The [8.5.2 verification run](https://github.com/alexxuforu-droid/BestClient/actions/runs/51892870647) exercised the published MSI on two disposable Windows Server 2025 machines. One started with a synthetic Hopline profile, the other with 8.5.1 already installed and launched. Each VM installed 8.5.2, opened the desktop app, saved additional data, removed the app, reinstalled it, reopened it and uninstalled it again.
+The [8.5.2 verification run](https://github.com/alexxuforu-droid/BestClient/actions/runs/51892870647) exercised the published MSI on two disposable Windows Server 2025 machines. One started with a synthetic legacy profile, the other with 8.5.1 already installed and launched. Each VM installed 8.5.2, opened the desktop app, saved additional data, removed the app, reinstalled it, reopened it and uninstalled it again.
 
 All profile files matched byte for byte immediately after removal and reinstallation. The tests compared the settings, visit records, outcomes, exclusion registry, island style, toolkit, sessions and import marker after reopening. They checked 31 original visits, one additional visit and 166 hidden exclusions. The suite also checked installed file hashes, the Start menu shortcut, product registration and clean application exit.
 
