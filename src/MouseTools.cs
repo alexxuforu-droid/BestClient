@@ -139,14 +139,8 @@ namespace Hopline {
     Paint();return true;
    }catch{Feedback("Roblox could not be verified. No point captured.");return false;}
   }
-  // Native input is opt-in. Never move the pointer or redirect a background click.
-  [StructLayout(LayoutKind.Sequential)]struct MouseInput11{
-   public int dx,dy;public uint data,flags,time;public UIntPtr extra;
-  }
-  [StructLayout(LayoutKind.Sequential)]struct Input11{public uint type;public MouseInput11 mouse;}
-  [DllImport("user32.dll",SetLastError=true)]static extern uint SendInput(uint count,Input11[] events,int size);
-  readonly Input11[] pair11=new Input11[2];
-  bool native11;
+  // Every mouse message goes to the verified Player HWND, including in focused mode.
+  bool focusedClicks11;
   bool AtPoint11(int x,int y){
 #if PREVIEW
    return emulateForeground;
@@ -154,19 +148,6 @@ namespace Hopline {
    Point2 p;
    return GetForegroundWindow()==gameWindow&&GetCursorPos(out p)&&GetAncestor(WindowFromPoint(p),2)==gameWindow&&
       ScreenToClient(gameWindow,ref p)&&Math.Abs(p.x-x)<=3&&Math.Abs(p.y-y)<=3&&IsOwner();
-#endif
-  }
-  bool Tap11(int b,int x,int y){
-#if PREVIEW
-   fakePosts+=2;return true;
-#else
-   if(GetAsyncKeyState(1)<0||GetAsyncKeyState(2)<0||GetAsyncKeyState(4)<0||
-      GetAsyncKeyState(0x10)<0||GetAsyncKeyState(0x11)<0||GetAsyncKeyState(0x12)<0||!AtPoint11(x,y))return false;
-   uint code=b==0?2u:b==1?32u:8u;
-   pair11[0].mouse.flags=code;pair11[1].mouse.flags=code*2;
-   uint sent=SendInput(2,pair11,Marshal.SizeOf(typeof(Input11)));
-   if(sent==1){pair11[0].mouse.flags=code*2;SendInput(1,pair11,Marshal.SizeOf(typeof(Input11)));}
-   return sent==2;
 #endif
   }
   bool SendButton(int b,IntPtr pos,bool down){
@@ -184,16 +165,16 @@ namespace Hopline {
    if(!SendButton(heldButton,heldPosition,false)&&IsOwner())SendButton(heldButton,heldPosition,false);
   }
   void EndClicks(string why,bool draw=true){
-   pulse.Stop();LetGo();clicking=false;finalStep=false;native11=false;RegisterTools();
+   pulse.Stop();LetGo();clicking=false;finalStep=false;focusedClicks11=false;RegisterTools();
    if(!run.On&&recorder==null)UnregisterStop();
    Feedback(why);if(draw&&!closing)Paint();
   }
   void StartClicks(bool keyboard=false){
    if(clicking){EndClicks("Click tools stopped.");return;}
    if(autoDialog||binding>=0||Locked||Now<panicUntil)return;
-   native11=opt.FocusClicks11&&!opt.Sequence;
-   if(native11&&!keyboard){Feedback("Hover in Roblox and press "+BindName(1)+" to start focused clicks.");return;}
-   if(keyboard&&!opt.Sequence&&(native11||points.Count==0||!Usable()||capturedPlace!=live.place)){
+   focusedClicks11=opt.FocusClicks11&&!opt.Sequence;
+   if(focusedClicks11&&!keyboard){Feedback("Hover in Roblox and press "+BindName(1)+" to start focused clicks.");return;}
+   if(keyboard&&!opt.Sequence&&(focusedClicks11||points.Count==0||!Usable()||capturedPlace!=live.place)){
     if(!TryPoint11())return;
    }
    if(points.Count==0){Feedback("Hover inside Roblox and press "+(opt.Sequence?BindName(0):BindName(1))+".");return;}
@@ -206,16 +187,16 @@ namespace Hopline {
    ArmStop();
    if(!stopKey){Feedback("F7 and Ctrl+Alt+S are busy. Free a stop shortcut first.");return;}
    stepNo=rounds=delivered=0;pressed=finalStep=false;
-   clicking=true;lastPulse=Now;upBy=0;nextStep=Now+(native11?280:100);wheelAt=Now+opt.WheelSeconds*1000L;lastPaint=0;
-   Feedback((native11?"Focused clicks. Moving away stops them. ":"Window messages queued. Roblox may ignore them. ")+StopLabel+" stops all tools.");
-   RegisterTools();Paint();pulse.Start();
+   clicking=true;lastPulse=Now;upBy=0;nextStep=Now+(focusedClicks11?280:100);wheelAt=Now+opt.WheelSeconds*1000L;lastPaint=0;
+   Feedback((focusedClicks11?"Focused clicks. Moving away stops them. ":"Window messages queued. Roblox may ignore them. ")+StopLabel+" stops all tools.");
+   RegisterTools();Paint();pulse.Interval=TimeSpan.FromMilliseconds(20);pulse.Start();
   }
   void MouseTick(){
    if(!clicking)return;
    try{
     long now=Now;
     if(!stopKey){EndClicks("Emergency shortcut unavailable. Stopped.");return;}
-    if(native11&&!AtPoint11(points[0].X,points[0].Y)){EndClicks("Stopped. Keep Roblox focused and the cursor on the target.");return;}
+    if(focusedClicks11&&!AtPoint11(points[0].X,points[0].Y)){EndClicks("Stopped. Keep Roblox focused and the cursor on the target.");return;}
     if(!Usable()||capturedPlace!=live.place||now-lastPulse>900){
      EndClicks("Stopped. The target changed, minimized or stopped responding.");return;
     }
@@ -231,20 +212,23 @@ namespace Hopline {
     if(now<upBy+35||!wheel&&now<nextStep)return;
     ActionPoint pt=points[wheel?0:stepNo];
     heldButton=wheel?1:pt.Button;heldPosition=new IntPtr((ScalePoint(pt.Y,pt.H,originalHeight)<<16)|ScalePoint(pt.X,pt.W,originalWidth));
-    if(native11){
-     if(!Tap11(heldButton,pt.X,pt.Y)){EndClicks("Stopped. Release mouse buttons and modifiers, then try again in Roblox.");return;}
-    }else{
-     if(!SendButton(heldButton,heldPosition,true)){EndClicks("Windows rejected the click. Check that both apps use the same permissions.");return;}
-     pressed=true;
-    }
-    upBy=now+28;delivered++;
+    if(!SendButton(heldButton,heldPosition,true)){EndClicks("Windows rejected the click. Check that both apps use the same permissions.");return;}
+    pressed=true;
+    upBy=now+(focusedClicks11?Math.Min(55,pt.Wait-35):28);delivered++;
     if(wheel){wheelAt=now+opt.WheelSeconds*1000L;nextStep=Math.Max(nextStep,now+63);}
     else{
      nextStep=now+pt.Wait;stepNo++;
      if(stepNo>=points.Count){stepNo=0;rounds++;if(opt.Loops>0&&rounds>=opt.Loops)finalStep=true;}
     }
-    if(now-lastPaint>=150){lastPaint=now;if(countDisplay!=null)countDisplay.Text=delivered+(native11?" taps":" queued");ReadIsland();}
+    if(now-lastPaint>=150){lastPaint=now;if(countDisplay!=null)countDisplay.Text=delivered+" queued";ReadIsland();}
    }catch{EndClicks("Stopped because the target could not be verified.");}
+   finally{
+    if(clicking){
+     long due=pressed?upBy:opt.WheelSeconds>0?Math.Min(wheelAt,nextStep):nextStep;
+     long delay=Math.Max(8,Math.Min(focusedClicks11?32:100,due-Now));
+     if(pulse.Interval.TotalMilliseconds!=delay)pulse.Interval=TimeSpan.FromMilliseconds(delay);
+    }
+   }
   }
   static string Describe(int code,int modifiers){
    string prefix=((modifiers&2)!=0?"Ctrl + ":"")+((modifiers&1)!=0?"Alt + ":"")+((modifiers&4)!=0?"Shift + ":"");

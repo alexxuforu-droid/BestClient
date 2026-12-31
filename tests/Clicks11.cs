@@ -10,6 +10,10 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using System.Linq;
 using Hopline;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Controls;
+using System.Threading;
 class Clicks11{
  [DllImport("user32.dll")]static extern bool SetCursorPos(int x,int y);
  [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -35,8 +39,24 @@ class Clicks11{
   });};
   r.ShowDialog();return 0;
  }
+ static async Task Artwork(){
+  var opt=(Options)Get("opt");opt.client.offline=true;
+  Func<string,string> cache=s=>(string)Call("CachePath10",s);
+  Directory.CreateDirectory(Path.GetDirectoryName(cache("demo")));
+  File.WriteAllText(cache("https://apis.roblox.com/universes/v1/places/123456/universe"),"{\"universeId\":42}");
+  string url="https://tr.rbxcdn.com/fixture";
+  File.WriteAllText(cache("https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=42&countPerUniverse=1&size=768x432&format=Png&isCircular=false"),"{\"data\":[{\"universeId\":42,\"thumbnails\":[{\"imageUrl\":\""+url+"\"}]}]}");
+  var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(16,9,96,96,PixelFormats.Bgr32,null,new byte[16*9*4],64)));
+  using(var s=File.Create(cache(url)))encoder.Save(s);
+  var tile=new Border();var item=new Item{rootPlaceId=123456};
+  await (Task)Call("LoadArt11",item,tile,768,CancellationToken.None);
+  Check(item.universeId==42&&tile.Background is ImageBrush,"place only resolves to a decoded game banner");
+  var wrong=new Border();await (Task)Call("LoadArt11",new Item{rootPlaceId=77777},wrong,384,CancellationToken.None);
+  Check(wrong.Background==null,"missing artwork never reuses unrelated image");
+  opt.client.offline=false;
+ }
  static async Task Exercise(){
-  ((DispatcherTimer)Get("timer")).Stop();
+  ((DispatcherTimer)Get("timer")).Stop();await Artwork();
   var opt=(Options)Get("opt");opt.Interval=250;opt.WheelSeconds=5;opt.Loops=0;opt.HotTools=true;opt.Sequence=false;opt.FocusClicks11=false;
   var me=new WindowInteropHelper(w).Handle;
   SetForegroundWindow(me);await Task.Delay(200);
@@ -62,8 +82,11 @@ class Clicks11{
     opt.FocusClicks11=true;SetForegroundWindow(game);SetCursorPos(174,240);
     await Wait(()=>GetForegroundWindow()==game&&(bool)Get("playKey"),"focused mode ready");await Task.Delay(250);
     Key(120);await Wait(()=>Active,"focused mode starts");await Task.Delay(930);
-    Check(File.ReadAllLines(events).Length>=a.Length+4,"receiver observed focused input");
+    Check(File.ReadAllLines(events).Length>=a.Length+4,"receiver observed focused window messages");
     SetCursorPos(505,302);await Wait(()=>!Active,"pointer leaving stops focused mode");
+    await Task.Delay(150);
+    var observed=File.ReadAllLines(events).Skip(a.Length).Select(line=>line.Split(' ').Select(long.Parse).ToArray()).ToArray();
+    Check(observed.Length%2==0&&observed.All(entry=>entry[2]==observed[0][2]),"moving away releases the held point on the receiver");
     SetCursorPos(175,240);await Task.Delay(200);Key(120);await Wait(()=>Active,"restart focused");
     SetForegroundWindow(me);await Wait(()=>!Active,"focus loss stops focused mode");
     SetForegroundWindow(game);await Wait(()=>GetForegroundWindow()==game&&(bool)Get("playKey"),"ready for emergency stop");

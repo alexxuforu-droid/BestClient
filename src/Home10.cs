@@ -154,7 +154,7 @@ namespace Hopline {
       string url=PickArt11(await Api("https://thumbnails.roblox.com/v1/games/"+route+"&format=Png&isCircular=false",ct),uid,icon);
       if(String.IsNullOrEmpty(url))continue;
       await ArtFor(tile,url,width,ct);ct.ThrowIfCancellationRequested();
-      if(tile.Background is ImageBrush){tile.Child=null;return;}
+      if(tile.Background is ImageBrush){if(!(tile.Child is MediaElement))tile.Child=null;return;}
      }catch(OperationCanceledException){throw;}catch(Exception){}
     }
    }catch(Exception){}finally{coverSlots11.Release();}

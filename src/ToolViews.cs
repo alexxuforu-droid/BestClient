@@ -66,7 +66,7 @@ namespace Hopline {
    if(clicking)left.Opacity=.65;
    right.Children.Add(Pair(T(opt.Sequence?"Drag steps · Ctrl + wheel":"Target point",16,Ink,true),Chip(points.Count+" / "+(opt.Sequence?32:1),Gold,"#203256")));
    bool focus=opt.FocusClicks11&&!opt.Sequence;
-   string how=!opt.HotTools?"Enable shortcuts to capture a Roblox target.":opt.Sequence?"Press "+BindName(0)+" for each step, then "+BindName(1)+" to start or stop.":focus?"Hover inside Roblox and press "+BindName(1)+". Uses Windows mouse input. Keep the pointer still. Moving away or switching apps stops it.":points.Count==0?"Hover inside Roblox and press "+BindName(1)+" to capture and start. Press again to stop.":"Press "+BindName(1)+" to start or stop at this point. Use "+BindName(0)+" in Roblox to move it.";
+   string how=!opt.HotTools?"Enable shortcuts to capture a Roblox target.":opt.Sequence?"Press "+BindName(0)+" for each step, then "+BindName(1)+" to start or stop.":focus?"Hover inside Roblox and press "+BindName(1)+". Keep the pointer still. Moving away or switching apps stops clicks.":points.Count==0?"Hover inside Roblox and press "+BindName(1)+" to capture and start. Press again to stop.":"Press "+BindName(1)+" to start or stop at this point. Use "+BindName(0)+" in Roblox to move it.";
    var explain=T(how,13,Muted);
    explain.TextWrapping=TextWrapping.Wrap;explain.TextTrimming=TextTrimming.None;
    right.Children.Add(Gap(explain,0,9,0,10));
@@ -100,7 +100,7 @@ namespace Hopline {
    var next=Small("\uE76C","Later steps",delegate{actionPage++;Paint();});next.IsEnabled=(actionPage+1)*5<points.Count;
    var clear=Btn("Clear points",96,29,"#22375B","Clear points",ClearPoints);clear.IsEnabled=!clicking&&points.Count>0;
    right.Children.Add(Gap(Pair(Row(clear,Gap(Act("Preview",PreviewPoints),8)),Row(prev,next)),0,8,0,12));
-   countDisplay=T(delivered+(focus?" taps":" queued"),13,Muted);
+   countDisplay=T(delivered+" queued",13,Muted);
    right.Children.Add(Pair(Row(Dot(clicking?Green:Muted),Gap(T(clicking?"Running":"Idle",14,Ink,true),7)),countDisplay));
    var start=Btn(T(clicking?"Stop clicks":focus||points.Count==0?"Use "+BindName(1)+" in Roblox":"Start clicks",15,clicking?Ink:Dark,true),0,40,clicking?"#A33855":Accent,"Toggle clicks",delegate{StartClicks();});
    start.IsEnabled=clicking||(!focus&&points.Count!=0);
@@ -108,7 +108,7 @@ namespace Hopline {
    var grid=GridOf(true,new double[]{-1,16,-1.08},PanelBox(left),new Border(),PanelBox(right));
    content.Children.Add(grid);
    mouseStatus=T(feedback,13,Gold);mouseStatus.TextWrapping=TextWrapping.Wrap;content.Children.Add(Gap(mouseStatus,0,12));
-   return ScrollPage("Autoclicker","If Roblox ignores background clicks, choose Focused and keep the game in front.",content);
+   return ScrollPage("Autoclicker","Clicks only target Roblox. Some games ignore window messages, even while focused.",content);
   }
   void ClearActivity(bool automatic=false){
    try{
